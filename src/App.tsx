@@ -1,15 +1,22 @@
+import { useRef } from 'react'
+import { CoverScreen } from './components/CoverScreen'
+
 function App() {
+  const nextSectionRef = useRef<HTMLDivElement | null>(null)
+
+  const handleOpenInvitation = () => {
+    nextSectionRef.current?.scrollIntoView({ behavior: 'smooth' })
+  }
+
   return (
-    <main className="min-h-screen flex items-center justify-center bg-cream-paper text-espresso px-6">
-      <div className="w-full max-w-[430px] text-center py-12">
-        <h1 className="font-display text-3xl font-semibold tracking-wide text-espresso">
-          Thiệp Mời Lễ Tốt Nghiệp
-        </h1>
-        <p className="mt-3 text-sm opacity-80">
-          Dự án đã khởi tạo thành công và sẵn sàng để thiết kế giao diện thiệp.
-        </p>
-      </div>
-    </main>
+    <div className="min-h-[100dvh] w-full bg-linen-desk sm:px-4 sm:py-6">
+      <main className="card-paper-shadow relative mx-auto w-full max-w-[430px] overflow-hidden bg-cream-paper text-espresso sm:rounded-[6px]">
+        <CoverScreen onOpenInvitation={handleOpenInvitation} />
+
+        {/* Anchor chuẩn bị sẵn cho Màn 2 (Nội dung chi tiết thiệp) */}
+        <div ref={nextSectionRef} id="noi-dung-thiep" className="h-0 w-full" />
+      </main>
+    </div>
   )
 }
 

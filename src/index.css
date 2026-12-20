@@ -2,8 +2,11 @@
 
 @theme {
   --color-cream-paper: #FAF6F0;
+  --color-linen-desk: #EFE8DC;
   --color-espresso: #4A3F35;
+  --color-espresso-soft: #6F6154;
   --color-antique-gold: #C8A96E;
+  --color-antique-gold-deep: #B49052;
   --color-sage: #8FA38B;
   --color-blush: #F2D7D5;
 
@@ -11,9 +14,51 @@
   --font-sans: "Be Vietnam Pro", system-ui, -apple-system, sans-serif;
 }
 
-body {
-  background-color: #FAF6F0;
-  color: #4A3F35;
-  font-family: "Be Vietnam Pro", system-ui, -apple-system, sans-serif;
-  -webkit-font-smoothing: antialiased;
+@layer base {
+  html {
+    scroll-behavior: smooth;
+    background-color: #EFE8DC;
+  }
+
+  body {
+    margin: 0;
+    background-color: #EFE8DC;
+    color: #4A3F35;
+    font-family: "Be Vietnam Pro", system-ui, -apple-system, sans-serif;
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+    overflow-x: hidden;
+  }
+}
+
+/* Fine-art cotton watercolor paper grain texture */
+.paper-grain {
+  background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 240 240' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='paperNoise'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.82' numOctaves='4' stitchTiles='stitch'/%3E%3CfeColorMatrix type='saturate' values='0'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23paperNoise)' opacity='0.55'/%3E%3C/svg%3E");
+  background-size: 220px 220px;
+}
+
+/* Soft natural paper edge warmth */
+.paper-vignette {
+  background: radial-gradient(
+    ellipse at 50% 42%,
+    rgba(250, 246, 240, 0) 56%,
+    rgba(227, 214, 194, 0.32) 100%
+  );
+}
+
+/* Realistic invitation paper elevation on desktop */
+.card-paper-shadow {
+  box-shadow:
+    0 28px 65px -20px rgba(74, 63, 53, 0.2),
+    0 10px 26px -12px rgba(74, 63, 53, 0.12),
+    0 0 0 1px rgba(200, 169, 110, 0.18);
+}
+
+/* Warm sand-gold CTA styling */
+.btn-sand-gold {
+  background: linear-gradient(135deg, #D9BE87 0%, #C8A96E 48%, #B89356 100%);
+  box-shadow:
+    0 10px 24px -8px rgba(180, 144, 82, 0.52),
+    inset 0 1px 0 rgba(255, 252, 245, 0.55),
+    inset 0 -1px 0 rgba(133, 102, 52, 0.22);
 }
