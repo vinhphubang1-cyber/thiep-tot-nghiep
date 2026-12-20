@@ -1,29 +1,30 @@
 @import "tailwindcss";
 
 @theme {
-  --color-cream-paper: #FAF6F0;
-  --color-linen-desk: #EFE8DC;
-  --color-espresso: #4A3F35;
-  --color-espresso-soft: #6F6154;
-  --color-antique-gold: #C8A96E;
-  --color-antique-gold-deep: #B49052;
-  --color-sage: #8FA38B;
-  --color-blush: #F2D7D5;
+  --color-desk-linen: #E5DDD0;
+  --color-paper-stock: #F4EFE6;
+  --color-academic-navy: #1B2A4A;
+  --color-stamp-red: #B83B2A;
+  --color-antique-gold: #C89B3C;
+  --color-ink-primary: #1F242D;
+  --color-ink-muted: #5A6270;
 
-  --font-display: "Cormorant Garamond", Georgia, serif;
+  --font-display: "Playfair Display", Georgia, serif;
   --font-sans: "Be Vietnam Pro", system-ui, -apple-system, sans-serif;
+  --font-mono: "JetBrains Mono", ui-monospace, SFMono-Regular, monospace;
+  --font-hand: "Patrick Hand", cursive;
 }
 
 @layer base {
   html {
     scroll-behavior: smooth;
-    background-color: #EFE8DC;
+    background-color: #E5DDD0;
   }
 
   body {
     margin: 0;
-    background-color: #EFE8DC;
-    color: #4A3F35;
+    background-color: #E5DDD0;
+    color: #1F242D;
     font-family: "Be Vietnam Pro", system-ui, -apple-system, sans-serif;
     -webkit-font-smoothing: antialiased;
     -moz-osx-font-smoothing: grayscale;
@@ -31,34 +32,63 @@
   }
 }
 
-/* Fine-art cotton watercolor paper grain texture */
+/* Archival newsprint / cotton paper grain */
 .paper-grain {
-  background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 240 240' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='paperNoise'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.82' numOctaves='4' stitchTiles='stitch'/%3E%3CfeColorMatrix type='saturate' values='0'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23paperNoise)' opacity='0.55'/%3E%3C/svg%3E");
-  background-size: 220px 220px;
+  background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 220 220' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='editorialGrain'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.88' numOctaves='4' stitchTiles='stitch'/%3E%3CfeColorMatrix type='saturate' values='0'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23editorialGrain)' opacity='0.58'/%3E%3C/svg%3E");
+  background-size: 200px 200px;
 }
 
-/* Soft natural paper edge warmth */
-.paper-vignette {
+/* Subtle ink-paper card elevation on desktop */
+.editorial-sheet-shadow {
+  box-shadow:
+    0 26px 60px -22px rgba(27, 42, 74, 0.24),
+    0 8px 20px -10px rgba(31, 36, 45, 0.14),
+    0 0 0 1px rgba(27, 42, 74, 0.08);
+}
+
+/* Tactile printed photo mat shadow */
+.photo-print-shadow {
+  box-shadow:
+    0 14px 30px -14px rgba(27, 42, 74, 0.3),
+    0 3px 8px -2px rgba(31, 36, 45, 0.12);
+}
+
+/* Realistic Navy envelope paper depth */
+.envelope-shadow {
+  box-shadow:
+    0 24px 44px -16px rgba(27, 42, 74, 0.45),
+    0 8px 18px -6px rgba(31, 36, 45, 0.22);
+}
+
+/* Embossed red wax seal depth */
+.wax-seal-surface {
   background: radial-gradient(
-    ellipse at 50% 42%,
-    rgba(250, 246, 240, 0) 56%,
-    rgba(227, 214, 194, 0.32) 100%
+    circle at 32% 28%,
+    #CE4B38 0%,
+    #B83B2A 54%,
+    #8E281B 100%
   );
+  box-shadow:
+    0 8px 18px -4px rgba(31, 36, 45, 0.46),
+    inset 0 2px 3px rgba(255, 224, 214, 0.32),
+    inset 0 -3px 5px rgba(95, 22, 14, 0.55);
 }
 
-/* Realistic invitation paper elevation on desktop */
-.card-paper-shadow {
+/* Distressed rubber ink stamp feel */
+.rubber-stamp {
+  background-color: rgba(244, 239, 230, 0.84);
   box-shadow:
-    0 28px 65px -20px rgba(74, 63, 53, 0.2),
-    0 10px 26px -12px rgba(74, 63, 53, 0.12),
-    0 0 0 1px rgba(200, 169, 110, 0.18);
+    0 2px 6px rgba(184, 59, 42, 0.12),
+    inset 0 0 0 1px rgba(184, 59, 42, 0.18);
 }
 
-/* Warm sand-gold CTA styling */
-.btn-sand-gold {
-  background: linear-gradient(135deg, #D9BE87 0%, #C8A96E 48%, #B89356 100%);
-  box-shadow:
-    0 10px 24px -8px rgba(180, 144, 82, 0.52),
-    inset 0 1px 0 rgba(255, 252, 245, 0.55),
-    inset 0 -1px 0 rgba(133, 102, 52, 0.22);
+/* Postage stamp perforated frame */
+.postage-frame {
+  background-image: radial-gradient(
+    circle,
+    #1B2A4A 1.6px,
+    transparent 1.7px
+  );
+  background-size: 7px 7px;
+  background-position: -3.5px -3.5px;
 }
