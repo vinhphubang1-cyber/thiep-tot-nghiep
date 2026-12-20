@@ -1,15 +1,27 @@
 import { useMemo, useState } from 'react'
 import { BellyBandScene } from './components/BellyBandScene'
+import { CapTossFinale } from './components/CapTossFinale'
 import { EditorialCover } from './components/EditorialCover'
 import { EditorialLedger } from './components/EditorialLedger'
 import { EventTicket } from './components/EventTicket'
+import { GuestbookWall } from './components/GuestbookWall'
 import { PolaroidDeck } from './components/PolaroidDeck'
-import { getGuestNameFromUrl } from './data/invitation'
+import { RsvpSection } from './components/RsvpSection'
+import {
+  getGuestNameFromUrl,
+  getRawGuestNameFromUrl,
+  type GuestbookWish,
+} from './data/invitation'
 import { useBackgroundAudio } from './hooks/useBackgroundAudio'
+import { loadGuestbookWishes } from './lib/rsvpApi'
 
 function App() {
   const guestName = useMemo(() => getGuestNameFromUrl(), [])
+  const rawUrlGuestName = useMemo(() => getRawGuestNameFromUrl(), [])
   const [isOpened, setIsOpened] = useState(false)
+  const [wishes, setWishes] = useState<GuestbookWish[]>(() =>
+    loadGuestbookWishes(),
+  )
   const { isPlaying, startAudio, toggleAudio } = useBackgroundAudio()
 
   return (
@@ -33,12 +45,18 @@ function App() {
           )}
         </div>
 
-        {/* Scenes 2, 3 & 4 appear seamlessly beneath Scene 1 once the belly-band is opened */}
+        {/* Full invitation journey appears seamlessly beneath Scene 1 once opened */}
         {isOpened && (
           <>
             <EditorialLedger />
             <PolaroidDeck />
             <EventTicket />
+            <RsvpSection
+              initialGuestName={rawUrlGuestName}
+              onWishesUpdated={setWishes}
+            />
+            <GuestbookWall wishes={wishes} />
+            <CapTossFinale />
           </>
         )}
       </main>

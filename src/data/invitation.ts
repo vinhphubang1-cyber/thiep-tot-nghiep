@@ -22,6 +22,13 @@ export interface DresscodeSwatch {
   hex: string
 }
 
+export interface GuestbookWish {
+  id: string
+  author: string
+  message: string
+  createdAt: string
+}
+
 export const INVITATION_INFO = {
   salutation: 'Thân gửi,',
   defaultGuestName: 'Bạn thân mến',
@@ -30,7 +37,7 @@ export const INVITATION_INFO = {
   title: 'Lễ Tốt Nghiệp',
   graduateName: '[Tên của bạn]',
   university: 'Đại học Quốc Gia TP.HCM',
-  dateTime: 'Thứ Bảy, 15.08.2026 — 08:30',
+  dateTime: 'Chủ Nhật, 15.08.2027 — 08:30',
   stampText: 'ĐÃ TỐT NGHIỆP',
   heroImage: '/assets/hero-editorial.png',
   audioSrc: '/audio/bgm.mp3',
@@ -86,9 +93,10 @@ export const POLAROID_MEMORIES: PolaroidMemory[] = [
 
 export const EVENT_TICKET = {
   eyebrow: 'Thông tin buổi lễ',
-  dateDisplay: 'Thứ Bảy, 15.08.2026',
-  startIso: '2026-08-15T08:30:00+07:00',
-  endIso: '2026-08-15T13:00:00+07:00',
+  dateDisplay: 'Chủ Nhật, 15.08.2027',
+  timeDisplay: '08:30 — 13:00',
+  startIso: '2027-08-15T08:30:00+07:00',
+  endIso: '2027-08-15T13:00:00+07:00',
   venueName: 'Hội trường Trần Chí Đáo',
   venueAddress: 'Khu đô thị Đại học Quốc Gia TP.HCM, TP. Thủ Đức',
   googleMapsUrl:
@@ -96,7 +104,7 @@ export const EVENT_TICKET = {
   calendarTitle: 'Lễ Tốt Nghiệp — [Tên của bạn]',
   calendarDescription:
     'Trân trọng kính mời bạn đến chung vui trong Lễ Tốt Nghiệp tại Hội trường Trần Chí Đáo, Đại học Quốc Gia TP.HCM.',
-  calendarFilename: 'le-tot-nghiep-2026.ics',
+  calendarFilename: 'le-tot-nghiep-2027.ics',
   timeline: [
     {
       time: '08:30',
@@ -122,12 +130,46 @@ export const EVENT_TICKET = {
   ] satisfies DresscodeSwatch[],
 } as const
 
-export function getGuestNameFromUrl(): string {
+export const DEFAULT_GUESTBOOK_WISHES: GuestbookWish[] = [
+  {
+    id: 'wish-seed-1',
+    author: 'Hải Đăng',
+    message:
+      'Cuối cùng cũng thoát kiếp chạy deadline tới 2 giờ sáng rồi nha bạn mình. Hôm đó mình qua sớm giữ góc đẹp chụp cho vài tấm để đời.',
+    createdAt: '2027-08-01T09:00:00+07:00',
+  },
+  {
+    id: 'wish-seed-2',
+    author: 'Thảo My',
+    message:
+      'Chúc mừng tân cử nhân khép lại bốn năm thật rực rỡ. Giữ sức tới trưa ăn mừng thật đã nhé, lâu lắm rồi cả nhóm mới tụ đông đủ.',
+    createdAt: '2027-08-02T14:20:00+07:00',
+  },
+  {
+    id: 'wish-seed-3',
+    author: 'Tuấn Kiệt',
+    message:
+      'Bốn năm loáng cái đã xong, cảm ơn vì luôn gánh mình qua mấy mùa đồ án căng não. Chắc chắn có mặt vỗ tay to nhất hội trường.',
+    createdAt: '2027-08-03T18:45:00+07:00',
+  },
+]
+
+export const CLOSING_SECTION = {
+  heading: 'Cảm ơn vì đã là một phần thanh xuân',
+  message:
+    'Sự hiện diện của bạn trong ngày đặc biệt này là món quà tốt nghiệp ý nghĩa nhất. Hẹn gặp bạn dưới nắng sớm sân trường.',
+  buttonLabel: 'Tung mũ chúc mừng',
+} as const
+
+export function getRawGuestNameFromUrl(): string {
   if (typeof window === 'undefined') {
-    return INVITATION_INFO.defaultGuestName
+    return ''
   }
 
-  const raw = new URLSearchParams(window.location.search).get('to')
-  const cleaned = raw?.trim()
-  return cleaned ? cleaned : INVITATION_INFO.defaultGuestName
+  return new URLSearchParams(window.location.search).get('to')?.trim() ?? ''
+}
+
+export function getGuestNameFromUrl(): string {
+  const raw = getRawGuestNameFromUrl()
+  return raw ? raw : INVITATION_INFO.defaultGuestName
 }
