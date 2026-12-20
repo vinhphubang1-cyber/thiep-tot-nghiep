@@ -9,10 +9,8 @@
   --color-ink-primary: #1F242D;
   --color-ink-muted: #5A6270;
 
-  --font-display: "Playfair Display", Georgia, serif;
+  --font-display: "Fraunces", Georgia, serif;
   --font-sans: "Be Vietnam Pro", system-ui, -apple-system, sans-serif;
-  --font-mono: "JetBrains Mono", ui-monospace, SFMono-Regular, monospace;
-  --font-hand: "Patrick Hand", cursive;
 }
 
 @layer base {
@@ -32,63 +30,37 @@
   }
 }
 
-/* Archival newsprint / cotton paper grain */
+/* Fine-art cotton paper grain */
 .paper-grain {
-  background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 220 220' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='editorialGrain'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.88' numOctaves='4' stitchTiles='stitch'/%3E%3CfeColorMatrix type='saturate' values='0'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23editorialGrain)' opacity='0.58'/%3E%3C/svg%3E");
+  background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 220 220' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='studioPaper'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.86' numOctaves='4' stitchTiles='stitch'/%3E%3CfeColorMatrix type='saturate' values='0'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23studioPaper)' opacity='0.52'/%3E%3C/svg%3E");
   background-size: 200px 200px;
 }
 
-/* Subtle ink-paper card elevation on desktop */
-.editorial-sheet-shadow {
-  box-shadow:
-    0 26px 60px -22px rgba(27, 42, 74, 0.24),
-    0 8px 20px -10px rgba(31, 36, 45, 0.14),
-    0 0 0 1px rgba(27, 42, 74, 0.08);
+/* Soft directional daylight falloff across real heavy paper */
+.paper-daylight {
+  background:
+    radial-gradient(ellipse at 24% 16%, rgba(255, 253, 248, 0.65) 0%, rgba(255, 253, 248, 0) 56%),
+    radial-gradient(ellipse at 82% 88%, rgba(214, 202, 184, 0.34) 0%, rgba(214, 202, 184, 0) 60%);
 }
 
-/* Tactile printed photo mat shadow */
-.photo-print-shadow {
+/* Natural card elevation on desktop */
+.studio-sheet-shadow {
   box-shadow:
-    0 14px 30px -14px rgba(27, 42, 74, 0.3),
-    0 3px 8px -2px rgba(31, 36, 45, 0.12);
+    0 28px 64px -22px rgba(27, 42, 74, 0.2),
+    0 10px 24px -12px rgba(31, 36, 45, 0.12),
+    0 0 0 1px rgba(27, 42, 74, 0.06);
 }
 
-/* Realistic Navy envelope paper depth */
-.envelope-shadow {
+/* Paper belly-band drop shadow onto the cream paper beneath */
+.belly-band-shadow {
   box-shadow:
-    0 24px 44px -16px rgba(27, 42, 74, 0.45),
-    0 8px 18px -6px rgba(31, 36, 45, 0.22);
+    0 14px 26px -8px rgba(27, 42, 74, 0.34),
+    0 4px 10px -3px rgba(31, 36, 45, 0.16),
+    0 -2px 8px -4px rgba(27, 42, 74, 0.14);
 }
 
-/* Embossed red wax seal depth */
-.wax-seal-surface {
-  background: radial-gradient(
-    circle at 32% 28%,
-    #CE4B38 0%,
-    #B83B2A 54%,
-    #8E281B 100%
-  );
-  box-shadow:
-    0 8px 18px -4px rgba(31, 36, 45, 0.46),
-    inset 0 2px 3px rgba(255, 224, 214, 0.32),
-    inset 0 -3px 5px rgba(95, 22, 14, 0.55);
-}
-
-/* Distressed rubber ink stamp feel */
-.rubber-stamp {
-  background-color: rgba(244, 239, 230, 0.84);
-  box-shadow:
-    0 2px 6px rgba(184, 59, 42, 0.12),
-    inset 0 0 0 1px rgba(184, 59, 42, 0.18);
-}
-
-/* Postage stamp perforated frame */
-.postage-frame {
-  background-image: radial-gradient(
-    circle,
-    #1B2A4A 1.6px,
-    transparent 1.7px
-  );
-  background-size: 7px 7px;
-  background-position: -3.5px -3.5px;
+/* Subtle porous ink texture for the rubber stamp */
+.stamp-distress {
+  -webkit-mask-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 160 60' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='inkWear'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='1.65' numOctaves='3' result='noise'/%3E%3CfeColorMatrix type='matrix' values='0 0 0 0 1  0 0 0 0 1  0 0 0 0 1  0 0 0 0.52 0.72'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23inkWear)'/%3E%3C/svg%3E");
+  mask-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 160 60' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='inkWear'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='1.65' numOctaves='3' result='noise'/%3E%3CfeColorMatrix type='matrix' values='0 0 0 0 1  0 0 0 0 1  0 0 0 0 1  0 0 0 0.52 0.72'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23inkWear)'/%3E%3C/svg%3E");
 }

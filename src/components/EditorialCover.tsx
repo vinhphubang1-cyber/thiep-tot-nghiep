@@ -3,199 +3,120 @@ import { INVITATION_INFO } from '../data/invitation'
 import { MusicToggle } from './MusicToggle'
 
 interface EditorialCoverProps {
-  guestName: string
+  isRevealed: boolean
   isPlaying: boolean
   onToggleAudio: () => void
-  onScrollNext: () => void
 }
 
-const EASE_EDITORIAL = [0.22, 1, 0.36, 1] as const
+const EASE_STUDIO = [0.22, 1, 0.36, 1] as const
 
 export function EditorialCover({
-  guestName,
+  isRevealed,
   isPlaying,
   onToggleAudio,
-  onScrollNext,
 }: EditorialCoverProps) {
   return (
     <motion.section
-      aria-label="Bìa tạp chí kỷ yếu lễ tốt nghiệp"
-      initial={{ opacity: 0, y: 26 }}
-      animate={{
-        opacity: 1,
-        y: [26, 0, 0, 2.5, -2, 1.2, -0.6, 0],
-        x: [0, 0, 0, -3, 3.2, -2, 1.1, 0],
-        rotate: [0, 0, 0, -0.32, 0.26, -0.14, 0.06, 0],
-      }}
+      aria-label="Bìa thiệp mời lễ tốt nghiệp"
+      animate={
+        isRevealed
+          ? {
+              x: [0, 0, -2.5, 2.8, -1.8, 0.9, 0],
+              y: [0, 0, 2, -1.6, 1, -0.4, 0],
+              rotate: [0, 0, -0.25, 0.22, -0.1, 0.04, 0],
+            }
+          : { x: 0, y: 0, rotate: 0 }
+      }
       transition={{
-        opacity: { duration: 0.45, ease: EASE_EDITORIAL },
-        y: {
-          duration: 0.92,
-          times: [0, 0.42, 0.59, 0.65, 0.72, 0.8, 0.89, 1],
-          ease: 'easeOut',
-        },
-        x: {
-          duration: 0.92,
-          times: [0, 0.42, 0.59, 0.65, 0.72, 0.8, 0.89, 1],
-          ease: 'easeOut',
-        },
-        rotate: {
-          duration: 0.92,
-          times: [0, 0.42, 0.59, 0.65, 0.72, 0.8, 0.89, 1],
-          ease: 'easeOut',
-        },
+        duration: 0.85,
+        times: [0, 0.62, 0.69, 0.76, 0.84, 0.92, 1],
+        ease: 'easeOut',
       }}
-      className="relative flex min-h-[100dvh] w-full flex-col justify-between overflow-hidden px-5 pt-5 pb-6 sm:min-h-[840px] sm:px-6"
+      className="relative flex min-h-[100dvh] w-full flex-col justify-between overflow-hidden bg-paper-stock pt-4 pb-8 sm:min-h-[840px]"
     >
-      {/* Subtle archival paper grain */}
+      {/* Natural directional daylight & cotton paper grain */}
       <div
         aria-hidden="true"
-        className="paper-grain pointer-events-none absolute inset-0 opacity-50 mix-blend-multiply"
+        className="paper-daylight pointer-events-none absolute inset-0"
+      />
+      <div
+        aria-hidden="true"
+        className="paper-grain pointer-events-none absolute inset-0 opacity-45 mix-blend-multiply"
       />
 
-      {/* Top Masthead Bar: thin horizontal Navy rule */}
-      <motion.header
-        initial={{ opacity: 0, y: -8 }}
-        animate={{ opacity: 1, y: 0 }}
-        transition={{ duration: 0.45, ease: EASE_EDITORIAL }}
-        className="relative flex items-center justify-between border-b border-academic-navy pb-2.5"
-      >
-        <span className="font-mono text-[10px] font-semibold tracking-[0.14em] uppercase text-academic-navy min-[390px]:text-[10.5px]">
-          {INVITATION_INFO.archiveHeader}
-        </span>
+      {/* Top-right corner: ONLY the clean borderless music toggle */}
+      <header className="relative flex w-full justify-end px-4">
         <MusicToggle isPlaying={isPlaying} onToggle={onToggleAudio} />
-      </motion.header>
+      </header>
 
-      {/* Main Editorial Content */}
-      <div className="relative my-auto flex flex-col pt-4 pb-3">
-        {/* Asymmetric Left-Aligned Headline Block */}
-        <motion.div
-          initial={{ opacity: 0, y: 12 }}
-          animate={{ opacity: 1, y: 0 }}
-          transition={{ duration: 0.5, delay: 0.08, ease: EASE_EDITORIAL }}
-          className="text-left"
-        >
-          <div className="flex items-baseline justify-between gap-2">
-            <p className="font-mono text-[10.5px] font-semibold tracking-[0.22em] uppercase text-stamp-red">
-              {INVITATION_INFO.eyebrow}
-            </p>
-            <span className="font-hand text-[15px] leading-none text-ink-muted">
-              Gửi: {guestName}
-            </span>
-          </div>
+      {/* Studio Title Block above artwork */}
+      <motion.div
+        initial={{ opacity: 0, y: 10 }}
+        animate={isRevealed ? { opacity: 1, y: 0 } : { opacity: 0.85, y: 4 }}
+        transition={{ duration: 0.6, ease: EASE_STUDIO }}
+        className="relative px-6 pt-2 pb-5 text-left"
+      >
+        <p className="text-[13px] font-medium tracking-[0.03em] text-stamp-red">
+          {INVITATION_INFO.eyebrow}
+        </p>
+        <h1 className="mt-1.5 font-display text-[clamp(38px,10.5vw,46px)] leading-[1.12] font-semibold tracking-[-0.015em] text-academic-navy">
+          {INVITATION_INFO.title}
+        </h1>
+      </motion.div>
 
-          <h1 className="mt-3 font-display text-[clamp(36px,9.6vw,46px)] leading-[1.1] font-bold tracking-[-0.02em] text-academic-navy">
-            {INVITATION_INFO.title}
-          </h1>
-
-          <div className="mt-2.5 flex items-center gap-3">
-            <span
-              aria-hidden="true"
-              className="h-[2px] w-10 bg-stamp-red"
+      {/* Generous near-edge art print + 0.5s delayed worn-ink red rubber stamp */}
+      <div className="relative px-3.5">
+        <div className="relative aspect-[3/4] w-full">
+          <div className="h-full w-full overflow-hidden">
+            <img
+              src={INVITATION_INFO.heroImage}
+              alt="Minh họa nghệ thuật lễ tốt nghiệp"
+              className="h-full w-full object-cover object-center"
             />
-            <span className="font-mono text-[10px] tracking-[0.16em] uppercase text-ink-muted">
-              {INVITATION_INFO.editionTitle}
-            </span>
-          </div>
-        </motion.div>
-
-        {/* Focal 3:4 Editorial Photo Frame + Rubber Stamp Slam */}
-        <motion.figure
-          initial={{ opacity: 0, y: 14 }}
-          animate={{ opacity: 1, y: 0 }}
-          transition={{ duration: 0.55, delay: 0.14, ease: EASE_EDITORIAL }}
-          className="relative mt-4"
-        >
-          {/* Paper mat frame — swap /assets/hero-editorial.png cleanly for real portrait */}
-          <div className="photo-print-shadow relative border border-academic-navy/18 bg-[#FAF6EE] p-[7px]">
-            <div className="aspect-[3/4] w-full overflow-hidden bg-desk-linen">
-              <img
-                src={INVITATION_INFO.heroImage}
-                alt="Ảnh bìa kỷ yếu lễ tốt nghiệp Class of 2026"
-                className="h-full w-full object-cover object-center"
-              />
-            </div>
           </div>
 
-          {/* Editorial photo figure caption */}
-          <figcaption className="mt-2 flex items-center justify-between font-mono text-[9px] tracking-[0.14em] uppercase text-ink-muted">
-            <span>{INVITATION_INFO.heroCaption}</span>
-            <span className="font-hand text-[13px] tracking-normal normal-case text-ink-muted">
-              {INVITATION_INFO.programNote}
-            </span>
-          </figcaption>
-
-          {/* WOW Moment: Red Double-Bordered Rubber Stamp slamming down at 0.5s */}
-          <motion.div
-            aria-label="Con dấu Đã tốt nghiệp 2026"
-            initial={{ opacity: 0, scale: 2.2, rotate: -18 }}
-            animate={{ opacity: 0.95, scale: 1, rotate: -12 }}
-            transition={{
-              delay: 0.5,
-              type: 'spring',
-              stiffness: 460,
-              damping: 22,
-              mass: 0.95,
-              opacity: { delay: 0.5, duration: 0.14, ease: 'easeOut' },
-            }}
-            className="rubber-stamp pointer-events-none absolute right-2 bottom-10 z-20 select-none border-[2.5px] border-stamp-red p-[3px]"
-          >
-            <div className="border border-stamp-red/85 px-2.5 py-1.5 text-center">
-              <p className="font-mono text-[10.5px] leading-none font-bold tracking-[0.14em] whitespace-nowrap uppercase text-stamp-red min-[390px]:text-[11px]">
-                {INVITATION_INFO.stampText}
-              </p>
-            </div>
-          </motion.div>
-        </motion.figure>
+          {/* Red rubber stamp in bold Be Vietnam Pro with realistic multiply ink blend */}
+          {isRevealed && (
+            <motion.div
+              aria-label="Con dấu Đã Tốt Nghiệp"
+              initial={{ opacity: 0, scale: 2.15, rotate: -17 }}
+              animate={{ opacity: 0.85, scale: 1, rotate: -11 }}
+              transition={{
+                delay: 0.5,
+                type: 'spring',
+                stiffness: 450,
+                damping: 23,
+                mass: 0.92,
+                opacity: { delay: 0.5, duration: 0.14, ease: 'easeOut' },
+              }}
+              className="stamp-distress pointer-events-none absolute right-2 -bottom-4 select-none border-[2.5px] border-stamp-red p-[3px] mix-blend-multiply"
+            >
+              <div className="border border-stamp-red/90 px-3 py-1.5">
+                <span className="block font-sans text-[12px] leading-none font-bold tracking-[0.14em] whitespace-nowrap text-stamp-red">
+                  {INVITATION_INFO.stampText}
+                </span>
+              </div>
+            </motion.div>
+          )}
+        </div>
       </div>
 
-      {/* Magazine Index 2-Column Footer */}
+      {/* Airy, unboxed footer with generous breathing space */}
       <motion.footer
         initial={{ opacity: 0, y: 10 }}
-        animate={{ opacity: 1, y: 0 }}
-        transition={{ duration: 0.5, delay: 0.24, ease: EASE_EDITORIAL }}
-        className="relative mt-2 border-t border-academic-navy pt-3.5"
+        animate={isRevealed ? { opacity: 1, y: 0 } : { opacity: 0.85, y: 4 }}
+        transition={{ duration: 0.65, delay: 0.12, ease: EASE_STUDIO }}
+        className="relative px-6 pt-7 pb-2 text-left"
       >
-        <div className="grid grid-cols-2 gap-3.5">
-          {/* Left Column: Graduate & University */}
-          <div className="text-left">
-            <p className="font-mono text-[9px] font-semibold tracking-[0.16em] uppercase text-ink-muted">
-              TÂN CỬ NHÂN
-            </p>
-            <p className="mt-0.5 font-display text-[17px] leading-snug font-bold text-ink-primary">
-              {INVITATION_INFO.graduateName}
-            </p>
-            <p className="mt-0.5 text-[11.5px] leading-snug text-ink-muted">
-              {INVITATION_INFO.university}
-            </p>
-          </div>
-
-          {/* Right Column: Ceremony Date & Time */}
-          <div className="border-l border-academic-navy/20 pl-3.5 text-left">
-            <p className="font-mono text-[9px] font-semibold tracking-[0.16em] uppercase text-ink-muted">
-              THỜI GIAN
-            </p>
-            <p className="mt-0.5 font-mono text-[11.5px] leading-snug font-semibold text-academic-navy">
-              {INVITATION_INFO.dateLabel}
-            </p>
-            <p className="mt-0.5 font-mono text-[11px] leading-snug text-ink-muted">
-              {INVITATION_INFO.timeLabel}
-            </p>
-          </div>
-        </div>
-
-        {/* Bottom archival scroll prompt */}
-        <div className="mt-4 flex justify-center border-t border-academic-navy/15 pt-3">
-          <motion.button
-            type="button"
-            onClick={onScrollNext}
-            className="cursor-pointer font-mono text-[10px] font-medium tracking-[0.2em] uppercase text-ink-muted transition-colors hover:text-academic-navy"
-            animate={{ y: [0, 3, 0] }}
-            transition={{ duration: 2.2, repeat: Infinity, ease: 'easeInOut' }}
-          >
-            {INVITATION_INFO.scrollCue}
-          </motion.button>
-        </div>
+        <p className="font-display text-[24px] leading-snug font-semibold text-academic-navy">
+          {INVITATION_INFO.graduateName}
+        </p>
+        <p className="mt-1.5 text-[13.5px] leading-relaxed font-normal text-ink-primary/85">
+          {INVITATION_INFO.university}
+        </p>
+        <p className="mt-1 text-[13px] leading-relaxed font-normal text-ink-muted">
+          {INVITATION_INFO.dateTime}
+        </p>
       </motion.footer>
     </motion.section>
   )

@@ -20,7 +20,7 @@ export function MusicToggle({ isPlaying, onToggle }: MusicToggleProps) {
       aria-pressed={isPlaying}
       aria-label={isPlaying ? 'Tắt nhạc nền' : 'Bật nhạc nền'}
       title={isPlaying ? 'Tắt nhạc nền' : 'Bật nhạc nền'}
-      className="group inline-flex cursor-pointer items-center gap-1.5 border border-academic-navy/25 bg-transparent px-2 py-1 text-academic-navy transition-colors hover:border-academic-navy/60 hover:bg-academic-navy/[0.05] active:scale-95"
+      className="inline-flex cursor-pointer items-center gap-1.5 p-1.5 text-academic-navy/80 transition-opacity hover:text-academic-navy active:scale-95"
     >
       <motion.span
         className="inline-flex items-center justify-center"
@@ -31,7 +31,7 @@ export function MusicToggle({ isPlaying, onToggle }: MusicToggleProps) {
             : { duration: 0.3 }
         }
       >
-        <Disc3 className="h-3.5 w-3.5 text-academic-navy" strokeWidth={1.8} />
+        <Disc3 className="h-4 w-4 text-academic-navy" strokeWidth={1.7} />
       </motion.span>
 
       <span
@@ -41,7 +41,7 @@ export function MusicToggle({ isPlaying, onToggle }: MusicToggleProps) {
         {SOUND_BARS.map((bar) => (
           <motion.span
             key={bar.id}
-            className={`w-[1.75px] ${
+            className={`w-[1.6px] rounded-full ${
               isPlaying ? 'bg-academic-navy' : 'bg-academic-navy/35'
             }`}
             animate={
