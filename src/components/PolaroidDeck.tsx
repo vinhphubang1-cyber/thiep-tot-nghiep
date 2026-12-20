@@ -157,7 +157,7 @@ export function PolaroidDeck() {
                 </div>
 
                 {/* Classic thicker Polaroid bottom chin with italic Fraunces caption */}
-                <p className="mt-4 min-h-[44px] px-1 text-center font-display text-[16px] leading-[1.42] font-normal italic text-academic-navy/90">
+                <p className="mt-4 min-h-[44px] px-1 text-center font-display text-[16px] leading-[1.42] font-normal italic text-balance text-academic-navy/90">
                   {memory.caption}
                 </p>
               </motion.article>

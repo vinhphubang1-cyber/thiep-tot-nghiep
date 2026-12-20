@@ -2,6 +2,7 @@ import { useMemo, useState } from 'react'
 import { BellyBandScene } from './components/BellyBandScene'
 import { EditorialCover } from './components/EditorialCover'
 import { EditorialLedger } from './components/EditorialLedger'
+import { EventTicket } from './components/EventTicket'
 import { PolaroidDeck } from './components/PolaroidDeck'
 import { getGuestNameFromUrl } from './data/invitation'
 import { useBackgroundAudio } from './hooks/useBackgroundAudio'
@@ -32,11 +33,12 @@ function App() {
           )}
         </div>
 
-        {/* Scenes 2 & 3 appear seamlessly beneath Scene 1 once the belly-band is opened */}
+        {/* Scenes 2, 3 & 4 appear seamlessly beneath Scene 1 once the belly-band is opened */}
         {isOpened && (
           <>
             <EditorialLedger />
             <PolaroidDeck />
+            <EventTicket />
           </>
         )}
       </main>

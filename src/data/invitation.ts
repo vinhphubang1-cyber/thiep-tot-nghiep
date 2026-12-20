@@ -12,6 +12,16 @@ export interface PolaroidMemory {
   caption: string
 }
 
+export interface TimelineItem {
+  time: string
+  description: string
+}
+
+export interface DresscodeSwatch {
+  name: string
+  hex: string
+}
+
 export const INVITATION_INFO = {
   salutation: 'Thân gửi,',
   defaultGuestName: 'Bạn thân mến',
@@ -73,6 +83,44 @@ export const POLAROID_MEMORIES: PolaroidMemory[] = [
     caption: 'Và rồi ngày đội chiếc mũ này cũng tới',
   },
 ]
+
+export const EVENT_TICKET = {
+  eyebrow: 'Thông tin buổi lễ',
+  dateDisplay: 'Thứ Bảy, 15.08.2026',
+  startIso: '2026-08-15T08:30:00+07:00',
+  endIso: '2026-08-15T13:00:00+07:00',
+  venueName: 'Hội trường Trần Chí Đáo',
+  venueAddress: 'Khu đô thị Đại học Quốc Gia TP.HCM, TP. Thủ Đức',
+  googleMapsUrl:
+    'https://www.google.com/maps/search/?api=1&query=Dai+hoc+Quoc+Gia+TP+HCM',
+  calendarTitle: 'Lễ Tốt Nghiệp — [Tên của bạn]',
+  calendarDescription:
+    'Trân trọng kính mời bạn đến chung vui trong Lễ Tốt Nghiệp tại Hội trường Trần Chí Đáo, Đại học Quốc Gia TP.HCM.',
+  calendarFilename: 'le-tot-nghiep-2026.ics',
+  timeline: [
+    {
+      time: '08:30',
+      description:
+        'Lễ trao bằng chính thức (nhớ vỗ tay to lúc mình lên sân khấu nhé)',
+    },
+    {
+      time: '10:00',
+      description: 'Chụp ảnh kỷ niệm tại sảnh chính & khuôn viên trường',
+    },
+    {
+      time: '11:30',
+      description: 'Bữa trưa thân mật ăn mừng cùng gia đình và bạn bè',
+    },
+  ] satisfies TimelineItem[],
+  dresscodeHeading: 'Gợi ý trang phục',
+  dresscodeNote:
+    'Trang phục sáng màu hoặc trung tính để cả nhóm lên ảnh thật ăn ý nhé.',
+  dresscodeSwatches: [
+    { name: 'Trắng kem', hex: '#F4EFE6' },
+    { name: 'Be ấm', hex: '#D8C7B2' },
+    { name: 'Xanh Navy', hex: '#1B2A4A' },
+  ] satisfies DresscodeSwatch[],
+} as const
 
 export function getGuestNameFromUrl(): string {
   if (typeof window === 'undefined') {
