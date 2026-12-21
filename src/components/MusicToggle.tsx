@@ -1,17 +1,14 @@
 import { motion } from 'framer-motion'
-import { Disc3 } from 'lucide-react'
+import { Music, VolumeX } from 'lucide-react'
 
 interface MusicToggleProps {
   isPlaying: boolean
   onToggle: () => void
 }
 
-const SOUND_BARS = [
-  { id: 1, min: 3, max: 10, duration: 0.65, delay: 0 },
-  { id: 2, min: 5, max: 12, duration: 0.54, delay: 0.14 },
-  { id: 3, min: 3, max: 9, duration: 0.7, delay: 0.24 },
-]
-
+/**
+ * Signature CineLove-style floating circular audio control button.
+ */
 export function MusicToggle({ isPlaying, onToggle }: MusicToggleProps) {
   return (
     <button
@@ -20,48 +17,23 @@ export function MusicToggle({ isPlaying, onToggle }: MusicToggleProps) {
       aria-pressed={isPlaying}
       aria-label={isPlaying ? 'Tắt nhạc nền' : 'Bật nhạc nền'}
       title={isPlaying ? 'Tắt nhạc nền' : 'Bật nhạc nền'}
-      className="inline-flex cursor-pointer items-center gap-1.5 p-1.5 text-academic-navy/80 transition-opacity hover:text-academic-navy active:scale-95"
+      className="fixed top-4 right-4 z-40 flex h-10 w-10 cursor-pointer items-center justify-center rounded-full border border-white/35 bg-obsidian/75 text-white shadow-[0_6px_20px_rgba(0,0,0,0.22)] backdrop-blur-md transition-transform hover:scale-105 active:scale-95 sm:right-[max(1rem,calc(50%-215px+1rem))]"
     >
       <motion.span
-        className="inline-flex items-center justify-center"
         animate={isPlaying ? { rotate: 360 } : { rotate: 0 }}
         transition={
           isPlaying
-            ? { duration: 4.5, repeat: Infinity, ease: 'linear' }
+            ? { duration: 5.5, repeat: Infinity, ease: 'linear' }
             : { duration: 0.3 }
         }
+        className="flex items-center justify-center"
       >
-        <Disc3 className="h-4 w-4 text-academic-navy" strokeWidth={1.7} />
+        {isPlaying ? (
+          <Music className="h-4 w-4 text-champagne-soft" strokeWidth={1.8} />
+        ) : (
+          <VolumeX className="h-4 w-4 text-white/75" strokeWidth={1.7} />
+        )}
       </motion.span>
-
-      <span
-        aria-hidden="true"
-        className="flex h-3 w-3 items-end justify-between gap-[1.5px]"
-      >
-        {SOUND_BARS.map((bar) => (
-          <motion.span
-            key={bar.id}
-            className={`w-[1.6px] rounded-full ${
-              isPlaying ? 'bg-academic-navy' : 'bg-academic-navy/35'
-            }`}
-            animate={
-              isPlaying
-                ? { height: [bar.min, bar.max, bar.min + 1, bar.max - 2, bar.min] }
-                : { height: 3 }
-            }
-            transition={
-              isPlaying
-                ? {
-                    duration: bar.duration,
-                    delay: bar.delay,
-                    repeat: Infinity,
-                    ease: 'easeInOut',
-                  }
-                : { duration: 0.2 }
-            }
-          />
-        ))}
-      </span>
     </button>
   )
 }

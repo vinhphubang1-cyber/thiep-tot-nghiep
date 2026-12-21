@@ -1,0 +1,332 @@
+import { useState, type FormEvent } from 'react'
+import { AnimatePresence, motion } from 'framer-motion'
+import { Check, Download, Minus, Plus, X } from 'lucide-react'
+import { EVENT_TICKET, type GuestbookWish } from '../data/invitation'
+import {
+  loadSavedRsvp,
+  submitRsvp,
+  type AttendanceStatus,
+  type RsvpSubmission,
+} from '../lib/rsvpApi'
+import { playQuietPress } from '../utils/soundEffects'
+import { downloadGuestTicketPng } from '../utils/ticketCanvas'
+
+interface RsvpModalProps {
+  isOpen: boolean
+  initialGuestName: string
+  onClose: () => void
+  onWishesUpdated: (wishes: GuestbookWish[]) => void
+}
+
+const EASE_CINEMA = [0.22, 1, 0.36, 1] as const
+
+export function RsvpModal({
+  isOpen,
+  initialGuestName,
+  onClose,
+  onWishesUpdated,
+}: RsvpModalProps) {
+  const [savedSubmission, setSavedSubmission] = useState<RsvpSubmission | null>(
+    () => loadSavedRsvp(),
+  )
+  const [isEditing, setIsEditing] = useState<boolean>(() => !loadSavedRsvp())
+
+  const [guestName, setGuestName] = useState<string>(
+    () => savedSubmission?.guestName || initialGuestName,
+  )
+  const [status, setStatus] = useState<AttendanceStatus>(
+    () => savedSubmission?.status ?? 'attending',
+  )
+  const [guestsCount, setGuestsCount] = useState<number>(
+    () => Math.max(1, savedSubmission?.guestsCount ?? 1),
+  )
+  const [wish, setWish] = useState<string>(() => savedSubmission?.wish ?? '')
+  const [nameError, setNameError] = useState<string>('')
+  const [isSubmitting, setIsSubmitting] = useState(false)
+  const [isDownloading, setIsDownloading] = useState(false)
+
+  const handleSubmit = async (event: FormEvent) => {
+    event.preventDefault()
+    if (!guestName.trim()) {
+      setNameError('Vui lòng nhập tên của bạn.')
+      return
+    }
+
+    setNameError('')
+    setIsSubmitting(true)
+    try {
+      const { submission, wishes } = await submitRsvp({
+        guestName,
+        status,
+        guestsCount,
+        wish,
+        existingTicketCode: savedSubmission?.ticketCode,
+      })
+
+      setSavedSubmission(submission)
+      setIsEditing(false)
+      onWishesUpdated(wishes)
+      playQuietPress()
+    } finally {
+      setIsSubmitting(false)
+    }
+  }
+
+  const handleDownloadTicket = async () => {
+    if (!savedSubmission || isDownloading) return
+    setIsDownloading(true)
+    try {
+      await downloadGuestTicketPng(savedSubmission)
+    } finally {
+      setIsDownloading(false)
+    }
+  }
+
+  const handleEdit = () => {
+    if (savedSubmission) {
+      setGuestName(savedSubmission.guestName)
+      setStatus(savedSubmission.status)
+      setGuestsCount(Math.max(1, savedSubmission.guestsCount || 1))
+      setWish('')
+    }
+    setIsEditing(true)
+  }
+
+  const showTicket = savedSubmission !== null && !isEditing
+
+  return (
+    <AnimatePresence>
+      {isOpen && (
+        <motion.div
+          role="dialog"
+          aria-modal="true"
+          aria-label="Xác nhận tham dự và gửi lời chúc"
+          initial={{ opacity: 0 }}
+          animate={{ opacity: 1 }}
+          exit={{ opacity: 0 }}
+          transition={{ duration: 0.24 }}
+          onClick={onClose}
+          className="fixed inset-0 z-50 flex items-end justify-center bg-black/55 backdrop-blur-[3px] sm:items-center sm:p-4"
+        >
+          <motion.div
+            initial={{ y: 48, opacity: 0 }}
+            animate={{ y: 0, opacity: 1 }}
+            exit={{ y: 36, opacity: 0 }}
+            transition={{ duration: 0.35, ease: EASE_CINEMA }}
+            onClick={(e) => e.stopPropagation()}
+            className="relative max-h-[90dvh] w-full max-w-[430px] overflow-y-auto rounded-t-[18px] bg-canvas px-6 pt-6 pb-8 shadow-2xl sm:rounded-[14px]"
+          >
+            {/* Top drag handle + close button */}
+            <div className="mb-5 flex items-center justify-between">
+              <div>
+                <p className="font-geo text-[9.5px] font-medium tracking-[0.26em] text-champagne uppercase">
+                  RSVP · PHẢN HỒI
+                </p>
+                <h3 className="mt-0.5 font-serif text-[26px] leading-tight font-medium text-ink">
+                  {showTicket ? 'Vé mời của bạn' : 'Xác nhận tham dự'}
+                </h3>
+              </div>
+              <button
+                type="button"
+                onClick={onClose}
+                aria-label="Đóng hộp thoại"
+                className="flex h-9 w-9 cursor-pointer items-center justify-center rounded-full bg-alabaster text-ink/70 transition-colors hover:bg-ink/10 hover:text-ink"
+              >
+                <X className="h-4 w-4" strokeWidth={1.7} />
+              </button>
+            </div>
+
+            {!showTicket ? (
+              <form onSubmit={handleSubmit} className="space-y-4 text-left">
+                <div>
+                  <label
+                    htmlFor="modal-guest-name"
+                    className="block text-[12px] font-medium text-muted"
+                  >
+                    Tên của bạn
+                  </label>
+                  <input
+                    id="modal-guest-name"
+                    type="text"
+                    value={guestName}
+                    onChange={(e) => {
+                      setGuestName(e.target.value)
+                      if (nameError) setNameError('')
+                    }}
+                    placeholder="Nhập tên để in lên vé mời..."
+                    className="mt-1.5 w-full rounded-[8px] border border-ink/15 bg-alabaster/70 px-3.5 py-2.5 text-[14px] text-ink placeholder:text-muted/60 focus:border-ink focus:bg-canvas focus:outline-none"
+                  />
+                  {nameError && (
+                    <p className="mt-1 text-[12px] text-accent-wine">
+                      {nameError}
+                    </p>
+                  )}
+                </div>
+
+                <div>
+                  <span className="block text-[12px] font-medium text-muted">
+                    Bạn sẽ đến chung vui chứ?
+                  </span>
+                  <div className="mt-2 grid grid-cols-2 gap-2.5">
+                    <button
+                      type="button"
+                      onClick={() => setStatus('attending')}
+                      aria-pressed={status === 'attending'}
+                      className={`cursor-pointer rounded-[8px] border px-3 py-2.5 text-[12.5px] font-medium transition-colors ${
+                        status === 'attending'
+                          ? 'border-obsidian bg-obsidian text-white'
+                          : 'border-ink/15 bg-canvas text-ink hover:border-ink/40'
+                      }`}
+                    >
+                      Chắc chắn sẽ đến
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => setStatus('declined')}
+                      aria-pressed={status === 'declined'}
+                      className={`cursor-pointer rounded-[8px] border px-3 py-2.5 text-[12.5px] font-medium transition-colors ${
+                        status === 'declined'
+                          ? 'border-obsidian bg-obsidian text-white'
+                          : 'border-ink/15 bg-canvas text-ink hover:border-ink/40'
+                      }`}
+                    >
+                      Tiếc quá, hẹn dịp khác
+                    </button>
+                  </div>
+                </div>
+
+                {status === 'attending' && (
+                  <div className="flex items-center justify-between rounded-[8px] bg-alabaster/80 px-4 py-3">
+                    <span className="text-[13px] font-medium text-ink">
+                      Số người tham dự
+                    </span>
+                    <div className="inline-flex items-center gap-1 rounded-full border border-ink/15 bg-canvas p-0.5">
+                      <button
+                        type="button"
+                        onClick={() =>
+                          setGuestsCount((prev) => Math.max(1, prev - 1))
+                        }
+                        aria-label="Giảm số người"
+                        disabled={guestsCount <= 1}
+                        className="flex h-7 w-7 cursor-pointer items-center justify-center rounded-full text-ink hover:bg-alabaster disabled:opacity-35"
+                      >
+                        <Minus className="h-3.5 w-3.5" />
+                      </button>
+                      <span className="min-w-[28px] text-center font-geo text-[13px] font-semibold text-ink tabular-nums">
+                        {guestsCount}
+                      </span>
+                      <button
+                        type="button"
+                        onClick={() =>
+                          setGuestsCount((prev) => Math.min(6, prev + 1))
+                        }
+                        aria-label="Tăng số người"
+                        disabled={guestsCount >= 6}
+                        className="flex h-7 w-7 cursor-pointer items-center justify-center rounded-full text-ink hover:bg-alabaster disabled:opacity-35"
+                      >
+                        <Plus className="h-3.5 w-3.5" />
+                      </button>
+                    </div>
+                  </div>
+                )}
+
+                <div>
+                  <label
+                    htmlFor="modal-guest-wish"
+                    className="block text-[12px] font-medium text-muted"
+                  >
+                    Lời chúc gửi tân cử nhân{' '}
+                    <span className="font-light">(tùy chọn)</span>
+                  </label>
+                  <textarea
+                    id="modal-guest-wish"
+                    rows={3}
+                    value={wish}
+                    onChange={(e) => setWish(e.target.value)}
+                    placeholder="Gửi vài dòng lời chúc để hiển thị lên thiệp..."
+                    className="mt-1.5 w-full resize-none rounded-[8px] border border-ink/15 bg-alabaster/70 px-3.5 py-2.5 text-[13.5px] leading-relaxed text-ink placeholder:text-muted/60 focus:border-ink focus:bg-canvas focus:outline-none"
+                  />
+                </div>
+
+                <button
+                  type="submit"
+                  disabled={isSubmitting}
+                  className="mt-2 w-full cursor-pointer rounded-full bg-obsidian px-5 py-3.5 font-geo text-[11px] font-medium tracking-[0.2em] text-white uppercase transition-opacity hover:opacity-90 disabled:opacity-60"
+                >
+                  {isSubmitting ? 'Đang gửi...' : 'Gửi xác nhận'}
+                </button>
+              </form>
+            ) : (
+              /* Modern Editorial Personalized Pass Card */
+              <div className="text-left">
+                <div className="overflow-hidden rounded-[12px] border border-ink/10 bg-alabaster">
+                  <div className="bg-obsidian px-5 py-4 text-white">
+                    <div className="flex items-center justify-between">
+                      <span className="font-geo text-[9.5px] tracking-[0.22em] text-champagne-soft uppercase">
+                        PERSONAL PASS
+                      </span>
+                      <span className="font-geo text-[11px] font-medium tracking-[0.14em] text-white/80">
+                        {savedSubmission.ticketCode}
+                      </span>
+                    </div>
+                    <p className="mt-2 font-serif text-[28px] leading-tight font-normal italic text-white">
+                      {savedSubmission.guestName}
+                    </p>
+                  </div>
+
+                  <div className="space-y-2.5 px-5 py-4 text-[13px]">
+                    <div className="flex items-center justify-between">
+                      <span className="text-muted">Trạng thái</span>
+                      <span className="inline-flex items-center gap-1 rounded-full bg-accent-wine/10 px-2.5 py-0.5 text-[11.5px] font-medium text-accent-wine">
+                        <Check className="h-3 w-3" strokeWidth={2} />
+                        {savedSubmission.status === 'attending'
+                          ? `Tham dự · ${savedSubmission.guestsCount} người`
+                          : 'Gửi lời chúc từ xa'}
+                      </span>
+                    </div>
+                    <div className="flex items-center justify-between border-t border-ink/8 pt-2.5">
+                      <span className="text-muted">Thời gian</span>
+                      <span className="font-medium text-ink">
+                        {EVENT_TICKET.dateDisplay} · 08:30
+                      </span>
+                    </div>
+                    <div className="flex items-center justify-between">
+                      <span className="text-muted">Địa điểm</span>
+                      <span className="font-medium text-ink">
+                        {EVENT_TICKET.venueName}
+                      </span>
+                    </div>
+                  </div>
+                </div>
+
+                <div className="mt-5 flex flex-col items-center gap-3">
+                  <button
+                    type="button"
+                    onClick={handleDownloadTicket}
+                    disabled={isDownloading}
+                    className="inline-flex w-full cursor-pointer items-center justify-center gap-2 rounded-full bg-obsidian px-5 py-3.5 font-geo text-[11px] font-medium tracking-[0.18em] text-white uppercase transition-opacity hover:opacity-90 disabled:opacity-60"
+                  >
+                    <Download className="h-4 w-4" strokeWidth={1.7} />
+                    <span>
+                      {isDownloading
+                        ? 'Đang xuất ảnh Story...'
+                        : 'Tải vé lưu niệm (.PNG)'}
+                    </span>
+                  </button>
+
+                  <button
+                    type="button"
+                    onClick={handleEdit}
+                    className="cursor-pointer text-[12.5px] font-normal text-muted underline underline-offset-4 transition-colors hover:text-ink"
+                  >
+                    Chỉnh sửa phản hồi
+                  </button>
+                </div>
+              </div>
+            )}
+          </motion.div>
+        </motion.div>
+      )}
+    </AnimatePresence>
+  )
+}

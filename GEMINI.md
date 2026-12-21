@@ -1,35 +1,32 @@
-# Quy Tắc Thiết Kế — Thư Mời Lễ Tốt Nghiệp (Quiet Luxury & 35mm Film Editorial)
+# Quy Tắc Thiết Kế — Thiệp Mời Lễ Tốt Nghiệp (Modern Editorial — Cảm Hứng CineLove)
 
-Tài liệu này định nghĩa bộ quy chuẩn thiết kế bắt buộc cho toàn bộ dự án web thiệp mời lễ tốt nghiệp theo tinh thần **trưởng thành, trầm tĩnh, sang trọng và có chiều sâu như ấn phẩm nhiếp ảnh film & thiệp giấy mỹ thuật cao cấp**.
+Tài liệu này định nghĩa bộ quy chuẩn thiết kế hiện đại, sắc nét và thời thượng theo tinh thần các mẫu thiệp biên tập tạp chí trên **CineLove** (*Editorial Magazine & Analog Film Lookbook*).
 
 ## 1. Phong Cách Chủ Đạo
-- **Tinh thần:** *Quiet Luxury Editorial* — nhiều khoảng thở, hình ảnh nhiếp ảnh film 35mm thực tế (tuyệt đối không dùng tranh hoạt hình), nhịp chuyển động chậm rãi, đằm chắc và có trọng lượng.
-- **Nền ngoài desktop:** `#DDD7CE` (`--color-desk-linen` — đá linen trầm ấm).
-- **Nền giấy mỹ thuật bên trong:** `#F6F4EF` (`--color-paper-stock` — giấy cotton trắng ngà thanh lịch) phủ vân giấy mịn (*subtle paper grain*) và lớp bóng nắng xuyên kẽ lá rất dịu.
-- **Ưu tiên điện thoại (Mobile-first):** Khung nội dung chuẩn `max-w-[430px] mx-auto`, căn giữa trên màn hình máy tính với độ nổi mềm tự nhiên.
+- **Tinh thần:** Hiện đại, tươi sáng, sang trọng như ấn phẩm tạp chí thời trang & nhiếp ảnh (*Vogue / Kinfolk / CineLove*). Tuyệt đối tránh cảm giác giấy cũ, hoài cổ nặng nề hay hoạt hình.
+- **Khung điện thoại chuẩn (Mobile Artboard):** `max-w-[430px] mx-auto` trên nền ngoài sáng trung tính `#EFECE8`.
+- **Nền thiệp chính:** Trắng tinh khôi `#FFFFFF` kết hợp các mảng tương phản mềm `#F8F6F3` và điểm nhấn đen nhám hiện đại `#1A1B1E` (dải phim Kodak 400, thẻ ngày giờ).
 
-## 2. Bảng Màu Trầm Trưởng Thành (Bắt Buộc)
-- **Nền ngoài desktop:** `#DDD7CE` (`--color-desk-linen`)
-- **Nền giấy bên trong:** `#F6F4EF` (`--color-paper-stock`)
-- **Mực đêm chủ đạo (Midnight Slate):** `#1B2029` (`--color-academic-navy`) — dùng cho đai giấy niêm phong, tiêu đề chính, tên riêng và nút xác nhận.
-- **Đỏ rượu vang trầm (Deep Burgundy):** `#6E2B2A` (`--color-stamp-red`) — dùng tiết chế cho dấu sáp, nhãn dẫn đầu mục và dấu ấn xác nhận.
-- **Đồng hun mờ (Muted Bronze):** `#9A835C` (`--color-antique-gold`) — dùng thật tinh tế cho đường chỉ mảnh.
-- **Chữ mực chính:** `#1C1E22` (`--color-ink-primary`).
-- **Chữ phụ:** `#63615C` (`--color-ink-muted`).
+## 2. Bảng Màu Hiện Đại
+- **Nền chính:** `#FFFFFF` (Pure Editorial White) & `#F8F6F3` (Soft Alabaster)
+- **Nền ngoài desktop:** `#EFECE8`
+- **Mực chính:** `#1E1F23` (Crisp Charcoal)
+- **Chữ phụ:** `#6E7076` (Neutral Slate)
+- **Điểm nhấn Champagne:** `#B89768` & `#E8D9BF` (Champagne Gold thanh mảnh)
+- **Điểm nhấn dấu ngày / xác nhận:** `#8C3B3A` (Muted Editorial Rose-Wine)
+- **Mảng tương phản đậm:** `#1A1B1E` (Analog Film Obsidian)
 
-## 3. Typography (Đúng 2 Google Fonts Tiếng Việt)
-- **Tiêu đề & Tên riêng (Display):** `Fraunces` (optical size mềm mại, chín chắn) — **ưu tiên viết Title Case** (hoa đầu chữ, ví dụ *"Lễ Tốt Nghiệp"*) thay vì viết HOA toàn bộ.
-- **Nội dung & Chú thích (Body / UI):** `Be Vietnam Pro` — rõ ràng, tinh giản, tối ưu tiếng Việt trên điện thoại.
-- **Cấm dùng** `Playfair Display`, `JetBrains Mono`, `Patrick Hand`.
+## 3. Typography (3 Lớp Biên Tập Chuẩn Tạp Chí)
+- **Calligraphy nhấn tiếng Anh:** `Great Vibes` — chỉ dùng cho các từ nhấn ngắn tiếng Anh (`Graduation`, `Memories`, `Save the Date`, `Thank you`) để giữ nét mềm mại mà không lỗi dấu tiếng Việt.
+- **Editorial Serif tiếng Việt:** `Cormorant Garamond` — thanh mảnh, cao ráo cho tiêu đề tiếng Việt, tên riêng, câu chúc và chữ nền mờ cỡ đại (*watermark*).
+- **Geometric Sans & Body tiếng Việt:** `Montserrat` (nhãn in hoa tracking rộng, ngày tháng, lịch, đếm ngược) & `Be Vietnam Pro` (đoạn văn tiếng Việt mượt mà).
 
-## 4. Quy Tắc Anti-AI-Slop & Giữ Chất Trưởng Thành (Cấm Tuyệt Đối)
-- **CẤM** hình vẽ hoạt hình, icon minh họa nhí nhảnh, sticker tự vẽ bằng SVG. Luôn sử dụng **ảnh chụp thực tế tông film 35mm** trong `public/assets/` (dễ dàng thay bằng ảnh cá nhân thật).
-- **CẤM** pháo giấy confetti màu mè, hiệu ứng rung lắc mạnh, trò chơi mini-game nhí nhảnh hay nút bấm nảy quá đà.
-- **CẤM** nhãn trang trí giả lập hồ sơ (`NO. 2026`, `FIG. 01`, `VOL.`, `ACADEMIC DISPATCH`, `HỒ SƠ`), dấu chấm tròn `•` lặp lại, hiệu ứng con trỏ gõ chữ.
-- **CẤM** hoa hồng pastel, nút viên thuốc gradient phát sáng, emoji `✨`, màu đen thuần `#000000` và tím gradient SaaS.
+## 4. Các Thủ Pháp Thiết Kế Bắt Buộc
+- **Ảnh tràn viền tan mượt vào nền trắng (*Gradient Photo-to-White Bleed*):** Không đóng khung viền thô cứng cho ảnh Hero và ảnh kết.
+- **Chữ nền mờ cỡ đại (*Oversized Watermark*):** Đặt các từ tiếng Anh cỡ lớn độ mờ 5–8% phía sau tiêu đề để tạo chiều sâu.
+- **Dải phim Analog KODAK 400:** Khung đen nhám có lỗ kéo phim 2 bên và số khung hình cho bộ ảnh kỷ niệm.
+- **Tờ lịch tháng khoanh ngày + Bản đồ nhúng trực tiếp:** Hiển thị lịch tháng 08/2027 khoanh tròn ngày `15` và khung Google Maps nhúng trực tiếp.
+- **Thanh tương tác kính mờ nổi cạnh dưới (*Floating Glassmorphic Bar*):** Mở modal RSVP/Lời chúc, xuất ảnh vé mời Story `.png`, thả hiệu ứng chúc mừng và lưu lịch `.ics` ngay một chạm mà không phá vỡ bố cục tạp chí.
 
-## 5. Chuyển Động & Cảm Giác Vật Lý
-- Toàn bộ chuyển động `framer-motion` theo nhịp **chậm, đằm, mượt (*cinematic ease*)**: tách đai giấy có độ nặng, ảnh film hiện dần êm ái (`scale` cực nhẹ), chuyển thẻ Polaroid mượt có độ nghiêng theo lực tay, không nhún nhảy quá đà.
-
-## 6. Quy Trình Git & Triển Khai
+## 5. Quy Trình Git & Triển Khai
 - Sau mỗi lần hoàn thành chỉnh sửa code và chạy build không lỗi, luôn tự động `git add`, `git commit` (ghi chú ngắn gọn bằng tiếng Việt) và `git push` lên GitHub.

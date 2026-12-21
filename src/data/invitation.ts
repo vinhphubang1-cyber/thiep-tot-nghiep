@@ -1,12 +1,6 @@
-export interface LedgerEntry {
+export interface FilmFrame {
   id: string
-  target: number
-  format: 'dot-thousands' | 'plus' | 'zero-padded'
-  description: string
-}
-
-export interface PolaroidMemory {
-  id: string
+  frameCode: string
   src: string
   alt: string
   caption: string
@@ -14,6 +8,7 @@ export interface PolaroidMemory {
 
 export interface TimelineItem {
   time: string
+  title: string
   description: string
 }
 
@@ -31,77 +26,74 @@ export interface GuestbookWish {
 }
 
 export const INVITATION_INFO = {
-  salutation: 'Thân gửi,',
-  defaultGuestName: 'Bạn thân mến',
-  openHint: 'Chạm dấu sáp để mở thiệp',
-  eyebrow: 'Thư mời tham dự',
-  title: 'Lễ Tốt Nghiệp',
+  topLineLeft: 'YOU ARE',
+  topLineCenter: 'INVITED TO',
+  topLineRight: 'MY GRADUATION',
+  scriptTitle: 'Graduation',
+  vietnameseTitle: 'Lễ Tốt Nghiệp',
   graduateName: '[Tên của bạn]',
+  degreeLine: 'Cử nhân · Khóa 2022 – 2026',
   university: 'Đại học Quốc Gia TP.HCM',
-  dateTime: 'Chủ Nhật, 15.08.2027 — 08:30',
-  stampText: 'ĐÃ TỐT NGHIỆP',
+  dateDots: '15 . 08 . 2027',
+  dateDisplay: 'Chủ Nhật, 15.08.2027',
+  timeDisplay: '08:30 — 13:00',
+  defaultGuestName: 'Bạn thân mến',
+  introQuote:
+    'Bốn năm thanh xuân gói gọn trong một buổi sáng thật đẹp — sự hiện diện của bạn sẽ làm khoảnh khắc trưởng thành này thêm trọn vẹn.',
   heroImage: '/assets/hero-photo.jpg',
+  spreadLeftImage: '/assets/editorial-library.jpg',
+  spreadRightImage: '/assets/memory-1.jpg',
+  closingImage: '/assets/memory-3.jpg',
   audioSrc: '/audio/bgm.mp3',
+  audioTitle: 'Acoustic Memory',
 } as const
 
-export const JOURNEY_SECTION = {
-  period: '2022 — 2026',
-  heading: 'Bốn năm gói gọn',
-  closingNote:
-    'Mọi thứ đã gần như xong xuôi hết rồi — chỉ còn thiếu đúng một tấm ảnh chụp cùng bạn nữa thôi.',
-  entries: [
-    {
-      id: 'days',
-      target: 1460,
-      format: 'dot-thousands',
-      description: 'Ngày đi từ sinh viên năm nhất còn bỡ ngỡ đến hôm nay',
-    },
-    {
-      id: 'nights',
-      target: 300,
-      format: 'plus',
-      description: 'Đêm chạy deadline cùng cà phê đá và những cuộc gọi nhóm',
-    },
-    {
-      id: 'diploma',
-      target: 1,
-      format: 'zero-padded',
-      description: 'Tấm bằng khép lại trọn vẹn thanh xuân giảng đường',
-    },
-  ] satisfies LedgerEntry[],
-} as const
+export const MILESTONE_HIGHLIGHTS = [
+  { value: '1.460', label: 'Ngày trưởng thành' },
+  { value: '300+', label: 'Đêm miệt mài' },
+  { value: '01', label: 'Cột mốc thanh xuân' },
+] as const
 
-export const POLAROID_MEMORIES: PolaroidMemory[] = [
+export const FILM_FRAMES: FilmFrame[] = [
   {
-    id: 'memory-1',
+    id: 'film-1',
+    frameCode: '01A',
     src: '/assets/memory-1.jpg',
-    alt: 'Bàn gỗ mở sổ tay ghi chép bên ly cà phê đen trong những buổi làm bài khuya',
+    alt: 'Sổ tay và cà phê đen trên bàn gỗ trong những đêm chạy deadline',
     caption: 'Những đêm đèn bàn sáng đến 2 giờ sáng',
   },
   {
-    id: 'memory-2',
+    id: 'film-2',
+    frameCode: '02A',
     src: '/assets/memory-2.jpg',
-    alt: 'Ánh nắng chiều đổ bóng dọc hành lang kiến trúc giảng đường',
+    alt: 'Ánh nắng đổ bóng qua hành lang kiến trúc giảng đường',
     caption: 'May mà bốn năm đại học không phải đi một mình',
   },
   {
-    id: 'memory-3',
+    id: 'film-3',
+    frameCode: '03A',
     src: '/assets/memory-3.jpg',
-    alt: 'Khoảnh khắc khoác áo lễ phục và đội mũ cử nhân dưới bầu trời hoàng hôn',
+    alt: 'Bóng dáng khoác áo lễ phục tốt nghiệp trong ánh hoàng hôn',
     caption: 'Và rồi ngày đội chiếc mũ này cũng tới',
   },
 ]
 
 export const EVENT_TICKET = {
-  eyebrow: 'Thông tin buổi lễ',
+  eyebrow: 'SAVE THE DATE',
   dateDisplay: 'Chủ Nhật, 15.08.2027',
   timeDisplay: '08:30 — 13:00',
   startIso: '2027-08-15T08:30:00+07:00',
   endIso: '2027-08-15T13:00:00+07:00',
+  calendarMonthLabel: 'Tháng 08 · 2027',
+  calendarYear: 2027,
+  calendarMonthIndex: 7, // 0-indexed: 7 = August
+  calendarHighlightDay: 15,
   venueName: 'Hội trường Trần Chí Đáo',
   venueAddress: 'Khu đô thị Đại học Quốc Gia TP.HCM, TP. Thủ Đức',
   googleMapsUrl:
     'https://www.google.com/maps/search/?api=1&query=Dai+hoc+Quoc+Gia+TP+HCM',
+  googleMapsEmbedUrl:
+    'https://maps.google.com/maps?q=Dai%20hoc%20Quoc%20Gia%20TP%20HCM&t=&z=14&ie=UTF8&iwloc=&output=embed',
   calendarTitle: 'Lễ Tốt Nghiệp — [Tên của bạn]',
   calendarDescription:
     'Trân trọng kính mời bạn đến chung vui trong Lễ Tốt Nghiệp tại Hội trường Trần Chí Đáo, Đại học Quốc Gia TP.HCM.',
@@ -109,35 +101,38 @@ export const EVENT_TICKET = {
   timeline: [
     {
       time: '08:30',
-      description: 'Lễ trao bằng chính thức tại hội trường lớn',
+      title: 'Lễ trao bằng chính thức',
+      description: 'Đón khách & nghi thức trao bằng tại hội trường lớn',
     },
     {
       time: '10:00',
-      description: 'Chụp ảnh kỷ niệm tại sảnh chính & khuôn viên trường',
+      title: 'Chụp ảnh kỷ niệm',
+      description: 'Lưu giữ khoảnh khắc cùng gia đình và bạn bè tại sảnh chính',
     },
     {
       time: '11:30',
-      description: 'Bữa trưa thân mật cùng gia đình và những người bạn thân',
+      title: 'Bữa trưa thân mật',
+      description: 'Cùng nâng ly chúc mừng khép lại chặng đường bốn năm',
     },
   ] satisfies TimelineItem[],
   dresscodeHeading: 'Gợi ý trang phục',
   dresscodeNote:
-    'Trang phục tông sáng hoặc trung tính tối giản để cả nhóm lên ảnh thật hài hòa.',
+    'Ưu tiên gam sáng hoặc trung tính tối giản để cả nhóm lên hình thật hài hòa.',
   dresscodeSwatches: [
     {
       name: 'Trắng ngà',
-      hex: '#F3F0EA',
-      tip: 'Thanh thoát và sáng khuôn mặt dưới ánh nắng buổi sớm ở khuôn viên trường.',
+      hex: '#F6F4EF',
+      tip: 'Nhẹ nhàng, sáng khuôn mặt dưới nắng sớm khuôn viên trường.',
     },
     {
-      name: 'Xám đá ấm',
-      hex: '#C7BFB3',
-      tip: 'Nhã nhặn, hiện đại và rất ăn ảnh khi đứng cùng kiến trúc hội trường.',
+      name: 'Be Champagne',
+      hex: '#DCCBB4',
+      tip: 'Tinh tế, hiện đại và cực ăn ý với phong cách ảnh tạp chí.',
     },
     {
-      name: 'Đen mực',
-      hex: '#1C1F26',
-      tip: 'Chín chắn, tối giản và đồng điệu tuyệt đối bên áo lễ phục tốt nghiệp.',
+      name: 'Đen tối giản',
+      hex: '#1E1F23',
+      tip: 'Sang trọng, sắc nét và đồng điệu hoàn hảo bên áo lễ phục.',
     },
   ] satisfies DresscodeSwatch[],
 } as const
@@ -147,40 +142,35 @@ export const DEFAULT_GUESTBOOK_WISHES: GuestbookWish[] = [
     id: 'wish-seed-1',
     author: 'Hải Đăng',
     message:
-      'Cuối cùng cũng khép lại những đêm chạy deadline tới 2 giờ sáng rồi. Hôm đó mình qua sớm giữ chỗ chụp vài tấm ảnh thật chỉn chu làm kỷ niệm.',
+      'Chúc mừng bạn mình khép lại 4 năm thật rực rỡ! Hôm đó qua sớm giữ góc chụp vài tấm để đời nha.',
     createdAt: '2027-08-01T09:00:00+07:00',
   },
   {
     id: 'wish-seed-2',
     author: 'Thảo My',
     message:
-      'Chúc mừng bạn bước sang một chặng đường mới thật vững vàng và rực rỡ. Hẹn gặp nhau sáng hôm ấy, cả nhóm lâu rồi mới có dịp đông đủ thế này.',
+      'Chặng đường mới thật vững vàng và tỏa sáng nhé tân cử nhân. Hẹn gặp nhau sáng hôm ấy!',
     createdAt: '2027-08-02T14:20:00+07:00',
   },
   {
     id: 'wish-seed-3',
     author: 'Tuấn Kiệt',
     message:
-      'Bốn năm trôi nhanh thật, cảm ơn vì đã luôn đồng hành qua những mùa đồ án đáng nhớ nhất. Chắc chắn mình sẽ có mặt chung vui từ sớm.',
+      'Cảm ơn vì đã đồng hành qua bao mùa đồ án. Chắc chắn có mặt vỗ tay to nhất hội trường!',
     createdAt: '2027-08-03T18:45:00+07:00',
   },
 ]
 
 export const CLOSING_SECTION = {
-  eyebrow: 'Lời cảm ơn',
-  heading: 'Cảm ơn vì đã đồng hành cùng những năm tháng trưởng thành',
+  scriptWord: 'Thank you',
   message:
-    'Sự có mặt của bạn trong buổi sáng hôm ấy là điều ý nghĩa nhất để khép lại hành trình bốn năm đại học thật trọn vẹn.',
-  shareLabel: 'Sao chép liên kết thiệp',
-  shareCopiedLabel: 'Đã sao chép liên kết',
-  backToTopLabel: 'Trở lại đầu trang',
+    'Cảm ơn bạn đã luôn là một phần thật đẹp trong thanh xuân. Hẹn gặp bạn vào buổi sáng đáng nhớ ấy.',
 } as const
 
 export function getRawGuestNameFromUrl(): string {
   if (typeof window === 'undefined') {
     return ''
   }
-
   return new URLSearchParams(window.location.search).get('to')?.trim() ?? ''
 }
 

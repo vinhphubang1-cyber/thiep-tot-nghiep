@@ -1,13 +1,14 @@
 import { useMemo, useState } from 'react'
-import { BellyBandScene } from './components/BellyBandScene'
-import { ClosingSection } from './components/ClosingSection'
-import { DappledSunlight } from './components/DappledSunlight'
-import { EditorialCover } from './components/EditorialCover'
-import { EditorialLedger } from './components/EditorialLedger'
-import { EventTicket } from './components/EventTicket'
-import { GuestbookWall } from './components/GuestbookWall'
-import { PolaroidDeck } from './components/PolaroidDeck'
-import { RsvpSection } from './components/RsvpSection'
+import { AnimatePresence } from 'framer-motion'
+import { ClosingPortrait } from './components/ClosingPortrait'
+import { EditorialHero } from './components/EditorialHero'
+import { EditorialIntro } from './components/EditorialIntro'
+import { FloatingActionBar } from './components/FloatingActionBar'
+import { IntroCurtain } from './components/IntroCurtain'
+import { KodakFilmStrip } from './components/KodakFilmStrip'
+import { MusicToggle } from './components/MusicToggle'
+import { RsvpModal } from './components/RsvpModal'
+import { SaveTheDateSection } from './components/SaveTheDateSection'
 import {
   getGuestNameFromUrl,
   getRawGuestNameFromUrl,
@@ -19,51 +20,57 @@ import { loadGuestbookWishes } from './lib/rsvpApi'
 function App() {
   const guestName = useMemo(() => getGuestNameFromUrl(), [])
   const rawUrlGuestName = useMemo(() => getRawGuestNameFromUrl(), [])
-  const [isOpened, setIsOpened] = useState(false)
+  const [hasEntered, setHasEntered] = useState(false)
+  const [isRsvpOpen, setIsRsvpOpen] = useState(false)
   const [wishes, setWishes] = useState<GuestbookWish[]>(() =>
     loadGuestbookWishes(),
   )
   const { isPlaying, startAudio, toggleAudio } = useBackgroundAudio()
 
+  const handleEnter = () => {
+    startAudio()
+    setHasEntered(true)
+  }
+
   return (
-    <div className="min-h-[100dvh] w-full bg-desk-linen sm:px-4 sm:py-6">
-      {/* Subtle atmospheric afternoon window leaf shadow across the cotton paper */}
-      <DappledSunlight />
-
-      <main className="studio-sheet-shadow relative mx-auto w-full max-w-[430px] overflow-hidden bg-paper-stock text-ink-primary sm:rounded-[2px]">
-        {/* Scene 1 rests right beneath the paper belly-band */}
-        <div className="relative">
-          <EditorialCover
-            isRevealed={isOpened}
-            isPlaying={isPlaying}
-            onToggleAudio={toggleAudio}
-          />
-
-          {/* Scene 0: Quiet luxury cover wrapped in obsidian belly-band + deep burgundy wax seal */}
-          {!isOpened && (
-            <BellyBandScene
-              guestName={guestName}
-              onOpenStart={startAudio}
-              onOpenComplete={() => setIsOpened(true)}
-            />
-          )}
-        </div>
-
-        {/* Full invitation unfolds calmly beneath Scene 1 once opened */}
-        {isOpened && (
-          <>
-            <EditorialLedger />
-            <PolaroidDeck />
-            <EventTicket />
-            <RsvpSection
-              initialGuestName={rawUrlGuestName}
-              onWishesUpdated={setWishes}
-            />
-            <GuestbookWall wishes={wishes} />
-            <ClosingSection />
-          </>
+    <div className="min-h-[100dvh] w-full bg-stage sm:py-6">
+      {/* Cinematic Full-Bleed Opening Curtain (CineLove Our Love Begins style) */}
+      <AnimatePresence>
+        {!hasEntered && (
+          <IntroCurtain guestName={guestName} onEnter={handleEnter} />
         )}
+      </AnimatePresence>
+
+      {/* Main 430px Pure-White Editorial Magazine Artboard */}
+      <main className="artboard-shadow relative mx-auto w-full max-w-[430px] overflow-hidden bg-canvas text-ink sm:rounded-[6px]">
+        <EditorialHero />
+        <EditorialIntro guestName={guestName} />
+        <KodakFilmStrip />
+        <SaveTheDateSection />
+        <ClosingPortrait
+          wishes={wishes}
+          onOpenRsvp={() => setIsRsvpOpen(true)}
+        />
       </main>
+
+      {/* Signature CineLove Floating Circular Music Button & Glassmorphic Bottom Toolbar */}
+      {hasEntered && (
+        <>
+          <MusicToggle isPlaying={isPlaying} onToggle={toggleAudio} />
+          <FloatingActionBar
+            wishes={wishes}
+            onOpenRsvp={() => setIsRsvpOpen(true)}
+          />
+        </>
+      )}
+
+      {/* Modern Bottom-Sheet RSVP & Personalized Story Pass Modal */}
+      <RsvpModal
+        isOpen={isRsvpOpen}
+        initialGuestName={rawUrlGuestName}
+        onClose={() => setIsRsvpOpen(false)}
+        onWishesUpdated={setWishes}
+      />
     </div>
   )
 }
