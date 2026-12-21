@@ -1,4 +1,8 @@
-# Exclude unused legacy draft PNG assets from cloud deploy bundle (kept intact locally)
+# Exclude build output, agent metadata, and unused legacy draft PNG assets from cloud deploy bundle
+dist
+.agents
+.gemini
+.git
 public/assets/*.png
 HUONG_DAN_XUAT_BAN.md
 GEMINI.md
