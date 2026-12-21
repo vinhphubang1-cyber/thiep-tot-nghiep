@@ -1,0 +1,4 @@
+# Exclude unused legacy draft PNG assets from cloud deploy bundle (kept intact locally)
+public/assets/*.png
+HUONG_DAN_XUAT_BAN.md
+GEMINI.md
