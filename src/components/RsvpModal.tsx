@@ -17,7 +17,7 @@ import {
   type GuestbookWish,
 } from '../data/invitation'
 import {
-  loadSavedRsvp,
+  loadMySavedRsvp,
   submitRsvp,
   type AttendanceStatus,
   type RsvpSubmission,
@@ -76,9 +76,9 @@ export function RsvpModal({
 }: RsvpModalProps) {
   const { config } = useInvitationConfig()
   const [savedSubmission, setSavedSubmission] = useState<RsvpSubmission | null>(
-    () => loadSavedRsvp(),
+    () => loadMySavedRsvp(),
   )
-  const [isEditing, setIsEditing] = useState<boolean>(() => !loadSavedRsvp())
+  const [isEditing, setIsEditing] = useState<boolean>(() => !loadMySavedRsvp())
 
   const [guestName, setGuestName] = useState<string>(
     () => savedSubmission?.guestName || initialGuestName,
@@ -86,7 +86,7 @@ export function RsvpModal({
 
   useEffect(() => {
     if (!isOpen) return
-    const latest = loadSavedRsvp()
+    const latest = loadMySavedRsvp()
     setSavedSubmission(latest)
     if (!latest) {
       setIsEditing(true)
@@ -118,6 +118,7 @@ export function RsvpModal({
   )
   const [suggestionIdx, setSuggestionIdx] = useState<number>(0)
   const [nameError, setNameError] = useState<string>('')
+  const [submitError, setSubmitError] = useState<string>('')
   const [isSubmitting, setIsSubmitting] = useState(false)
   const [isDownloading, setIsDownloading] = useState(false)
   const photoInputRef = useRef<HTMLInputElement | null>(null)
@@ -150,6 +151,7 @@ export function RsvpModal({
     }
 
     setNameError('')
+    setSubmitError('')
     setIsSubmitting(true)
     try {
       const { submission, wishes } = await submitRsvp({
@@ -169,6 +171,10 @@ export function RsvpModal({
       onSubmissionSaved(submission)
       playQuietPress()
       fireRsvpCelebration()
+    } catch {
+      setSubmitError(
+        'Chưa thể lưu phản hồi lên hệ thống. Vui lòng kiểm tra kết nối và thử lại nhé.',
+      )
     } finally {
       setIsSubmitting(false)
     }
@@ -444,6 +450,12 @@ export function RsvpModal({
                   value={signatureDataUrl}
                   onChange={setSignatureDataUrl}
                 />
+
+                {submitError && (
+                  <p className="rounded-[8px] border border-accent-wine/25 bg-accent-wine/5 px-3 py-2 text-[12px] text-accent-wine">
+                    {submitError}
+                  </p>
+                )}
 
                 <button
                   type="submit"

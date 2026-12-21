@@ -3,6 +3,8 @@ import {
   DEFAULT_GUESTBOOK_WISHES,
   type GuestbookWish,
 } from '../data/invitation'
+import type { InvitationConfig } from './invitationConfig'
+import { supabase } from './supabaseClient'
 
 export type AttendanceStatus = 'attending' | 'declined'
 
@@ -30,22 +32,24 @@ export interface SubmitRsvpInput {
   existingTicketCode?: string
 }
 
-const STORAGE_KEYS = {
-  rsvp: 'thiep_tot_nghiep_rsvp_v1',
-  rsvpList: 'thiep_tot_nghiep_rsvp_list_v1',
-  wishes: 'thiep_tot_nghiep_wishes_v1',
-  hiddenWishes: 'thiep_tot_nghiep_hidden_wishes_v1',
-  deletedWishes: 'thiep_tot_nghiep_deleted_wishes_v1',
-  ticketSeq: 'thiep_tot_nghiep_ticket_seq_v1',
-  reactions: 'thiep_tot_nghiep_reactions_v1',
-  webhookOverride: 'thiep_tot_nghiep_sheets_webhook_v1',
-} as const
+export interface HostGuestLink {
+  id: string
+  guestName: string
+  isSent: boolean
+  sortOrder: number
+}
 
-/**
- * Dán URL Google Apps Script Web App của bạn vào đây để đồng bộ RSVP & Lưu bút trực tiếp lên Google Sheets.
- * (Hoặc cấu hình nhanh ngay trong giao diện Chủ Tiệc ?host=1)
- */
-const DEFAULT_GOOGLE_SHEETS_WEBHOOK_URL = ''
+export interface HostDashboardData {
+  rsvps: RsvpSubmission[]
+  wishes: GuestbookWish[]
+  guestLinks: HostGuestLink[]
+  zaloTemplate: string
+  config: Partial<InvitationConfig>
+}
+
+// Local device convenience keys ONLY (never the source of truth — DB is Supabase Postgres)
+const MY_PASS_CACHE_KEY = 'thiep_tot_nghiep_my_pass_v2'
+const HOST_SESSION_TOKEN_KEY = 'thiep_tot_nghiep_host_token_v1'
 
 function safeParseJson<T>(raw: string | null): T | null {
   if (!raw) return null
@@ -56,345 +60,294 @@ function safeParseJson<T>(raw: string | null): T | null {
   }
 }
 
-function loadIdSet(key: string): Set<string> {
-  if (typeof window === 'undefined') return new Set()
-  const arr = safeParseJson<string[]>(window.localStorage.getItem(key)) ?? []
-  return new Set(arr)
-}
-
-function saveIdSet(key: string, set: Set<string>): void {
-  if (typeof window === 'undefined') return
-  try {
-    window.localStorage.setItem(key, JSON.stringify(Array.from(set)))
-  } catch {
-    // Ignore storage quota errors
-  }
-}
-
-export function getGoogleSheetsWebhookUrl(): string {
-  if (typeof window === 'undefined') return DEFAULT_GOOGLE_SHEETS_WEBHOOK_URL
-  return (
-    window.localStorage.getItem(STORAGE_KEYS.webhookOverride)?.trim() ||
-    DEFAULT_GOOGLE_SHEETS_WEBHOOK_URL
-  )
-}
-
-export function saveGoogleSheetsWebhookUrl(url: string): void {
-  if (typeof window === 'undefined') return
-  const cleaned = url.trim()
-  if (cleaned) {
-    window.localStorage.setItem(STORAGE_KEYS.webhookOverride, cleaned)
-  } else {
-    window.localStorage.removeItem(STORAGE_KEYS.webhookOverride)
-  }
-}
-
-function allocateTicketCode(): string {
-  const currentRaw = window.localStorage.getItem(STORAGE_KEYS.ticketSeq)
-  const current = currentRaw ? Number.parseInt(currentRaw, 10) : 17
-  const next = Number.isFinite(current) ? current + 1 : 18
-  window.localStorage.setItem(STORAGE_KEYS.ticketSeq, String(next))
-  return `#${String(next).padStart(3, '0')}`
-}
-
-export function loadSavedRsvp(): RsvpSubmission | null {
+export function loadMySavedRsvp(): RsvpSubmission | null {
   if (typeof window === 'undefined') return null
   return safeParseJson<RsvpSubmission>(
-    window.localStorage.getItem(STORAGE_KEYS.rsvp),
+    window.localStorage.getItem(MY_PASS_CACHE_KEY),
   )
 }
 
-export function loadAllRsvps(): RsvpSubmission[] {
-  if (typeof window === 'undefined') return []
-  const list =
-    safeParseJson<RsvpSubmission[]>(
-      window.localStorage.getItem(STORAGE_KEYS.rsvpList),
-    ) ?? []
-  if (list.length > 0) return list
-  const single = loadSavedRsvp()
-  return single ? [single] : []
+export function saveMySavedRsvp(submission: RsvpSubmission | null): void {
+  if (typeof window === 'undefined') return
+  try {
+    if (submission) {
+      window.localStorage.setItem(MY_PASS_CACHE_KEY, JSON.stringify(submission))
+    } else {
+      window.localStorage.removeItem(MY_PASS_CACHE_KEY)
+    }
+  } catch {
+    // Ignore storage error
+  }
 }
 
-export function deleteRsvpById(rsvpId: string): {
-  rsvps: RsvpSubmission[]
-  activeRsvp: RsvpSubmission | null
-} {
-  const remaining = loadAllRsvps().filter((item) => item.id !== rsvpId)
+export function getStoredHostToken(): string {
+  if (typeof window === 'undefined') return ''
+  return window.sessionStorage.getItem(HOST_SESSION_TOKEN_KEY)?.trim() ?? ''
+}
+
+export function setStoredHostToken(token: string): void {
+  if (typeof window === 'undefined') return
+  window.sessionStorage.setItem(HOST_SESSION_TOKEN_KEY, token)
+}
+
+export function clearStoredHostToken(): void {
+  if (typeof window === 'undefined') return
+  window.sessionStorage.removeItem(HOST_SESSION_TOKEN_KEY)
+}
+
+// ---------- PUBLIC GUEST READ / WRITE APIS (SUPABASE POSTGRES) ----------
+
+interface DbWishRow {
+  id: string
+  legacy_key: string | null
+  author: string
+  role_tag: string | null
+  message: string
+  photo_data_url: string | null
+  signature_data_url: string | null
+  is_seed: boolean
+  is_hidden: boolean
+  created_at: string
+}
+
+function mapWishRow(row: DbWishRow): GuestbookWish {
+  return {
+    id: row.id,
+    author: row.author,
+    roleTag: row.role_tag ?? undefined,
+    message: row.message,
+    photoDataUrl: row.photo_data_url ?? undefined,
+    signatureDataUrl: row.signature_data_url ?? undefined,
+    isSeed: row.is_seed,
+    hidden: row.is_hidden,
+    createdAt: row.created_at,
+  }
+}
+
+export async function fetchVisibleWishes(): Promise<GuestbookWish[]> {
+  if (!supabase) return DEFAULT_GUESTBOOK_WISHES
   try {
-    window.localStorage.setItem(STORAGE_KEYS.rsvpList, JSON.stringify(remaining))
-    const currentSingle = loadSavedRsvp()
-    if (currentSingle && currentSingle.id === rsvpId) {
-      if (remaining[0]) {
-        window.localStorage.setItem(
-          STORAGE_KEYS.rsvp,
-          JSON.stringify(remaining[0]),
-        )
+    const { data, error } = await supabase
+      .from('guestbook_wishes')
+      .select(
+        'id, legacy_key, author, role_tag, message, photo_data_url, signature_data_url, is_seed, is_hidden, created_at',
+      )
+      .order('created_at', { ascending: false })
+      .limit(60)
+
+    if (error || !data) return DEFAULT_GUESTBOOK_WISHES
+    return (data as DbWishRow[]).map(mapWishRow)
+  } catch {
+    return DEFAULT_GUESTBOOK_WISHES
+  }
+}
+
+export async function fetchReactionCountsFromDb(): Promise<{
+  reactions: Record<string, number>
+  heartCheers: number
+}> {
+  const defaults: Record<string, number> = {}
+  COMMUNITY_REACTIONS.forEach((r) => {
+    defaults[r.id] = r.baseCount
+  })
+  let heartCheers = 48
+
+  if (!supabase) return { reactions: defaults, heartCheers }
+
+  try {
+    const { data, error } = await supabase
+      .from('reaction_counts')
+      .select('id, count')
+
+    if (error || !data) return { reactions: defaults, heartCheers }
+
+    for (const row of data as { id: string; count: number }[]) {
+      if (row.id === 'heart_cheers') {
+        heartCheers = row.count
       } else {
-        window.localStorage.removeItem(STORAGE_KEYS.rsvp)
+        defaults[row.id] = row.count
       }
     }
+    return { reactions: defaults, heartCheers }
   } catch {
-    // Ignore storage error
-  }
-  return {
-    rsvps: remaining,
-    activeRsvp: loadSavedRsvp(),
+    return { reactions: defaults, heartCheers }
   }
 }
 
-export function clearAllRsvps(): {
-  rsvps: RsvpSubmission[]
-  activeRsvp: RsvpSubmission | null
-} {
+export async function incrementReactionInDb(
+  counterId: string,
+): Promise<number | null> {
+  if (!supabase) return null
   try {
-    window.localStorage.removeItem(STORAGE_KEYS.rsvpList)
-    window.localStorage.removeItem(STORAGE_KEYS.rsvp)
+    const { data, error } = await supabase.rpc('increment_reaction', {
+      p_counter_id: counterId,
+    })
+    if (error || typeof data !== 'number') return null
+    return data
   } catch {
-    // Ignore storage error
+    return null
   }
-  return { rsvps: [], activeRsvp: null }
-}
-
-export function loadGuestbookWishes(options?: {
-  includeHidden?: boolean
-}): GuestbookWish[] {
-  const includeHidden = options?.includeHidden ?? false
-  if (typeof window === 'undefined') return DEFAULT_GUESTBOOK_WISHES
-
-  const stored =
-    safeParseJson<GuestbookWish[]>(
-      window.localStorage.getItem(STORAGE_KEYS.wishes),
-    ) ?? []
-  const hiddenIds = loadIdSet(STORAGE_KEYS.hiddenWishes)
-  const deletedIds = loadIdSet(STORAGE_KEYS.deletedWishes)
-
-  const seenIds = new Set(stored.map((item) => item.id))
-  const combined = [
-    ...stored,
-    ...DEFAULT_GUESTBOOK_WISHES.filter((seed) => !seenIds.has(seed.id)),
-  ]
-
-  return combined
-    .filter((item) => !deletedIds.has(item.id))
-    .map((item) => ({
-      ...item,
-      hidden: hiddenIds.has(item.id),
-    }))
-    .filter((item) => includeHidden || !item.hidden)
-}
-
-export function toggleWishHidden(wishId: string): {
-  visibleWishes: GuestbookWish[]
-  allWishes: GuestbookWish[]
-} {
-  const hiddenIds = loadIdSet(STORAGE_KEYS.hiddenWishes)
-  if (hiddenIds.has(wishId)) {
-    hiddenIds.delete(wishId)
-  } else {
-    hiddenIds.add(wishId)
-  }
-  saveIdSet(STORAGE_KEYS.hiddenWishes, hiddenIds)
-
-  return {
-    visibleWishes: loadGuestbookWishes({ includeHidden: false }),
-    allWishes: loadGuestbookWishes({ includeHidden: true }),
-  }
-}
-
-export function deleteWishById(wishId: string): {
-  visibleWishes: GuestbookWish[]
-  allWishes: GuestbookWish[]
-} {
-  // Remove from custom stored wishes if present
-  const existingStored =
-    safeParseJson<GuestbookWish[]>(
-      window.localStorage.getItem(STORAGE_KEYS.wishes),
-    ) ?? []
-  const filteredStored = existingStored.filter((item) => item.id !== wishId)
-  try {
-    window.localStorage.setItem(
-      STORAGE_KEYS.wishes,
-      JSON.stringify(filteredStored),
-    )
-  } catch {
-    // Ignore storage error
-  }
-
-  // Also record in deletedIds so seed wishes stay deleted too
-  const deletedIds = loadIdSet(STORAGE_KEYS.deletedWishes)
-  deletedIds.add(wishId)
-  saveIdSet(STORAGE_KEYS.deletedWishes, deletedIds)
-
-  const hiddenIds = loadIdSet(STORAGE_KEYS.hiddenWishes)
-  if (hiddenIds.delete(wishId)) {
-    saveIdSet(STORAGE_KEYS.hiddenWishes, hiddenIds)
-  }
-
-  return {
-    visibleWishes: loadGuestbookWishes({ includeHidden: false }),
-    allWishes: loadGuestbookWishes({ includeHidden: true }),
-  }
-}
-
-export function hideAllSeedWishes(): {
-  visibleWishes: GuestbookWish[]
-  allWishes: GuestbookWish[]
-} {
-  const hiddenIds = loadIdSet(STORAGE_KEYS.hiddenWishes)
-  DEFAULT_GUESTBOOK_WISHES.forEach((seed) => hiddenIds.add(seed.id))
-  saveIdSet(STORAGE_KEYS.hiddenWishes, hiddenIds)
-
-  return {
-    visibleWishes: loadGuestbookWishes({ includeHidden: false }),
-    allWishes: loadGuestbookWishes({ includeHidden: true }),
-  }
-}
-
-export function loadReactionCounts(): Record<string, number> {
-  const defaults: Record<string, number> = {}
-  COMMUNITY_REACTIONS.forEach((item) => {
-    defaults[item.id] = item.baseCount
-  })
-  if (typeof window === 'undefined') return defaults
-
-  const stored =
-    safeParseJson<Record<string, number>>(
-      window.localStorage.getItem(STORAGE_KEYS.reactions),
-    ) ?? {}
-
-  const merged: Record<string, number> = { ...defaults }
-  COMMUNITY_REACTIONS.forEach((item) => {
-    const val = stored[item.id]
-    if (
-      typeof val === 'number' &&
-      Number.isFinite(val) &&
-      val >= item.baseCount
-    ) {
-      merged[item.id] = val
-    }
-  })
-  return merged
-}
-
-export function incrementReactionCount(id: string): Record<string, number> {
-  const current = loadReactionCounts()
-  const updated = {
-    ...current,
-    [id]: (current[id] ?? 0) + 1,
-  }
-  try {
-    window.localStorage.setItem(STORAGE_KEYS.reactions, JSON.stringify(updated))
-  } catch {
-    // Ignore storage quota errors
-  }
-  return updated
 }
 
 export async function submitRsvp(input: SubmitRsvpInput): Promise<{
   submission: RsvpSubmission
   wishes: GuestbookWish[]
 }> {
-  const cleanedName = input.guestName.trim()
-  const cleanedWish = input.wish.trim()
-  const cleanedRole = input.roleTag?.trim() || undefined
-  const cleanedPhoto = input.photoDataUrl?.trim() || undefined
-  const cleanedSignature = input.signatureDataUrl?.trim() || undefined
-  const nowIso = new Date().toISOString()
-
-  const ticketCode = input.existingTicketCode || allocateTicketCode()
-
-  const submission: RsvpSubmission = {
-    id: `rsvp-${Date.now()}`,
-    ticketCode,
-    guestName: cleanedName,
-    status: input.status,
-    guestsCount: input.status === 'attending' ? Math.max(1, input.guestsCount) : 0,
-    wish: cleanedWish,
-    roleTag: cleanedRole,
-    photoDataUrl: cleanedPhoto,
-    signatureDataUrl: cleanedSignature,
-    submittedAt: nowIso,
+  if (!supabase) {
+    throw new Error('SUPABASE_NOT_CONFIGURED')
   }
 
-  try {
-    window.localStorage.setItem(STORAGE_KEYS.rsvp, JSON.stringify(submission))
+  const { data, error } = await supabase.rpc('submit_rsvp_entry', {
+    p_guest_name: input.guestName.trim(),
+    p_status: input.status,
+    p_guests_count: input.status === 'attending' ? Math.max(1, input.guestsCount) : 0,
+    p_wish: input.wish.trim(),
+    p_role_tag: input.roleTag?.trim() || null,
+    p_photo_data_url: input.photoDataUrl?.trim() || null,
+    p_signature_data_url: input.signatureDataUrl?.trim() || null,
+    p_existing_ticket_code: input.existingTicketCode?.trim() || null,
+  })
 
-    const existingList = loadAllRsvps().filter(
-      (item) => item.ticketCode !== submission.ticketCode,
-    )
-    window.localStorage.setItem(
-      STORAGE_KEYS.rsvpList,
-      JSON.stringify([submission, ...existingList]),
-    )
-  } catch {
-    const compactSubmission = { ...submission, photoDataUrl: undefined }
-    window.localStorage.setItem(
-      STORAGE_KEYS.rsvp,
-      JSON.stringify(compactSubmission),
-    )
+  if (error || !data) {
+    throw new Error(error?.message || 'RSVP_SUBMIT_FAILED')
   }
 
-  if (cleanedWish || cleanedSignature || cleanedPhoto || cleanedRole) {
-    const existingStored =
-      safeParseJson<GuestbookWish[]>(
-        window.localStorage.getItem(STORAGE_KEYS.wishes),
-      ) ?? []
+  const submission = data as RsvpSubmission
+  saveMySavedRsvp(submission)
+  const wishes = await fetchVisibleWishes()
 
-    const newWish: GuestbookWish = {
-      id: `wish-${Date.now()}`,
-      author: cleanedName,
-      roleTag: cleanedRole,
-      message:
-        cleanedWish ||
-        'Chúc mừng ngày tốt nghiệp thật rực rỡ và đáng nhớ!',
-      photoDataUrl: cleanedPhoto,
-      signatureDataUrl: cleanedSignature,
-      createdAt: nowIso,
+  return { submission, wishes }
+}
+
+// ---------- PIN-PROTECTED HOST ADMIN APIS (SUPABASE RPC) ----------
+
+export async function hostLoginWithPin(
+  pin: string,
+): Promise<{ ok: boolean; token?: string }> {
+  if (!supabase) return { ok: false }
+  const { data, error } = await supabase.rpc('host_login', {
+    p_pin: pin.trim(),
+  })
+  if (error || !data) return { ok: false }
+  const res = data as { ok?: boolean; token?: string }
+  if (res.ok && res.token) {
+    setStoredHostToken(res.token)
+    return { ok: true, token: res.token }
+  }
+  return { ok: false }
+}
+
+export async function hostFetchDashboard(
+  token: string,
+): Promise<HostDashboardData> {
+  if (!supabase) throw new Error('SUPABASE_NOT_CONFIGURED')
+  const { data, error } = await supabase.rpc('host_get_dashboard', {
+    p_token: token,
+  })
+  if (error || !data) {
+    if (error?.message?.includes('UNAUTHORIZED_HOST')) {
+      clearStoredHostToken()
+      throw new Error('UNAUTHORIZED_HOST')
     }
-
-    const updatedStored = [newWish, ...existingStored]
-    try {
-      window.localStorage.setItem(
-        STORAGE_KEYS.wishes,
-        JSON.stringify(updatedStored),
-      )
-    } catch {
-      const lighterStored = [
-        { ...newWish, photoDataUrl: undefined },
-        ...existingStored.slice(0, 12),
-      ]
-      window.localStorage.setItem(
-        STORAGE_KEYS.wishes,
-        JSON.stringify(lighterStored),
-      )
-    }
+    throw new Error(error?.message || 'LOAD_DASHBOARD_FAILED')
   }
+  return data as HostDashboardData
+}
 
-  const webhookUrl = getGoogleSheetsWebhookUrl()
-  if (webhookUrl) {
-    try {
-      await fetch(webhookUrl, {
-        method: 'POST',
-        mode: 'no-cors',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          ticketCode: submission.ticketCode,
-          guestName: submission.guestName,
-          status: submission.status,
-          guestsCount: submission.guestsCount,
-          roleTag: submission.roleTag ?? '',
-          wish: submission.wish,
-          hasSignature: Boolean(submission.signatureDataUrl),
-          submittedAt: submission.submittedAt,
-        }),
-      })
-    } catch {
-      // Fall back gracefully to local persistence if offline
-    }
-  }
+export async function hostToggleWishHidden(
+  token: string,
+  wishId: string,
+): Promise<void> {
+  if (!supabase) throw new Error('SUPABASE_NOT_CONFIGURED')
+  const { error } = await supabase.rpc('host_toggle_wish_hidden', {
+    p_token: token,
+    p_wish_id: wishId,
+  })
+  if (error) throw new Error(error.message)
+}
 
-  return {
-    submission,
-    wishes: loadGuestbookWishes(),
+export async function hostHideSeedWishes(token: string): Promise<void> {
+  if (!supabase) throw new Error('SUPABASE_NOT_CONFIGURED')
+  const { error } = await supabase.rpc('host_hide_seed_wishes', {
+    p_token: token,
+  })
+  if (error) throw new Error(error.message)
+}
+
+export async function hostDeleteWish(
+  token: string,
+  wishId: string,
+): Promise<void> {
+  if (!supabase) throw new Error('SUPABASE_NOT_CONFIGURED')
+  const { error } = await supabase.rpc('host_delete_wish', {
+    p_token: token,
+    p_wish_id: wishId,
+  })
+  if (error) throw new Error(error.message)
+}
+
+export async function hostDeleteRsvp(
+  token: string,
+  rsvpId: string,
+): Promise<void> {
+  if (!supabase) throw new Error('SUPABASE_NOT_CONFIGURED')
+  const { error } = await supabase.rpc('host_delete_rsvp', {
+    p_token: token,
+    p_rsvp_id: rsvpId,
+  })
+  if (error) throw new Error(error.message)
+
+  const cached = loadMySavedRsvp()
+  if (cached && cached.id === rsvpId) {
+    saveMySavedRsvp(null)
   }
+}
+
+export async function hostClearAllRsvps(token: string): Promise<void> {
+  if (!supabase) throw new Error('SUPABASE_NOT_CONFIGURED')
+  const { error } = await supabase.rpc('host_clear_rsvps', {
+    p_token: token,
+  })
+  if (error) throw new Error(error.message)
+  saveMySavedRsvp(null)
+}
+
+export async function hostSyncGuestLinks(
+  token: string,
+  names: string[],
+  zaloTemplate: string,
+): Promise<void> {
+  if (!supabase) throw new Error('SUPABASE_NOT_CONFIGURED')
+  const { error } = await supabase.rpc('host_sync_guest_links', {
+    p_token: token,
+    p_names: names,
+    p_zalo_template: zaloTemplate,
+  })
+  if (error) throw new Error(error.message)
+}
+
+export async function hostToggleGuestSent(
+  token: string,
+  guestName: string,
+  forceSent?: boolean,
+): Promise<void> {
+  if (!supabase) throw new Error('SUPABASE_NOT_CONFIGURED')
+  const { error } = await supabase.rpc('host_toggle_guest_sent', {
+    p_token: token,
+    p_guest_name: guestName,
+    p_force_sent: forceSent ?? null,
+  })
+  if (error) throw new Error(error.message)
+}
+
+export async function hostChangePin(
+  token: string,
+  newPin: string,
+): Promise<void> {
+  if (!supabase) throw new Error('SUPABASE_NOT_CONFIGURED')
+  const { error } = await supabase.rpc('host_change_pin', {
+    p_token: token,
+    p_new_pin: newPin.trim(),
+  })
+  if (error) throw new Error(error.message)
 }

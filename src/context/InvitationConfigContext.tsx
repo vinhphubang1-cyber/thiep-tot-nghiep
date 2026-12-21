@@ -2,21 +2,24 @@ import {
   createContext,
   useCallback,
   useContext,
+  useEffect,
   useState,
   type ReactNode,
 } from 'react'
 import {
   DEFAULT_INVITATION_CONFIG,
-  loadInvitationConfig,
-  resetInvitationConfig,
-  saveInvitationConfig,
+  fetchInvitationConfigFromDb,
+  resetInvitationConfigInDb,
+  saveInvitationConfigToDb,
   type InvitationConfig,
 } from '../lib/invitationConfig'
 
 interface InvitationConfigContextValue {
   config: InvitationConfig
-  saveConfig: (next: InvitationConfig) => Promise<{ savedToDisk: boolean }>
-  resetConfig: () => Promise<{ savedToDisk: boolean }>
+  isConfigLoaded: boolean
+  refreshConfig: () => Promise<void>
+  saveConfig: (hostToken: string, next: InvitationConfig) => Promise<void>
+  resetConfig: (hostToken: string) => Promise<void>
 }
 
 const InvitationConfigContext =
@@ -27,23 +30,37 @@ export function InvitationConfigProvider({
 }: {
   children: ReactNode
 }) {
-  const [config, setConfig] = useState<InvitationConfig>(() =>
-    loadInvitationConfig(),
+  const [config, setConfig] = useState<InvitationConfig>(
+    DEFAULT_INVITATION_CONFIG,
   )
+  const [isConfigLoaded, setIsConfigLoaded] = useState(false)
 
-  const saveConfig = useCallback(async (next: InvitationConfig) => {
-    setConfig(next)
-    return saveInvitationConfig(next)
+  const refreshConfig = useCallback(async () => {
+    const remote = await fetchInvitationConfigFromDb()
+    setConfig(remote)
+    setIsConfigLoaded(true)
   }, [])
 
-  const resetConfig = useCallback(async () => {
+  useEffect(() => {
+    void refreshConfig()
+  }, [refreshConfig])
+
+  const saveConfig = useCallback(
+    async (hostToken: string, next: InvitationConfig) => {
+      await saveInvitationConfigToDb(hostToken, next)
+      setConfig(next)
+    },
+    [],
+  )
+
+  const resetConfig = useCallback(async (hostToken: string) => {
+    await resetInvitationConfigInDb(hostToken)
     setConfig(DEFAULT_INVITATION_CONFIG)
-    return resetInvitationConfig()
   }, [])
 
   return (
     <InvitationConfigContext.Provider
-      value={{ config, saveConfig, resetConfig }}
+      value={{ config, isConfigLoaded, refreshConfig, saveConfig, resetConfig }}
     >
       {children}
     </InvitationConfigContext.Provider>

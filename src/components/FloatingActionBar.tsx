@@ -12,6 +12,10 @@ import {
 import QRCode from 'qrcode'
 import { useInvitationConfig } from '../context/InvitationConfigContext'
 import type { GuestbookWish } from '../data/invitation'
+import {
+  fetchReactionCountsFromDb,
+  incrementReactionInDb,
+} from '../lib/rsvpApi'
 import { downloadCeremonyIcs } from '../utils/calendar'
 import { fireChampagneBurst } from '../utils/confetti'
 
@@ -26,15 +30,7 @@ interface FloatingHeart {
   driftX: number
 }
 
-const CHEER_COUNT_KEY = 'thiep_tot_nghiep_cheers_v1'
 const BASE_CHEERS = 48
-
-function loadCheerCount(): number {
-  if (typeof window === 'undefined') return BASE_CHEERS
-  const raw = window.localStorage.getItem(CHEER_COUNT_KEY)
-  const parsed = raw ? Number.parseInt(raw, 10) : NaN
-  return Number.isFinite(parsed) && parsed >= BASE_CHEERS ? parsed : BASE_CHEERS
-}
 
 /**
  * Signature CineLove floating glassmorphic action bar:
@@ -54,8 +50,18 @@ export function FloatingActionBar({
   const [hasScrolledPastHero, setHasScrolledPastHero] = useState(false)
   const [activeWishIndex, setActiveWishIndex] = useState(0)
   const [hearts, setHearts] = useState<FloatingHeart[]>([])
-  const [cheerCount, setCheerCount] = useState<number>(() => loadCheerCount())
+  const [cheerCount, setCheerCount] = useState<number>(BASE_CHEERS)
   const [showCheerBadge, setShowCheerBadge] = useState(false)
+
+  useEffect(() => {
+    let active = true
+    void fetchReactionCountsFromDb().then(({ heartCheers }) => {
+      if (active) setCheerCount(heartCheers)
+    })
+    return () => {
+      active = false
+    }
+  }, [])
   const [isShareOpen, setIsShareOpen] = useState(false)
   const [shareTargetName, setShareTargetName] = useState(guestName)
   const [shareQrUrl, setShareQrUrl] = useState('')
@@ -135,14 +141,11 @@ export function FloatingActionBar({
       setHearts((prev) => prev.filter((item) => item.id !== id))
     }, 1150)
 
-    setCheerCount((prev) => {
-      const next = prev + 1
-      try {
-        window.localStorage.setItem(CHEER_COUNT_KEY, String(next))
-      } catch {
-        // Ignore storage error
+    setCheerCount((prev) => prev + 1)
+    void incrementReactionInDb('heart_cheers').then((dbCount) => {
+      if (typeof dbCount === 'number') {
+        setCheerCount(dbCount)
       }
-      return next
     })
 
     setShowCheerBadge(true)

@@ -19,6 +19,8 @@ import {
 } from '../lib/invitationConfig'
 
 interface HostContentEditorProps {
+  hostToken: string
+  onConfigSaved: () => void
   onPreviewAsGuest: () => void
 }
 
@@ -27,6 +29,8 @@ const INPUT_CLASS =
 const LABEL_CLASS = 'block text-[11.5px] font-medium text-muted'
 
 export function HostContentEditor({
+  hostToken,
+  onConfigSaved,
   onPreviewAsGuest,
 }: HostContentEditorProps) {
   const { config, saveConfig, resetConfig } = useInvitationConfig()
@@ -36,6 +40,7 @@ export function HostContentEditor({
   )
   const [isSaving, setIsSaving] = useState(false)
   const [saveMessage, setSaveMessage] = useState('')
+  const [saveError, setSaveError] = useState('')
 
   useEffect(() => {
     setDraft(config)
@@ -77,17 +82,22 @@ export function HostContentEditor({
 
   const handleSaveAll = async () => {
     setIsSaving(true)
+    setSaveError('')
+    setSaveMessage('')
     try {
       const normalized: InvitationConfig = {
         ...draft,
         calendarTitle: `${draft.vietnameseTitle} — ${draft.graduateName}`,
         calendarDescription: `Trân trọng kính mời bạn đến chung vui trong ${draft.vietnameseTitle} tại ${draft.venueName}, ${draft.venueAddress}.`,
       }
-      const { savedToDisk } = await saveConfig(normalized)
+      await saveConfig(hostToken, normalized)
+      onConfigSaved()
       setSaveMessage(
-        savedToDisk
-          ? 'Đã lưu trực tiếp vào dự án (src/data/customInvitation.json)! Bấm "Xem thiệp ngay" để kiểm tra.'
-          : 'Đã lưu tạm trên trình duyệt này! Nếu đang xem bản online, hãy bấm "Tải JSON" để cập nhật vĩnh viễn.',
+        'Đã lưu thẳng vào cơ sở dữ liệu Supabase! Mọi khách mở thiệp trên điện thoại sẽ thấy ngay nội dung mới.',
+      )
+    } catch {
+      setSaveError(
+        'Chưa lưu được lên Supabase (phiên đăng nhập có thể đã hết hạn). Hãy thử đăng nhập lại nhé.',
       )
     } finally {
       setIsSaving(false)
@@ -95,10 +105,19 @@ export function HostContentEditor({
   }
 
   const handleReset = async () => {
-    await resetConfig()
-    setDraft(DEFAULT_INVITATION_CONFIG)
-    setLocalDatetime(isoToLocalDatetimeInput(DEFAULT_INVITATION_CONFIG.startIso))
-    setSaveMessage('Đã khôi phục toàn bộ nội dung về mẫu mặc định.')
+    setSaveError('')
+    setSaveMessage('')
+    try {
+      await resetConfig(hostToken)
+      setDraft(DEFAULT_INVITATION_CONFIG)
+      setLocalDatetime(
+        isoToLocalDatetimeInput(DEFAULT_INVITATION_CONFIG.startIso),
+      )
+      onConfigSaved()
+      setSaveMessage('Đã khôi phục toàn bộ nội dung trên database về mẫu mặc định.')
+    } catch {
+      setSaveError('Không thể khôi phục mặc định lúc này. Vui lòng thử lại.')
+    }
   }
 
   const handleDownloadJson = () => {
@@ -727,6 +746,14 @@ export function HostContentEditor({
         >
           <Check className="h-4 w-4 shrink-0 text-accent-wine" />
           <span>{saveMessage}</span>
+        </div>
+      )}
+      {saveError && (
+        <div
+          role="alert"
+          className="rounded-[10px] border border-accent-wine/30 bg-accent-wine/5 px-4 py-3 text-[12.5px] font-medium text-accent-wine"
+        >
+          {saveError}
         </div>
       )}
 

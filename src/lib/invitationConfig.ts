@@ -1,4 +1,3 @@
-import customOverrides from '../data/customInvitation.json'
 import {
   BEFORE_AFTER_MEMORY,
   CLOSING_SECTION,
@@ -12,6 +11,7 @@ import {
   type LookbookPhoto,
   type TimelineItem,
 } from '../data/invitation'
+import { supabase } from './supabaseClient'
 
 export interface MilestoneItem {
   value: string
@@ -19,7 +19,6 @@ export interface MilestoneItem {
 }
 
 export interface InvitationConfig {
-  // Cover & Hero
   topLineLeft: string
   topLineCenter: string
   topLineRight: string
@@ -31,18 +30,15 @@ export interface InvitationConfig {
   defaultGuestName: string
   audioTitle: string
 
-  // Intro & Spread
   introQuote: string
   spreadBadgeLeft: string
   spreadBadgeRight: string
   spreadCaptionRight: string
   milestones: MilestoneItem[]
 
-  // Secret Gold-Foil Scratch Card (supports {ten} placeholder)
   secretNoteEyebrow: string
   secretNoteTemplate: string
 
-  // Kodak Film Strip & Before/After & Lookbook
   filmMarqueeText: string
   filmFrames: FilmFrame[]
   beforeAfter: {
@@ -56,7 +52,6 @@ export interface InvitationConfig {
   }
   lookbookGallery: LookbookPhoto[]
 
-  // Event Date, Time, Countdown, Calendar, Map, Timeline & Dresscode
   dateDots: string
   dateDisplay: string
   timeDisplay: string
@@ -78,19 +73,15 @@ export interface InvitationConfig {
   dresscodeNote: string
   dresscodeSwatches: DresscodeSwatch[]
 
-  // Closing Footer
   closingScriptWord: string
   closingMessage: string
 
-  // Fixed Photo Paths (kept editable for advanced use)
   heroImage: string
   spreadLeftImage: string
   spreadRightImage: string
   closingImage: string
   audioSrc: string
 }
-
-const STORAGE_KEY = 'thiep_tot_nghiep_custom_config_v1'
 
 export const DEFAULT_INVITATION_CONFIG: InvitationConfig = {
   topLineLeft: INVITATION_INFO.topLineLeft,
@@ -189,67 +180,59 @@ export function mergeInvitationConfig(
 }
 
 export function loadInvitationConfig(): InvitationConfig {
-  const withDisk = mergeInvitationConfig(
-    DEFAULT_INVITATION_CONFIG,
-    customOverrides as Partial<InvitationConfig>,
-  )
-  if (typeof window === 'undefined') return withDisk
+  return DEFAULT_INVITATION_CONFIG
+}
 
+/** Fetches the live invitation content directly from Supabase Postgres */
+export async function fetchInvitationConfigFromDb(): Promise<InvitationConfig> {
+  if (!supabase) return DEFAULT_INVITATION_CONFIG
   try {
-    const raw = window.localStorage.getItem(STORAGE_KEY)
-    if (!raw) return withDisk
-    const parsed = JSON.parse(raw) as Partial<InvitationConfig>
-    return mergeInvitationConfig(withDisk, parsed)
+    const { data, error } = await supabase
+      .from('invitation_settings')
+      .select('config')
+      .eq('id', 'default')
+      .maybeSingle()
+
+    if (error || !data?.config) return DEFAULT_INVITATION_CONFIG
+    return mergeInvitationConfig(
+      DEFAULT_INVITATION_CONFIG,
+      data.config as Partial<InvitationConfig>,
+    )
   } catch {
-    return withDisk
+    return DEFAULT_INVITATION_CONFIG
   }
 }
 
-export async function saveInvitationConfig(
+/** Persists customized invitation content to Supabase Postgres (Host session required) */
+export async function saveInvitationConfigToDb(
+  hostToken: string,
   config: InvitationConfig,
-): Promise<{ savedToDisk: boolean }> {
-  if (typeof window !== 'undefined') {
-    try {
-      window.localStorage.setItem(STORAGE_KEY, JSON.stringify(config))
-    } catch {
-      // Ignore storage error
-    }
+): Promise<void> {
+  if (!supabase) {
+    throw new Error('SUPABASE_NOT_CONFIGURED')
   }
-
-  try {
-    const res = await fetch('/__host/save-config', {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify(config),
-    })
-    if (res.ok) {
-      const data = (await res.json()) as { savedToDisk?: boolean }
-      return { savedToDisk: Boolean(data.savedToDisk) }
-    }
-  } catch {
-    // Production static hosting does not expose the local Vite save endpoint
+  const { error } = await supabase.rpc('host_save_config', {
+    p_token: hostToken,
+    p_config: config,
+  })
+  if (error) {
+    throw new Error(error.message || 'SAVE_CONFIG_FAILED')
   }
-
-  return { savedToDisk: false }
 }
 
-export async function resetInvitationConfig(): Promise<{
-  savedToDisk: boolean
-}> {
-  if (typeof window !== 'undefined') {
-    window.localStorage.removeItem(STORAGE_KEY)
+/** Resets invitation content in Supabase Postgres back to default template */
+export async function resetInvitationConfigInDb(
+  hostToken: string,
+): Promise<void> {
+  if (!supabase) {
+    throw new Error('SUPABASE_NOT_CONFIGURED')
   }
-
-  try {
-    const res = await fetch('/__host/save-config', { method: 'DELETE' })
-    if (res.ok) {
-      return { savedToDisk: true }
-    }
-  } catch {
-    // Ignore when not running on local Vite dev server
+  const { error } = await supabase.rpc('host_reset_config', {
+    p_token: hostToken,
+  })
+  if (error) {
+    throw new Error(error.message || 'RESET_CONFIG_FAILED')
   }
-
-  return { savedToDisk: false }
 }
 
 const VI_WEEKDAYS = [
@@ -262,8 +245,9 @@ const VI_WEEKDAYS = [
   'Thứ Bảy',
 ]
 
-/** Auto-computes Vietnamese date strings & calendar fields from a YYYY-MM-DDTHH:mm local datetime */
-export function deriveDateFieldsFromLocalDatetime(localDt: string): Partial<InvitationConfig> | null {
+export function deriveDateFieldsFromLocalDatetime(
+  localDt: string,
+): Partial<InvitationConfig> | null {
   if (!localDt || !localDt.includes('T')) return null
   const [datePart, timePart] = localDt.split('T')
   const [yStr, mStr, dStr] = datePart.split('-')
@@ -278,7 +262,6 @@ export function deriveDateFieldsFromLocalDatetime(localDt: string): Partial<Invi
   const mm = String(month).padStart(2, '0')
   const hhmm = (timePart || '08:30').slice(0, 5)
 
-  // Default end time = +4.5 hours
   const [hStr, minStr] = hhmm.split(':')
   const startMins = Number(hStr || 8) * 60 + Number(minStr || 30)
   const endMins = Math.min(23 * 60 + 45, startMins + 270)

@@ -1,11 +1,14 @@
-import { useRef, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { motion, useScroll, useTransform } from 'framer-motion'
 import { useInvitationConfig } from '../context/InvitationConfigContext'
 import {
   COMMUNITY_REACTIONS,
   type GuestbookWish,
 } from '../data/invitation'
-import { incrementReactionCount, loadReactionCounts } from '../lib/rsvpApi'
+import {
+  fetchReactionCountsFromDb,
+  incrementReactionInDb,
+} from '../lib/rsvpApi'
 import { playQuietPress } from '../utils/soundEffects'
 
 interface ClosingPortraitProps {
@@ -18,9 +21,25 @@ const EASE_CINEMA = [0.22, 1, 0.36, 1] as const
 export function ClosingPortrait({ wishes, onOpenRsvp }: ClosingPortraitProps) {
   const { config } = useInvitationConfig()
   const [reactionCounts, setReactionCounts] = useState<Record<string, number>>(
-    () => loadReactionCounts(),
+    () => {
+      const defaults: Record<string, number> = {}
+      COMMUNITY_REACTIONS.forEach((item) => {
+        defaults[item.id] = item.baseCount
+      })
+      return defaults
+    },
   )
   const [tappedIds, setTappedIds] = useState<Record<string, boolean>>({})
+
+  useEffect(() => {
+    let active = true
+    void fetchReactionCountsFromDb().then(({ reactions }) => {
+      if (active) setReactionCounts(reactions)
+    })
+    return () => {
+      active = false
+    }
+  }, [])
 
   const footerRef = useRef<HTMLElement | null>(null)
   const { scrollYProgress: footerProgress } = useScroll({
@@ -33,9 +52,14 @@ export function ClosingPortrait({ wishes, onOpenRsvp }: ClosingPortraitProps) {
   const portraitScale = useTransform(footerProgress, [0, 1], [1.14, 1.02])
 
   const handleTapReaction = (id: string) => {
-    setReactionCounts(incrementReactionCount(id))
+    setReactionCounts((prev) => ({ ...prev, [id]: (prev[id] ?? 0) + 1 }))
     setTappedIds((prev) => ({ ...prev, [id]: true }))
     playQuietPress()
+    void incrementReactionInDb(id).then((dbCount) => {
+      if (typeof dbCount === 'number') {
+        setReactionCounts((prev) => ({ ...prev, [id]: dbCount }))
+      }
+    })
   }
 
   return (

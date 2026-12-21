@@ -26,6 +26,7 @@ export interface GuestbookWish {
   roleTag?: string
   photoDataUrl?: string
   signatureDataUrl?: string
+  isSeed?: boolean
   hidden?: boolean
 }
 

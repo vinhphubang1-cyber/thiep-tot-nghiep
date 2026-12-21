@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from 'react'
+import { useCallback, useEffect, useMemo, useState } from 'react'
 import { AmbientBokeh } from './components/AmbientBokeh'
 import { BeforeAfterSlider } from './components/BeforeAfterSlider'
 import { ClosingPortrait } from './components/ClosingPortrait'
@@ -19,13 +19,14 @@ import { SaveTheDateSection } from './components/SaveTheDateSection'
 import { ScratchRevealCard } from './components/ScratchRevealCard'
 import { useInvitationConfig } from './context/InvitationConfigContext'
 import {
+  DEFAULT_GUESTBOOK_WISHES,
   getRawGuestNameFromUrl,
   type GuestbookWish,
 } from './data/invitation'
 import { useBackgroundAudio } from './hooks/useBackgroundAudio'
 import {
-  loadGuestbookWishes,
-  loadSavedRsvp,
+  fetchVisibleWishes,
+  loadMySavedRsvp,
   type RsvpSubmission,
 } from './lib/rsvpApi'
 import { setFoleyEnabled } from './utils/soundEffects'
@@ -37,7 +38,7 @@ function isHostQueryEnabled(): boolean {
 }
 
 function App() {
-  const { config } = useInvitationConfig()
+  const { config, refreshConfig } = useInvitationConfig()
   const initialUrlName = useMemo(() => getRawGuestNameFromUrl(), [])
   const [isHostMode, setIsHostMode] = useState<boolean>(() =>
     isHostQueryEnabled(),
@@ -48,12 +49,21 @@ function App() {
   const [hasEntered, setHasEntered] = useState(false)
   const [isRsvpOpen, setIsRsvpOpen] = useState(false)
   const [savedRsvp, setSavedRsvp] = useState<RsvpSubmission | null>(() =>
-    loadSavedRsvp(),
+    loadMySavedRsvp(),
   )
-  const [wishes, setWishes] = useState<GuestbookWish[]>(() =>
-    loadGuestbookWishes(),
+  const [wishes, setWishes] = useState<GuestbookWish[]>(
+    DEFAULT_GUESTBOOK_WISHES,
   )
   const { isPlaying, startAudio, toggleAudio } = useBackgroundAudio()
+
+  const refreshPublicWishes = useCallback(async () => {
+    const remoteWishes = await fetchVisibleWishes()
+    setWishes(remoteWishes)
+  }, [])
+
+  useEffect(() => {
+    void refreshPublicWishes()
+  }, [refreshPublicWishes])
 
   // Sync studio micro-sounds cleanly with the master sound toggle once inside
   useEffect(() => {
@@ -65,11 +75,17 @@ function App() {
   if (isHostMode) {
     return (
       <HostStudioPanel
-        onDataChanged={({ visibleWishes, activeRsvp }) => {
-          setWishes(visibleWishes)
-          setSavedRsvp(activeRsvp)
+        onPublicDataDirty={() => {
+          void refreshPublicWishes()
+          void refreshConfig()
+          setSavedRsvp(loadMySavedRsvp())
         }}
-        onPreviewAsGuest={() => setIsHostMode(false)}
+        onPreviewAsGuest={() => {
+          void refreshPublicWishes()
+          void refreshConfig()
+          setSavedRsvp(loadMySavedRsvp())
+          setIsHostMode(false)
+        }}
       />
     )
   }

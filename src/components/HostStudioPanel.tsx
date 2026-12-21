@@ -1,14 +1,20 @@
-import { useMemo, useState } from 'react'
+import { useCallback, useEffect, useMemo, useState, type FormEvent } from 'react'
 import {
   Check,
   Copy,
+  Database,
   Download,
   ExternalLink,
   Eye,
   EyeOff,
-  FileSpreadsheet,
+  KeyRound,
   Link2,
+  Lock,
+  LogOut,
   MessageSquare,
+  RefreshCw,
+  Save,
+  ShieldCheck,
   SlidersHorizontal,
   Trash2,
   Users,
@@ -17,142 +23,138 @@ import {
 import { useInvitationConfig } from '../context/InvitationConfigContext'
 import type { GuestbookWish } from '../data/invitation'
 import {
-  clearAllRsvps,
-  deleteRsvpById,
-  deleteWishById,
-  getGoogleSheetsWebhookUrl,
-  hideAllSeedWishes,
-  loadAllRsvps,
-  loadGuestbookWishes,
-  saveGoogleSheetsWebhookUrl,
-  toggleWishHidden,
+  clearStoredHostToken,
+  getStoredHostToken,
+  hostChangePin,
+  hostClearAllRsvps,
+  hostDeleteRsvp,
+  hostDeleteWish,
+  hostFetchDashboard,
+  hostHideSeedWishes,
+  hostLoginWithPin,
+  hostSyncGuestLinks,
+  hostToggleGuestSent,
+  hostToggleWishHidden,
+  type HostGuestLink,
   type RsvpSubmission,
 } from '../lib/rsvpApi'
+import { isSupabaseConfigured } from '../lib/supabaseClient'
 import { HostContentEditor } from './HostContentEditor'
 
 interface HostStudioPanelProps {
-  onDataChanged: (payload: {
-    visibleWishes: GuestbookWish[]
-    activeRsvp: RsvpSubmission | null
-  }) => void
+  onPublicDataDirty: () => void
   onPreviewAsGuest: () => void
 }
 
-type HostTab = 'editor' | 'links' | 'rsvps' | 'sheets'
+type HostTab = 'editor' | 'links' | 'rsvps' | 'security'
 
-const GUEST_LIST_KEY = 'thiep_tot_nghiep_host_guests_v1'
-const SENT_TRACKER_KEY = 'thiep_tot_nghiep_host_sent_v1'
-
-const DEFAULT_GUEST_LIST = 'Minh Anh\nTuấn Kiệt\nThảo My\nGia Huy'
 const DEFAULT_ZALO_TEMPLATE =
   'Chào {ten} nha! Mình trân trọng gửi bạn thiệp mời Lễ Tốt Nghiệp của mình. Nhớ mở thiệp nhận vé 3D và ký tên lưu bút giúp mình nhé: {link}'
 
-const APPS_SCRIPT_SNIPPET = `function doPost(e) {
-  var sheet = SpreadsheetApp.getActiveSpreadsheet().getActiveSheet();
-  if (sheet.getLastRow() === 0) {
-    sheet.appendRow(['Thời gian', 'Mã vé', 'Tên khách', 'Trạng thái', 'Số người', 'Vai trò', 'Lời chúc', 'Có chữ ký']);
-  }
-  var data = JSON.parse(e.postData.contents);
-  sheet.appendRow([
-    new Date(),
-    data.ticketCode || '',
-    data.guestName || '',
-    data.status === 'attending' ? 'Tham dự' : 'Gửi lời chúc',
-    data.guestsCount || 0,
-    data.roleTag || '',
-    data.wish || '',
-    data.hasSignature ? 'Có' : 'Không'
-  ]);
-  return ContentService.createTextOutput(JSON.stringify({ ok: true }))
-    .setMimeType(ContentService.MimeType.JSON);
-}`
-
 /**
- * Secret Host Studio Dashboard (?host=1) for the graduate:
- * - Bulk personalized invite link & Zalo message generator
- * - RSVP & Guestbook CSV export dashboard
- * - 1-click Google Sheets Apps Script & Free Hosting guide
+ * PIN-Protected Host Studio Dashboard (?host=1) backed 100% by Supabase PostgreSQL:
+ * - Tab 1: Live Content & Text Editor (writes straight to public.invitation_settings)
+ * - Tab 2: Bulk Personalized Invite Link & Zalo Message Generator (public.host_guest_links)
+ * - Tab 3: RSVP & Guestbook Moderation (Hide/Unhide/Delete/CSV Export)
+ * - Tab 4: Database Status & Change Host PIN (bcrypt in private.host_secrets)
  */
 export function HostStudioPanel({
-  onDataChanged,
+  onPublicDataDirty,
   onPreviewAsGuest,
 }: HostStudioPanelProps) {
-  const { config } = useInvitationConfig()
+  const { config, refreshConfig } = useInvitationConfig()
+
+  const [hostToken, setHostToken] = useState<string>(() => getStoredHostToken())
+  const [pinInput, setPinInput] = useState('')
+  const [pinError, setPinError] = useState('')
+  const [isLoggingIn, setIsLoggingIn] = useState(false)
+
   const [activeTab, setActiveTab] = useState<HostTab>('editor')
-  const [rsvps, setRsvps] = useState<RsvpSubmission[]>(() => loadAllRsvps())
-  const [allWishes, setAllWishes] = useState<GuestbookWish[]>(() =>
-    loadGuestbookWishes({ includeHidden: true }),
-  )
-  const [guestListRaw, setGuestListRaw] = useState<string>(() => {
-    if (typeof window === 'undefined') return DEFAULT_GUEST_LIST
-    return window.localStorage.getItem(GUEST_LIST_KEY) || DEFAULT_GUEST_LIST
-  })
+  const [isLoadingDashboard, setIsLoadingDashboard] = useState(false)
+  const [dashboardError, setDashboardError] = useState('')
+
+  const [rsvps, setRsvps] = useState<RsvpSubmission[]>([])
+  const [allWishes, setAllWishes] = useState<GuestbookWish[]>([])
+  const [guestLinks, setGuestLinks] = useState<HostGuestLink[]>([])
+  const [guestListRaw, setGuestListRaw] = useState('')
   const [messageTemplate, setMessageTemplate] = useState(DEFAULT_ZALO_TEMPLATE)
-  const [sentMap, setSentMap] = useState<Record<string, boolean>>(() => {
-    if (typeof window === 'undefined') return {}
+  const [isSavingLinks, setIsSavingLinks] = useState(false)
+  const [linksSavedNotice, setLinksSavedNotice] = useState('')
+  const [copiedId, setCopiedId] = useState('')
+
+  const [newPin, setNewPin] = useState('')
+  const [pinChangeNotice, setPinChangeNotice] = useState('')
+  const [pinChangeError, setPinChangeError] = useState('')
+
+  const loadDashboard = useCallback(async (token: string) => {
+    if (!token) return
+    setIsLoadingDashboard(true)
+    setDashboardError('')
     try {
-      return JSON.parse(
-        window.localStorage.getItem(SENT_TRACKER_KEY) || '{}',
-      ) as Record<string, boolean>
-    } catch {
-      return {}
+      const data = await hostFetchDashboard(token)
+      setRsvps(data.rsvps ?? [])
+      setAllWishes(data.wishes ?? [])
+      const links = data.guestLinks ?? []
+      setGuestLinks(links)
+      setGuestListRaw(links.map((item) => item.guestName).join('\n'))
+      if (data.zaloTemplate) {
+        setMessageTemplate(data.zaloTemplate)
+      }
+    } catch (err) {
+      if (err instanceof Error && err.message === 'UNAUTHORIZED_HOST') {
+        setHostToken('')
+        setPinError('Phiên đăng nhập đã hết hạn. Vui lòng nhập lại mã PIN.')
+      } else {
+        setDashboardError(
+          'Không thể tải dữ liệu từ Supabase. Bấm Làm mới để thử lại.',
+        )
+      }
+    } finally {
+      setIsLoadingDashboard(false)
     }
-  })
-  const [copiedId, setCopiedId] = useState<string>('')
-  const [webhookInput, setWebhookInput] = useState<string>(() =>
-    getGoogleSheetsWebhookUrl(),
-  )
-  const [webhookSaved, setWebhookSaved] = useState(false)
+  }, [])
 
-  const visibleWishesCount = allWishes.filter((w) => !w.hidden).length
-  const hasVisibleSeeds = allWishes.some(
-    (w) => w.id.startsWith('wish-seed-') && !w.hidden,
-  )
+  useEffect(() => {
+    if (hostToken) {
+      void loadDashboard(hostToken)
+    }
+  }, [hostToken, loadDashboard])
 
-  const handleDeleteRsvp = (id: string) => {
-    const { rsvps: nextRsvps, activeRsvp } = deleteRsvpById(id)
-    setRsvps(nextRsvps)
-    onDataChanged({
-      visibleWishes: loadGuestbookWishes({ includeHidden: false }),
-      activeRsvp,
-    })
+  const handlePinSubmit = async (e: FormEvent) => {
+    e.preventDefault()
+    if (!pinInput.trim()) {
+      setPinError('Vui lòng nhập mã PIN Chủ Tiệc.')
+      return
+    }
+    setPinError('')
+    setIsLoggingIn(true)
+    try {
+      const res = await hostLoginWithPin(pinInput)
+      if (res.ok && res.token) {
+        setHostToken(res.token)
+        setPinInput('')
+      } else {
+        setPinError('Mã PIN chưa chính xác. Vui lòng kiểm tra lại nhé.')
+      }
+    } catch {
+      setPinError('Lỗi kết nối tới Supabase. Vui lòng thử lại sau vài giây.')
+    } finally {
+      setIsLoggingIn(false)
+    }
   }
 
-  const handleClearAllRsvps = () => {
-    const { rsvps: nextRsvps, activeRsvp } = clearAllRsvps()
-    setRsvps(nextRsvps)
-    onDataChanged({
-      visibleWishes: loadGuestbookWishes({ includeHidden: false }),
-      activeRsvp,
-    })
+  const handleLogout = () => {
+    clearStoredHostToken()
+    setHostToken('')
   }
 
-  const handleToggleWishHidden = (wishId: string) => {
-    const { visibleWishes, allWishes: nextAll } = toggleWishHidden(wishId)
-    setAllWishes(nextAll)
-    onDataChanged({
-      visibleWishes,
-      activeRsvp: rsvps[0] ?? null,
+  const sentMap = useMemo(() => {
+    const map: Record<string, boolean> = {}
+    guestLinks.forEach((g) => {
+      map[g.guestName] = g.isSent
     })
-  }
-
-  const handleDeleteWish = (wishId: string) => {
-    const { visibleWishes, allWishes: nextAll } = deleteWishById(wishId)
-    setAllWishes(nextAll)
-    onDataChanged({
-      visibleWishes,
-      activeRsvp: rsvps[0] ?? null,
-    })
-  }
-
-  const handleHideAllSeeds = () => {
-    const { visibleWishes, allWishes: nextAll } = hideAllSeedWishes()
-    setAllWishes(nextAll)
-    onDataChanged({
-      visibleWishes,
-      activeRsvp: rsvps[0] ?? null,
-    })
-  }
+    return map
+  }, [guestLinks])
 
   const guestNames = useMemo(
     () =>
@@ -166,7 +168,7 @@ export function HostStudioPanel({
   const baseUrl =
     typeof window !== 'undefined'
       ? `${window.location.origin}${window.location.pathname}`
-      : 'https://your-site.vercel.app/'
+      : 'https://thiep-tot-nghiep.vercel.app/'
 
   const makeGuestUrl = (name: string) => {
     const url = new URL(baseUrl)
@@ -174,38 +176,110 @@ export function HostStudioPanel({
     return url.toString()
   }
 
-  const handleGuestListChange = (next: string) => {
-    setGuestListRaw(next)
+  const handleSaveGuestLinks = async () => {
+    if (!hostToken) return
+    setIsSavingLinks(true)
+    setLinksSavedNotice('')
     try {
-      window.localStorage.setItem(GUEST_LIST_KEY, next)
-    } catch {
-      // Ignore storage error
+      await hostSyncGuestLinks(hostToken, guestNames, messageTemplate)
+      await loadDashboard(hostToken)
+      setLinksSavedNotice('Đã đồng bộ danh sách khách & mẫu tin nhắn lên Supabase!')
+    } finally {
+      setIsSavingLinks(false)
     }
   }
 
-  const toggleSent = (name: string) => {
-    setSentMap((prev) => {
-      const next = { ...prev, [name]: !prev[name] }
-      try {
-        window.localStorage.setItem(SENT_TRACKER_KEY, JSON.stringify(next))
-      } catch {
-        // Ignore storage error
+  const handleToggleSent = async (name: string, forceSent?: boolean) => {
+    if (!hostToken) return
+    const nextVal = forceSent ?? !sentMap[name]
+    setGuestLinks((prev) => {
+      const exists = prev.some((g) => g.guestName === name)
+      if (!exists) {
+        return [
+          ...prev,
+          { id: `tmp-${name}`, guestName: name, isSent: nextVal, sortOrder: prev.length },
+        ]
       }
-      return next
+      return prev.map((g) =>
+        g.guestName === name ? { ...g, isSent: nextVal } : g,
+      )
     })
+    try {
+      await hostSyncGuestLinks(hostToken, guestNames, messageTemplate)
+      await hostToggleGuestSent(hostToken, name, nextVal)
+    } catch {
+      void loadDashboard(hostToken)
+    }
   }
 
   const copyText = async (text: string, id: string, markSentName?: string) => {
     try {
       await navigator.clipboard.writeText(text)
     } catch {
-      // Ignore clipboard error in restricted context
+      // Ignore clipboard restriction
     }
     setCopiedId(id)
     window.setTimeout(() => setCopiedId(''), 1800)
 
     if (markSentName && !sentMap[markSentName]) {
-      toggleSent(markSentName)
+      void handleToggleSent(markSentName, true)
+    }
+  }
+
+  const handleDeleteRsvp = async (id: string) => {
+    if (!hostToken) return
+    setRsvps((prev) => prev.filter((item) => item.id !== id))
+    await hostDeleteRsvp(hostToken, id)
+    onPublicDataDirty()
+  }
+
+  const handleClearAllRsvps = async () => {
+    if (!hostToken) return
+    setRsvps([])
+    await hostClearAllRsvps(hostToken)
+    onPublicDataDirty()
+  }
+
+  const handleToggleWishHidden = async (wishId: string) => {
+    if (!hostToken) return
+    setAllWishes((prev) =>
+      prev.map((w) => (w.id === wishId ? { ...w, hidden: !w.hidden } : w)),
+    )
+    await hostToggleWishHidden(hostToken, wishId)
+    onPublicDataDirty()
+  }
+
+  const handleHideAllSeeds = async () => {
+    if (!hostToken) return
+    setAllWishes((prev) =>
+      prev.map((w) => (w.isSeed ? { ...w, hidden: true } : w)),
+    )
+    await hostHideSeedWishes(hostToken)
+    onPublicDataDirty()
+  }
+
+  const handleDeleteWish = async (wishId: string) => {
+    if (!hostToken) return
+    setAllWishes((prev) => prev.filter((w) => w.id !== wishId))
+    await hostDeleteWish(hostToken, wishId)
+    onPublicDataDirty()
+  }
+
+  const handleChangePinSubmit = async (e: FormEvent) => {
+    e.preventDefault()
+    setPinChangeNotice('')
+    setPinChangeError('')
+    const trimmed = newPin.trim()
+    if (trimmed.length < 4 || trimmed.length > 32) {
+      setPinChangeError('Mã PIN mới cần từ 4 đến 32 ký tự.')
+      return
+    }
+    try {
+      await hostChangePin(hostToken, trimmed)
+      setNewPin('')
+      setPinChangeNotice('Đã đổi mã PIN Chủ Tiệc mới thành công trên Supabase!')
+    } catch {
+      setPinChangeError('Không thể đổi mã PIN lúc này. Vui lòng thử lại.')
     }
   }
 
@@ -232,7 +306,6 @@ export function HostStudioPanel({
       headers.join(','),
       ...rows.map((cols) => cols.map((c) => `"${c}"`).join(',')),
     ]
-    // UTF-8 BOM ensures Vietnamese displays cleanly when opened directly in Excel
     const blob = new Blob([`\uFEFF${csvLines.join('\n')}`], {
       type: 'text/csv;charset=utf-8;',
     })
@@ -246,6 +319,78 @@ export function HostStudioPanel({
     window.setTimeout(() => URL.revokeObjectURL(url), 800)
   }
 
+  // ---------- PIN LOCK SCREEN ----------
+  if (!hostToken) {
+    return (
+      <div className="flex min-h-[100dvh] w-full items-center justify-center bg-stage px-4 py-8 text-ink">
+        <div className="w-full max-w-[390px] overflow-hidden rounded-[16px] border border-ink/10 bg-canvas shadow-[0_24px_64px_-22px_rgba(26,27,30,0.24)]">
+          <div className="bg-obsidian px-6 py-6 text-center text-white">
+            <div className="mx-auto flex h-11 w-11 items-center justify-center rounded-full border border-champagne-soft/35 bg-white/5 text-champagne-soft">
+              <Lock className="h-5 w-5" strokeWidth={1.6} />
+            </div>
+            <p className="mt-3 font-geo text-[9.5px] font-medium tracking-[0.26em] text-champagne-soft uppercase">
+              HOST STUDIO · BẢO MẬT
+            </p>
+            <h1 className="mt-1 font-serif text-[25px] font-light">
+              Đăng nhập Chủ Tiệc
+            </h1>
+            <p className="mt-1 text-[12px] font-light text-white/65">
+              Nhập mã PIN để quản lý nội dung, danh sách khách và lưu bút trên
+              Supabase
+            </p>
+          </div>
+
+          <form onSubmit={handlePinSubmit} className="space-y-4 p-6">
+            <div>
+              <label
+                htmlFor="host-pin-input"
+                className="block text-[12px] font-medium text-muted"
+              >
+                Mã PIN Chủ Tiệc
+              </label>
+              <input
+                id="host-pin-input"
+                type="password"
+                inputMode="numeric"
+                autoFocus
+                value={pinInput}
+                onChange={(e) => {
+                  setPinInput(e.target.value)
+                  if (pinError) setPinError('')
+                }}
+                placeholder="Nhập mã PIN..."
+                className="mt-1.5 w-full rounded-[10px] border border-ink/15 bg-alabaster/80 px-4 py-3 text-center font-geo text-[18px] tracking-[0.35em] text-ink placeholder:text-[13px] placeholder:tracking-normal placeholder:text-muted/60 focus:border-champagne focus:bg-canvas focus:outline-none"
+              />
+              {pinError && (
+                <p className="mt-2 text-center text-[12px] text-accent-wine">
+                  {pinError}
+                </p>
+              )}
+            </div>
+
+            <button
+              type="submit"
+              disabled={isLoggingIn}
+              className="w-full cursor-pointer rounded-full bg-obsidian py-3 font-geo text-[11px] font-medium tracking-[0.2em] text-white uppercase shadow-md transition-opacity hover:opacity-92 disabled:opacity-55"
+            >
+              {isLoggingIn ? 'Đang xác thực...' : 'Mở khóa quản trị'}
+            </button>
+
+            <button
+              type="button"
+              onClick={onPreviewAsGuest}
+              className="w-full cursor-pointer py-1.5 text-center text-[12px] font-normal text-muted underline underline-offset-4 hover:text-ink"
+            >
+              Quay lại xem thiệp
+            </button>
+          </form>
+        </div>
+      </div>
+    )
+  }
+
+  const visibleWishesCount = allWishes.filter((w) => !w.hidden).length
+  const hasVisibleSeeds = allWishes.some((w) => w.isSeed && !w.hidden)
   const attendingCount = rsvps.filter((r) => r.status === 'attending').length
   const totalHeadcount = rsvps.reduce(
     (sum, r) => sum + (r.status === 'attending' ? r.guestsCount : 0),
@@ -254,25 +399,40 @@ export function HostStudioPanel({
 
   return (
     <div className="min-h-[100dvh] w-full bg-stage px-4 py-6 text-ink">
-      <div className="mx-auto w-full max-w-[680px] overflow-hidden rounded-[14px] border border-ink/10 bg-canvas shadow-[0_24px_60px_-24px_rgba(26,27,30,0.22)]">
+      <div className="mx-auto w-full max-w-[700px] overflow-hidden rounded-[14px] border border-ink/10 bg-canvas shadow-[0_24px_60px_-24px_rgba(26,27,30,0.22)]">
         {/* Obsidian Host Studio Header */}
-        <header className="flex items-center justify-between gap-3 bg-obsidian px-6 py-5 text-white">
+        <header className="flex flex-wrap items-center justify-between gap-3 bg-obsidian px-6 py-5 text-white">
           <div>
-            <p className="font-geo text-[9.5px] font-medium tracking-[0.26em] text-champagne-soft uppercase">
-              HOST STUDIO · CHẾ ĐỘ CHỦ TIỆC
+            <p className="flex items-center gap-1.5 font-geo text-[9.5px] font-medium tracking-[0.26em] text-champagne-soft uppercase">
+              <Database className="h-3 w-3" />
+              <span>HOST STUDIO · SUPABASE CLOUD</span>
             </p>
             <h1 className="mt-1 font-serif text-[24px] leading-tight font-light">
               Quản lý thiệp {config.vietnameseTitle}
             </h1>
           </div>
-          <button
-            type="button"
-            onClick={onPreviewAsGuest}
-            className="inline-flex cursor-pointer items-center gap-1.5 rounded-full border border-white/25 bg-white/10 px-3.5 py-2 text-[11.5px] font-medium text-white transition-colors hover:bg-white/20"
-          >
-            <X className="h-3.5 w-3.5" />
-            <span>Xem thiệp</span>
-          </button>
+
+          <div className="flex items-center gap-2">
+            <button
+              type="button"
+              onClick={() => void loadDashboard(hostToken)}
+              aria-label="Làm mới dữ liệu từ Supabase"
+              title="Làm mới dữ liệu"
+              className="flex h-9 w-9 cursor-pointer items-center justify-center rounded-full border border-white/20 bg-white/8 text-white/85 transition-colors hover:bg-white/18"
+            >
+              <RefreshCw
+                className={`h-3.5 w-3.5 ${isLoadingDashboard ? 'animate-spin' : ''}`}
+              />
+            </button>
+            <button
+              type="button"
+              onClick={onPreviewAsGuest}
+              className="inline-flex cursor-pointer items-center gap-1.5 rounded-full border border-white/25 bg-white/10 px-3.5 py-2 text-[11.5px] font-medium text-white transition-colors hover:bg-white/20"
+            >
+              <X className="h-3.5 w-3.5" />
+              <span>Xem thiệp</span>
+            </button>
+          </div>
         </header>
 
         {/* Tabs */}
@@ -318,25 +478,38 @@ export function HostStudioPanel({
           </button>
           <button
             type="button"
-            onClick={() => setActiveTab('sheets')}
+            onClick={() => setActiveTab('security')}
             className={`flex cursor-pointer items-center justify-center gap-1.5 py-3.5 transition-colors ${
-              activeTab === 'sheets'
+              activeTab === 'security'
                 ? 'border-b-2 border-obsidian bg-canvas text-ink'
                 : 'text-muted hover:text-ink'
             }`}
           >
-            <FileSpreadsheet className="h-3.5 w-3.5 text-champagne" />
-            <span>Google Sheets</span>
+            <ShieldCheck className="h-3.5 w-3.5 text-champagne" />
+            <span>Bảo mật & DB</span>
           </button>
         </nav>
 
         <div className="p-6">
-          {/* TAB 0: FULL CONTENT & TEXT CUSTOMIZATION EDITOR */}
-          {activeTab === 'editor' && (
-            <HostContentEditor onPreviewAsGuest={onPreviewAsGuest} />
+          {dashboardError && (
+            <div className="mb-4 rounded-[8px] border border-accent-wine/25 bg-accent-wine/5 px-4 py-2.5 text-[12px] text-accent-wine">
+              {dashboardError}
+            </div>
           )}
 
-          {/* TAB 1: BULK PERSONALIZED INVITE LINK GENERATOR */}
+          {/* TAB 1: FULL CONTENT & TEXT CUSTOMIZATION EDITOR (SUPABASE) */}
+          {activeTab === 'editor' && (
+            <HostContentEditor
+              hostToken={hostToken}
+              onConfigSaved={() => {
+                void refreshConfig()
+                onPublicDataDirty()
+              }}
+              onPreviewAsGuest={onPreviewAsGuest}
+            />
+          )}
+
+          {/* TAB 2: BULK PERSONALIZED INVITE LINK GENERATOR (SUPABASE) */}
           {activeTab === 'links' && (
             <div className="space-y-5">
               <div>
@@ -344,13 +517,16 @@ export function HostStudioPanel({
                   htmlFor="host-guest-list"
                   className="block text-[12.5px] font-medium text-ink"
                 >
-                  Danh sách tên bạn bè (mỗi người 1 dòng)
+                  Danh sách tên bạn bè (mỗi người 1 dòng — lưu trên Supabase)
                 </label>
                 <textarea
                   id="host-guest-list"
                   rows={4}
                   value={guestListRaw}
-                  onChange={(e) => handleGuestListChange(e.target.value)}
+                  onChange={(e) => {
+                    setGuestListRaw(e.target.value)
+                    setLinksSavedNotice('')
+                  }}
                   placeholder="Minh Anh&#10;Tuấn Kiệt&#10;Thảo My..."
                   className="mt-1.5 w-full rounded-[8px] border border-ink/15 bg-alabaster/70 p-3 text-[13.5px] leading-relaxed text-ink focus:border-champagne focus:bg-canvas focus:outline-none"
                 />
@@ -370,9 +546,33 @@ export function HostStudioPanel({
                   id="host-zalo-template"
                   rows={2}
                   value={messageTemplate}
-                  onChange={(e) => setMessageTemplate(e.target.value)}
+                  onChange={(e) => {
+                    setMessageTemplate(e.target.value)
+                    setLinksSavedNotice('')
+                  }}
                   className="mt-1.5 w-full rounded-[8px] border border-ink/15 bg-alabaster/70 p-3 text-[12.5px] leading-relaxed text-ink focus:border-champagne focus:bg-canvas focus:outline-none"
                 />
+              </div>
+
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <button
+                  type="button"
+                  onClick={() => void handleSaveGuestLinks()}
+                  disabled={isSavingLinks}
+                  className="inline-flex cursor-pointer items-center gap-1.5 rounded-full bg-obsidian px-4 py-2 text-[11.5px] font-medium text-white hover:opacity-90 disabled:opacity-55"
+                >
+                  <Save className="h-3.5 w-3.5 text-champagne-soft" />
+                  <span>
+                    {isSavingLinks
+                      ? 'Đang lưu lên DB...'
+                      : 'Lưu danh sách lên Supabase'}
+                  </span>
+                </button>
+                {linksSavedNotice && (
+                  <span className="text-[12px] font-medium text-accent-wine">
+                    {linksSavedNotice}
+                  </span>
+                )}
               </div>
 
               <div>
@@ -381,8 +581,7 @@ export function HostStudioPanel({
                     Danh sách link cá nhân hóa ({guestNames.length} người)
                   </span>
                   <span className="text-muted tabular-nums">
-                    Đã gửi:{' '}
-                    {guestNames.filter((n) => sentMap[n]).length} /{' '}
+                    Đã gửi: {guestNames.filter((n) => sentMap[n]).length} /{' '}
                     {guestNames.length}
                   </span>
                 </div>
@@ -404,14 +603,12 @@ export function HostStudioPanel({
                           <input
                             type="checkbox"
                             checked={isSent}
-                            onChange={() => toggleSent(name)}
+                            onChange={() => void handleToggleSent(name)}
                             className="h-4 w-4 accent-obsidian"
                           />
                           <span
                             className={`text-[13.5px] font-medium ${
-                              isSent
-                                ? 'text-muted line-through'
-                                : 'text-ink'
+                              isSent ? 'text-muted line-through' : 'text-ink'
                             }`}
                           >
                             {name}
@@ -421,7 +618,9 @@ export function HostStudioPanel({
                         <div className="flex flex-wrap items-center gap-1.5">
                           <button
                             type="button"
-                            onClick={() => copyText(guestUrl, `url-${name}`, name)}
+                            onClick={() =>
+                              void copyText(guestUrl, `url-${name}`, name)
+                            }
                             className="inline-flex cursor-pointer items-center gap-1 rounded-full border border-ink/15 bg-canvas px-2.5 py-1 text-[11px] font-medium text-ink hover:border-obsidian"
                           >
                             {copiedId === `url-${name}` ? (
@@ -439,7 +638,7 @@ export function HostStudioPanel({
                           <button
                             type="button"
                             onClick={() =>
-                              copyText(zaloText, `msg-${name}`, name)
+                              void copyText(zaloText, `msg-${name}`, name)
                             }
                             className="inline-flex cursor-pointer items-center gap-1 rounded-full bg-obsidian px-2.5 py-1 text-[11px] font-medium text-white hover:opacity-90"
                           >
@@ -473,7 +672,7 @@ export function HostStudioPanel({
             </div>
           )}
 
-          {/* TAB 2: RSVP & GUESTBOOK MODERATION DASHBOARD */}
+          {/* TAB 3: RSVP & GUESTBOOK MODERATION DASHBOARD (SUPABASE) */}
           {activeTab === 'rsvps' && (
             <div className="space-y-6">
               <div className="grid grid-cols-3 gap-3 text-center">
@@ -503,13 +702,13 @@ export function HostStudioPanel({
               <div className="space-y-3">
                 <div className="flex flex-wrap items-center justify-between gap-2">
                   <p className="text-[13px] font-medium text-ink">
-                    Phiếu xác nhận tham dự ({rsvps.length})
+                    Phiếu xác nhận tham dự trên Supabase ({rsvps.length})
                   </p>
                   <div className="flex items-center gap-2">
                     {rsvps.length > 0 && (
                       <button
                         type="button"
-                        onClick={handleClearAllRsvps}
+                        onClick={() => void handleClearAllRsvps()}
                         className="inline-flex cursor-pointer items-center gap-1 rounded-full border border-ink/15 bg-canvas px-3 py-1.5 text-[11px] font-medium text-muted transition-colors hover:border-accent-wine hover:text-accent-wine"
                       >
                         <Trash2 className="h-3 w-3" />
@@ -530,7 +729,7 @@ export function HostStudioPanel({
 
                 {rsvps.length === 0 ? (
                   <p className="rounded-[10px] border border-dashed border-ink/15 bg-alabaster/50 py-6 text-center text-[12.5px] font-light text-muted">
-                    Chưa có phiếu RSVP nào trên thiết bị này.
+                    Chưa có phiếu RSVP nào trong cơ sở dữ liệu.
                   </p>
                 ) : (
                   <ul className="space-y-2.5">
@@ -559,7 +758,7 @@ export function HostStudioPanel({
                             </span>
                             <button
                               type="button"
-                              onClick={() => handleDeleteRsvp(rsvp.id)}
+                              onClick={() => void handleDeleteRsvp(rsvp.id)}
                               aria-label={`Xóa phiếu RSVP của ${rsvp.guestName}`}
                               className="inline-flex cursor-pointer items-center gap-1 rounded-full border border-ink/12 bg-canvas px-2.5 py-1 text-[10.5px] font-medium text-muted transition-colors hover:border-accent-wine hover:text-accent-wine"
                             >
@@ -594,14 +793,14 @@ export function HostStudioPanel({
                       Quản lý Tường Lưu Bút ({allWishes.length} lời chúc)
                     </p>
                     <p className="text-[11.5px] font-light text-muted">
-                      Ẩn tạm hoặc xóa vĩnh viễn bất kỳ lời chúc nào khỏi trang
-                      thiệp công khai
+                      Ẩn tạm hoặc xóa vĩnh viễn đồng bộ trực tiếp trên Supabase
+                      cho mọi thiết bị
                     </p>
                   </div>
                   {hasVisibleSeeds && (
                     <button
                       type="button"
-                      onClick={handleHideAllSeeds}
+                      onClick={() => void handleHideAllSeeds()}
                       className="inline-flex cursor-pointer items-center gap-1 rounded-full border border-champagne/40 bg-alabaster px-3 py-1.5 text-[11px] font-medium text-champagne transition-colors hover:border-champagne hover:text-ink"
                     >
                       <EyeOff className="h-3 w-3" />
@@ -616,178 +815,165 @@ export function HostStudioPanel({
                   </p>
                 ) : (
                   <ul className="space-y-2.5">
-                    {allWishes.map((wish) => {
-                      const isSeed = wish.id.startsWith('wish-seed-')
-                      return (
-                        <li
-                          key={wish.id}
-                          className={`rounded-[10px] border p-4 transition-colors ${
-                            wish.hidden
-                              ? 'border-dashed border-ink/15 bg-alabaster/30 opacity-65'
-                              : 'border-ink/10 bg-canvas'
-                          }`}
-                        >
-                          <div className="flex flex-wrap items-start justify-between gap-2">
-                            <div className="flex flex-wrap items-center gap-1.5">
-                              <span className="font-serif text-[17px] italic text-ink">
-                                {wish.author}
+                    {allWishes.map((wish) => (
+                      <li
+                        key={wish.id}
+                        className={`rounded-[10px] border p-4 transition-colors ${
+                          wish.hidden
+                            ? 'border-dashed border-ink/15 bg-alabaster/30 opacity-65'
+                            : 'border-ink/10 bg-canvas'
+                        }`}
+                      >
+                        <div className="flex flex-wrap items-start justify-between gap-2">
+                          <div className="flex flex-wrap items-center gap-1.5">
+                            <span className="font-serif text-[17px] italic text-ink">
+                              {wish.author}
+                            </span>
+                            {wish.roleTag && (
+                              <span className="rounded-full bg-alabaster px-2 py-0.5 text-[10px] font-medium text-champagne">
+                                {wish.roleTag}
                               </span>
-                              {wish.roleTag && (
-                                <span className="rounded-full bg-alabaster px-2 py-0.5 text-[10px] font-medium text-champagne">
-                                  {wish.roleTag}
-                                </span>
-                              )}
-                              {isSeed && (
-                                <span className="rounded-full border border-ink/10 bg-alabaster px-2 py-0.5 text-[9.5px] font-medium text-muted">
-                                  Mẫu sẵn
-                                </span>
-                              )}
-                              {wish.hidden && (
-                                <span className="rounded-full bg-accent-wine/10 px-2 py-0.5 text-[9.5px] font-medium text-accent-wine">
-                                  Đang ẩn khỏi thiệp
-                                </span>
-                              )}
-                            </div>
-
-                            <div className="flex items-center gap-1.5">
-                              <button
-                                type="button"
-                                onClick={() => handleToggleWishHidden(wish.id)}
-                                className="inline-flex cursor-pointer items-center gap-1 rounded-full border border-ink/15 bg-canvas px-2.5 py-1 text-[11px] font-medium text-ink transition-colors hover:border-obsidian"
-                              >
-                                {wish.hidden ? (
-                                  <>
-                                    <Eye className="h-3 w-3 text-champagne" />
-                                    <span>Hiện lại</span>
-                                  </>
-                                ) : (
-                                  <>
-                                    <EyeOff className="h-3 w-3 text-muted" />
-                                    <span>Ẩn</span>
-                                  </>
-                                )}
-                              </button>
-
-                              <button
-                                type="button"
-                                onClick={() => handleDeleteWish(wish.id)}
-                                aria-label={`Xóa lời chúc của ${wish.author}`}
-                                className="inline-flex cursor-pointer items-center gap-1 rounded-full border border-ink/15 bg-canvas px-2.5 py-1 text-[11px] font-medium text-muted transition-colors hover:border-accent-wine hover:text-accent-wine"
-                              >
-                                <Trash2 className="h-3 w-3" />
-                                <span>Xóa</span>
-                              </button>
-                            </div>
+                            )}
+                            {wish.isSeed && (
+                              <span className="rounded-full border border-ink/10 bg-alabaster px-2 py-0.5 text-[9.5px] font-medium text-muted">
+                                Mẫu sẵn
+                              </span>
+                            )}
+                            {wish.hidden && (
+                              <span className="rounded-full bg-accent-wine/10 px-2 py-0.5 text-[9.5px] font-medium text-accent-wine">
+                                Đang ẩn khỏi thiệp
+                              </span>
+                            )}
                           </div>
 
-                          <p className="mt-2 text-[12.5px] leading-relaxed font-light text-ink/85">
-                            “{wish.message}”
-                          </p>
+                          <div className="flex items-center gap-1.5">
+                            <button
+                              type="button"
+                              onClick={() => void handleToggleWishHidden(wish.id)}
+                              className="inline-flex cursor-pointer items-center gap-1 rounded-full border border-ink/15 bg-canvas px-2.5 py-1 text-[11px] font-medium text-ink transition-colors hover:border-obsidian"
+                            >
+                              {wish.hidden ? (
+                                <>
+                                  <Eye className="h-3 w-3 text-champagne" />
+                                  <span>Hiện lại</span>
+                                </>
+                              ) : (
+                                <>
+                                  <EyeOff className="h-3 w-3 text-muted" />
+                                  <span>Ẩn</span>
+                                </>
+                              )}
+                            </button>
 
-                          {(wish.photoDataUrl || wish.signatureDataUrl) && (
-                            <div className="mt-2.5 flex items-center gap-3">
-                              {wish.photoDataUrl && (
-                                <img
-                                  src={wish.photoDataUrl}
-                                  alt={`Ảnh đính kèm từ ${wish.author}`}
-                                  className="h-12 w-12 rounded-[6px] object-cover"
-                                />
-                              )}
-                              {wish.signatureDataUrl && (
-                                <img
-                                  src={wish.signatureDataUrl}
-                                  alt={`Chữ ký ${wish.author}`}
-                                  className="h-8 object-contain"
-                                />
-                              )}
-                            </div>
-                          )}
-                        </li>
-                      )
-                    })}
+                            <button
+                              type="button"
+                              onClick={() => void handleDeleteWish(wish.id)}
+                              aria-label={`Xóa lời chúc của ${wish.author}`}
+                              className="inline-flex cursor-pointer items-center gap-1 rounded-full border border-ink/15 bg-canvas px-2.5 py-1 text-[11px] font-medium text-muted transition-colors hover:border-accent-wine hover:text-accent-wine"
+                            >
+                              <Trash2 className="h-3 w-3" />
+                              <span>Xóa</span>
+                            </button>
+                          </div>
+                        </div>
+
+                        <p className="mt-2 text-[12.5px] leading-relaxed font-light text-ink/85">
+                          “{wish.message}”
+                        </p>
+
+                        {(wish.photoDataUrl || wish.signatureDataUrl) && (
+                          <div className="mt-2.5 flex items-center gap-3">
+                            {wish.photoDataUrl && (
+                              <img
+                                src={wish.photoDataUrl}
+                                alt={`Ảnh đính kèm từ ${wish.author}`}
+                                className="h-12 w-12 rounded-[6px] object-cover"
+                              />
+                            )}
+                            {wish.signatureDataUrl && (
+                              <img
+                                src={wish.signatureDataUrl}
+                                alt={`Chữ ký ${wish.author}`}
+                                className="h-8 object-contain"
+                              />
+                            )}
+                          </div>
+                        )}
+                      </li>
+                    ))}
                   </ul>
                 )}
               </div>
             </div>
           )}
 
-          {/* TAB 3: GOOGLE SHEETS SYNC & FREE HOSTING GUIDE */}
-          {activeTab === 'sheets' && (
-            <div className="space-y-5 text-[13px] leading-relaxed">
-              <div className="rounded-[10px] border border-ink/10 bg-alabaster/60 p-4">
-                <p className="font-medium text-ink">
-                  1. Dán URL Google Apps Script Web App của bạn
-                </p>
-                <p className="mt-1 text-[12px] font-light text-muted">
-                  Sau khi triển khai Apps Script, dán link dạng{' '}
-                  <code className="rounded bg-canvas px-1 py-0.5 text-[11px]">
-                    https://script.google.com/macros/s/.../exec
-                  </code>{' '}
-                  vào đây để test ngay, hoặc dán cố định vào{' '}
-                  <code className="rounded bg-canvas px-1 py-0.5 text-[11px]">
-                    src/lib/rsvpApi.ts
-                  </code>
-                  .
-                </p>
-                <div className="mt-3 flex gap-2">
-                  <input
-                    type="url"
-                    value={webhookInput}
-                    onChange={(e) => {
-                      setWebhookInput(e.target.value)
-                      setWebhookSaved(false)
-                    }}
-                    placeholder="https://script.google.com/macros/s/.../exec"
-                    className="flex-1 rounded-[8px] border border-ink/15 bg-canvas px-3 py-2 text-[12.5px] focus:border-champagne focus:outline-none"
-                  />
-                  <button
-                    type="button"
-                    onClick={() => {
-                      saveGoogleSheetsWebhookUrl(webhookInput)
-                      setWebhookSaved(true)
-                    }}
-                    className="cursor-pointer rounded-[8px] bg-obsidian px-4 py-2 text-[12px] font-medium text-white hover:opacity-90"
-                  >
-                    {webhookSaved ? 'Đã lưu!' : 'Lưu URL'}
-                  </button>
+          {/* TAB 4: DATABASE STATUS & CHANGE HOST PIN */}
+          {activeTab === 'security' && (
+            <div className="space-y-5 text-[13px]">
+              <div className="rounded-[10px] border border-ink/10 bg-alabaster/70 p-4">
+                <div className="flex items-center gap-2 font-medium text-ink">
+                  <Database className="h-4 w-4 text-champagne" />
+                  <span>Trạng thái Cơ sở dữ liệu Supabase (PostgreSQL)</span>
                 </div>
+                <p className="mt-1.5 text-[12.5px] font-light text-muted">
+                  {isSupabaseConfigured
+                    ? 'Đã kết nối trực tiếp tới PostgreSQL trên cụm máy chủ Singapore (ap-southeast-1). Toàn bộ nội dung thiệp, phiếu RSVP, chữ ký tay, ảnh đính kèm, trạng thái Ẩn/Hiện và lượt cảm xúc đều được lưu tập trung trên database với bảo mật Row Level Security (RLS).'
+                    : 'Chưa cấu hình biến môi trường VITE_SUPABASE_URL / VITE_SUPABASE_PUBLISHABLE_KEY.'}
+                </p>
               </div>
 
-              <div>
-                <div className="flex items-center justify-between">
-                  <p className="font-medium text-ink">
-                    2. Mã Google Apps Script (copy dán 1 lần dùng mãi)
-                  </p>
+              <form
+                onSubmit={handleChangePinSubmit}
+                className="space-y-3 rounded-[10px] border border-ink/10 bg-canvas p-4"
+              >
+                <div className="flex items-center gap-2 font-medium text-ink">
+                  <KeyRound className="h-4 w-4 text-champagne" />
+                  <span>Đổi mã PIN Chủ Tiệc</span>
+                </div>
+                <p className="text-[12px] font-light text-muted">
+                  Mã PIN được mã hóa bcrypt ngay trong database nên tuyệt đối an
+                  toàn.
+                </p>
+                <div className="flex gap-2">
+                  <input
+                    type="password"
+                    value={newPin}
+                    onChange={(e) => {
+                      setNewPin(e.target.value)
+                      setPinChangeNotice('')
+                      setPinChangeError('')
+                    }}
+                    placeholder="Nhập mã PIN mới (từ 4 ký tự)..."
+                    className="flex-1 rounded-[8px] border border-ink/15 bg-alabaster/70 px-3 py-2 text-[13px] focus:border-champagne focus:bg-canvas focus:outline-none"
+                  />
                   <button
-                    type="button"
-                    onClick={() => copyText(APPS_SCRIPT_SNIPPET, 'apps-script')}
-                    className="inline-flex cursor-pointer items-center gap-1 rounded-full border border-ink/15 bg-canvas px-3 py-1 text-[11px] font-medium text-ink hover:border-obsidian"
+                    type="submit"
+                    className="cursor-pointer rounded-[8px] bg-obsidian px-4 py-2 text-[12px] font-medium text-white hover:opacity-90"
                   >
-                    {copiedId === 'apps-script' ? (
-                      <Check className="h-3 w-3 text-accent-wine" />
-                    ) : (
-                      <Copy className="h-3 w-3 text-champagne" />
-                    )}
-                    <span>
-                      {copiedId === 'apps-script' ? 'Đã copy mã' : 'Copy mã'}
-                    </span>
+                    Cập nhật PIN
                   </button>
                 </div>
-                <pre className="mt-2 overflow-x-auto rounded-[8px] bg-obsidian p-3.5 text-[11px] leading-relaxed text-champagne-soft">
-                  <code>{APPS_SCRIPT_SNIPPET}</code>
-                </pre>
-                <ol className="mt-3 list-decimal space-y-1 pl-5 text-[12px] font-light text-muted">
-                  <li>Mở 1 file Google Sheets mới trên Google Drive.</li>
-                  <li>
-                    Chọn menu <strong>Tiện ích mở rộng → Apps Script</strong>,
-                    dán đoạn mã trên rồi bấm Lưu.
-                  </li>
-                  <li>
-                    Bấm <strong>Triển khai → Triển khai mới → Ứng dụng web</strong>{' '}
-                    (Quyền truy cập chọn <strong>Bất kỳ ai</strong>).
-                  </li>
-                  <li>Copy đường link Web App dán vào ô phía trên là xong!</li>
-                </ol>
+                {pinChangeNotice && (
+                  <p className="text-[12px] font-medium text-champagne">
+                    {pinChangeNotice}
+                  </p>
+                )}
+                {pinChangeError && (
+                  <p className="text-[12px] text-accent-wine">
+                    {pinChangeError}
+                  </p>
+                )}
+              </form>
+
+              <div className="flex justify-end">
+                <button
+                  type="button"
+                  onClick={handleLogout}
+                  className="inline-flex cursor-pointer items-center gap-1.5 rounded-full border border-ink/15 bg-canvas px-4 py-2 text-[12px] font-medium text-muted transition-colors hover:border-accent-wine hover:text-accent-wine"
+                >
+                  <LogOut className="h-3.5 w-3.5" />
+                  <span>Đăng xuất phiên Chủ Tiệc</span>
+                </button>
               </div>
             </div>
           )}
