@@ -56,11 +56,11 @@ export function EditorialHero() {
           {INVITATION_INFO.scriptTitle}
         </p>
 
-        <h1 className="mt-2 font-serif text-[32px] leading-[1.2] tracking-[0.12em] text-ink uppercase sm:text-[34px]">
+        <h1 className="mt-2 font-geo text-[24px] leading-snug font-extralight tracking-[0.34em] text-ink uppercase sm:text-[26px]">
           {INVITATION_INFO.vietnameseTitle}
         </h1>
 
-        <p className="mt-2.5 font-geo text-[12px] font-normal tracking-[0.3em] text-muted tabular-nums">
+        <p className="mt-2.5 font-geo text-[11.5px] font-normal tracking-[0.3em] text-muted tabular-nums">
           {INVITATION_INFO.dateDots}
         </p>
       </motion.div>

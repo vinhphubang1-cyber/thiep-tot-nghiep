@@ -106,10 +106,10 @@ export async function downloadGuestTicketPng(
   ctx.font = '400 112px "Great Vibes", cursive'
   ctx.fillText('Graduation', padX, cardY + 242)
 
-  // Crisp Vogue Prata Title
+  // Sleek Light Manrope Editorial Title
   ctx.fillStyle = '#FFFFFF'
-  ctx.font = '400 50px "Prata", Georgia, serif'
-  ctx.fillText('LỄ TỐT NGHIỆP', padX, cardY + 324)
+  ctx.font = '300 42px "Manrope", sans-serif'
+  ctx.fillText('L Ễ   T Ố T   N G H I Ệ P', padX, cardY + 320)
 
   ctx.fillStyle = 'rgba(255, 255, 255, 0.65)'
   ctx.font = '400 22px "Manrope", sans-serif'
@@ -123,7 +123,7 @@ export async function downloadGuestTicketPng(
   ctx.fillText('PERSONAL INVITATION FOR', padX, bodyY)
 
   ctx.fillStyle = '#1E1F23'
-  ctx.font = '400 66px "Prata", Georgia, serif'
+  ctx.font = 'italic 300 68px "Newsreader", Georgia, serif'
   const afterGuestY = drawWrappedText(
     ctx,
     submission.guestName,
@@ -156,7 +156,7 @@ export async function downloadGuestTicketPng(
   ctx.fillText('DATE & TIME', padX, infoY + 16)
 
   ctx.fillStyle = '#1E1F23'
-  ctx.font = '400 36px "Prata", Georgia, serif'
+  ctx.font = '400 36px "Newsreader", Georgia, serif'
   ctx.fillText(
     `${EVENT_TICKET.dateDisplay} · ${EVENT_TICKET.timeDisplay}`,
     padX,
@@ -168,7 +168,7 @@ export async function downloadGuestTicketPng(
   ctx.fillText('LOCATION', padX, infoY + 156)
 
   ctx.fillStyle = '#1E1F23'
-  ctx.font = '400 36px "Prata", Georgia, serif'
+  ctx.font = '400 36px "Newsreader", Georgia, serif'
   ctx.fillText(EVENT_TICKET.venueName, padX, infoY + 208)
 
   ctx.fillStyle = '#6E7076'
@@ -192,7 +192,7 @@ export async function downloadGuestTicketPng(
   ctx.fillText('GRADUATE', padX, footerY + 72)
 
   ctx.fillStyle = '#1E1F23'
-  ctx.font = '400 38px "Prata", Georgia, serif'
+  ctx.font = '400 38px "Newsreader", Georgia, serif'
   ctx.fillText(INVITATION_INFO.graduateName, padX, footerY + 124)
 
   ctx.fillStyle = '#6E7076'

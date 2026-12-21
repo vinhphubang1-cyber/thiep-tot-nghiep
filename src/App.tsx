@@ -10,16 +10,18 @@ import { MusicToggle } from './components/MusicToggle'
 import { RsvpModal } from './components/RsvpModal'
 import { SaveTheDateSection } from './components/SaveTheDateSection'
 import {
-  getGuestNameFromUrl,
   getRawGuestNameFromUrl,
+  INVITATION_INFO,
   type GuestbookWish,
 } from './data/invitation'
 import { useBackgroundAudio } from './hooks/useBackgroundAudio'
 import { loadGuestbookWishes } from './lib/rsvpApi'
 
 function App() {
-  const guestName = useMemo(() => getGuestNameFromUrl(), [])
-  const rawUrlGuestName = useMemo(() => getRawGuestNameFromUrl(), [])
+  const initialUrlName = useMemo(() => getRawGuestNameFromUrl(), [])
+  const [guestName, setGuestName] = useState<string>(
+    () => initialUrlName || INVITATION_INFO.defaultGuestName,
+  )
   const [hasEntered, setHasEntered] = useState(false)
   const [isRsvpOpen, setIsRsvpOpen] = useState(false)
   const [wishes, setWishes] = useState<GuestbookWish[]>(() =>
@@ -27,17 +29,18 @@ function App() {
   )
   const { isPlaying, startAudio, toggleAudio } = useBackgroundAudio()
 
-  const handleEnter = () => {
+  const handleEnter = (enteredName: string) => {
+    setGuestName(enteredName)
     startAudio()
     setHasEntered(true)
   }
 
   return (
     <div className="min-h-[100dvh] w-full bg-stage sm:py-6">
-      {/* Cinematic Full-Bleed Opening Curtain (CineLove Our Love Begins style) */}
+      {/* Bright Luminous Opening Screen with Required Guest Name Personalization */}
       <AnimatePresence>
         {!hasEntered && (
-          <IntroCurtain guestName={guestName} onEnter={handleEnter} />
+          <IntroCurtain initialUrlName={initialUrlName} onEnter={handleEnter} />
         )}
       </AnimatePresence>
 
@@ -67,7 +70,7 @@ function App() {
       {/* Modern Bottom-Sheet RSVP & Personalized Story Pass Modal */}
       <RsvpModal
         isOpen={isRsvpOpen}
-        initialGuestName={rawUrlGuestName}
+        initialGuestName={guestName}
         onClose={() => setIsRsvpOpen(false)}
         onWishesUpdated={setWishes}
       />

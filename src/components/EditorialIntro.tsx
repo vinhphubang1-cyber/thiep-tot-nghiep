@@ -33,7 +33,7 @@ export function EditorialIntro({ guestName }: EditorialIntroProps) {
           Trân trọng kính mời
         </p>
 
-        <h2 className="mt-2.5 font-serif text-[30px] leading-snug text-ink">
+        <h2 className="mt-2 font-serif text-[32px] leading-snug font-light italic text-ink">
           {guestName}
         </h2>
 
@@ -47,7 +47,7 @@ export function EditorialIntro({ guestName }: EditorialIntroProps) {
             aria-hidden="true"
             className="mb-4 h-[1px] w-10 bg-champagne/60"
           />
-          <p className="font-serif text-[25px] leading-snug tracking-[0.02em] text-ink">
+          <p className="font-serif text-[26px] leading-snug font-normal tracking-[0.01em] text-ink">
             {INVITATION_INFO.graduateName}
           </p>
           <p className="mt-1 font-geo text-[10px] font-medium tracking-[0.2em] text-muted uppercase">

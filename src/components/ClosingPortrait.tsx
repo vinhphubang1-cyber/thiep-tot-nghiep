@@ -23,7 +23,7 @@ export function ClosingPortrait({ wishes, onOpenRsvp }: ClosingPortraitProps) {
         <p className="font-geo text-[9.5px] font-medium tracking-[0.28em] text-champagne uppercase">
           GUESTBOOK · LỜI CHÚC
         </p>
-        <h2 className="mt-1.5 font-serif text-[27px] text-ink">
+        <h2 className="mt-1.5 font-serif text-[28px] font-light text-ink">
           Đôi lời gửi gắm
         </h2>
 
@@ -36,7 +36,7 @@ export function ClosingPortrait({ wishes, onOpenRsvp }: ClosingPortraitProps) {
               <p className="text-[13px] leading-[1.7] font-light text-ink/85">
                 “{wish.message}”
               </p>
-              <p className="mt-4 text-right font-serif text-[15px] text-champagne">
+              <p className="mt-4 text-right font-serif text-[16px] font-light italic text-champagne">
                 — {wish.author}
               </p>
             </article>
@@ -90,7 +90,7 @@ export function ClosingPortrait({ wishes, onOpenRsvp }: ClosingPortraitProps) {
             <p className="mx-auto mt-3 max-w-[310px] text-[13px] leading-[1.75] font-light text-balance text-white/85">
               {CLOSING_SECTION.message}
             </p>
-            <p className="mt-4 font-serif text-[20px] tracking-[0.04em] text-white">
+            <p className="mt-4 font-serif text-[21px] font-light tracking-[0.03em] text-white">
               {INVITATION_INFO.graduateName}
             </p>
             <p className="mt-1 font-geo text-[9.5px] tracking-[0.26em] text-white/55 uppercase">

@@ -114,7 +114,7 @@ export function SaveTheDateSection() {
         <p className="font-geo text-[10.5px] font-medium tracking-[0.26em] text-champagne-soft/85 uppercase tabular-nums">
           {EVENT_TICKET.timeDisplay}
         </p>
-        <p className="mt-2.5 font-serif text-[26px] leading-tight tracking-[0.02em] text-white tabular-nums">
+        <p className="mt-2.5 font-serif text-[27px] leading-tight font-light tracking-[0.02em] text-white tabular-nums">
           {EVENT_TICKET.dateDisplay}
         </p>
         <p className="mt-2 text-[12.5px] font-light text-white/70">
@@ -148,7 +148,7 @@ export function SaveTheDateSection() {
         className="mt-8 overflow-hidden rounded-[8px] border border-ink/10 bg-canvas"
       >
         <div className="flex items-center justify-between px-4 py-3">
-          <span className="font-serif text-[18px] text-ink tabular-nums">
+          <span className="font-serif text-[19px] font-normal text-ink tabular-nums">
             {EVENT_TICKET.calendarMonthLabel}
           </span>
           <span className="font-geo text-[9.5px] font-medium tracking-[0.2em] text-champagne uppercase">
@@ -301,7 +301,7 @@ export function SaveTheDateSection() {
         <p className="relative font-geo text-[9.5px] font-medium tracking-[0.28em] text-champagne uppercase">
           ĐỊA ĐIỂM TỔ CHỨC
         </p>
-        <p className="relative mt-2 font-serif text-[23px] leading-snug text-ink">
+        <p className="relative mt-2 font-serif text-[24px] leading-snug font-normal text-ink">
           {EVENT_TICKET.venueName}
         </p>
         <p className="relative mx-auto mt-1 max-w-[300px] text-[12.5px] leading-relaxed font-light text-muted">

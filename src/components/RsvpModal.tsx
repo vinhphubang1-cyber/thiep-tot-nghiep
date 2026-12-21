@@ -1,4 +1,4 @@
-import { useState, type FormEvent } from 'react'
+import { useEffect, useState, type FormEvent } from 'react'
 import { AnimatePresence, motion } from 'framer-motion'
 import { Check, Download, Minus, Plus, X } from 'lucide-react'
 import { EVENT_TICKET, type GuestbookWish } from '../data/invitation'
@@ -34,6 +34,12 @@ export function RsvpModal({
   const [guestName, setGuestName] = useState<string>(
     () => savedSubmission?.guestName || initialGuestName,
   )
+
+  useEffect(() => {
+    if (!savedSubmission && initialGuestName) {
+      setGuestName(initialGuestName)
+    }
+  }, [initialGuestName, savedSubmission])
   const [status, setStatus] = useState<AttendanceStatus>(
     () => savedSubmission?.status ?? 'attending',
   )
@@ -122,7 +128,7 @@ export function RsvpModal({
                 <p className="font-geo text-[9.5px] font-medium tracking-[0.26em] text-champagne uppercase">
                   RSVP · PHẢN HỒI
                 </p>
-                <h3 className="mt-0.5 font-serif text-[24px] leading-tight text-ink">
+                <h3 className="mt-0.5 font-serif text-[25px] leading-tight font-light text-ink">
                   {showTicket ? 'Vé mời của bạn' : 'Xác nhận tham dự'}
                 </h3>
               </div>
@@ -269,7 +275,7 @@ export function RsvpModal({
                         {savedSubmission.ticketCode}
                       </span>
                     </div>
-                    <p className="mt-2 font-serif text-[26px] leading-tight text-white">
+                    <p className="mt-2 font-serif text-[27px] leading-tight font-light italic text-white">
                       {savedSubmission.guestName}
                     </p>
                   </div>
