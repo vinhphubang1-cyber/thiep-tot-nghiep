@@ -1,4 +1,5 @@
-import { motion } from 'framer-motion'
+import { useRef } from 'react'
+import { motion, useScroll, useTransform } from 'framer-motion'
 import { INVITATION_INFO, MILESTONE_HIGHLIGHTS } from '../data/invitation'
 
 interface EditorialIntroProps {
@@ -8,15 +9,25 @@ interface EditorialIntroProps {
 const EASE_CINEMA = [0.22, 1, 0.36, 1] as const
 
 export function EditorialIntro({ guestName }: EditorialIntroProps) {
+  const spreadRef = useRef<HTMLDivElement | null>(null)
+  const { scrollYProgress } = useScroll({
+    target: spreadRef,
+    offset: ['start end', 'end start'],
+  })
+
+  // Subtle counter-speed parallax between the two magazine spread columns
+  const leftColumnY = useTransform(scrollYProgress, [0, 1], [10, -14])
+  const rightColumnY = useTransform(scrollYProgress, [0, 1], [-8, 16])
+
   return (
     <section
       aria-label="Lời mời và hành trình tốt nghiệp"
       className="relative overflow-hidden bg-canvas px-6 pt-12 pb-20 text-center"
     >
-      {/* Oversized faint Prata watermark */}
+      {/* Oversized faint editorial watermark */}
       <span
         aria-hidden="true"
-        className="pointer-events-none absolute top-5 left-1/2 -translate-x-1/2 font-serif text-[62px] leading-none tracking-[0.14em] whitespace-nowrap text-ink/[0.04] uppercase select-none"
+        className="pointer-events-none absolute top-5 left-1/2 -translate-x-1/2 font-serif text-[62px] leading-none font-light tracking-[0.14em] whitespace-nowrap text-ink/[0.04] uppercase select-none"
       >
         GRADUATION
       </span>
@@ -59,11 +70,15 @@ export function EditorialIntro({ guestName }: EditorialIntroProps) {
         </div>
       </motion.div>
 
-      {/* Asymmetric 2-Column Editorial Magazine Spread (CineLove Signature) */}
-      <div className="mt-14 grid grid-cols-2 items-start gap-3.5 text-left">
+      {/* Asymmetric 2-Column Editorial Magazine Spread with subtle counter-speed scroll parallax */}
+      <div
+        ref={spreadRef}
+        className="mt-14 grid grid-cols-2 items-start gap-3.5 text-left"
+      >
         <motion.figure
-          initial={{ opacity: 0, y: 20 }}
-          whileInView={{ opacity: 1, y: 0 }}
+          style={{ y: leftColumnY }}
+          initial={{ opacity: 0 }}
+          whileInView={{ opacity: 1 }}
           viewport={{ once: true, amount: 0.25 }}
           transition={{ duration: 0.9, ease: EASE_CINEMA }}
           className="space-y-2.5"
@@ -82,8 +97,9 @@ export function EditorialIntro({ guestName }: EditorialIntroProps) {
         </motion.figure>
 
         <motion.figure
-          initial={{ opacity: 0, y: 24 }}
-          whileInView={{ opacity: 1, y: 0 }}
+          style={{ y: rightColumnY }}
+          initial={{ opacity: 0 }}
+          whileInView={{ opacity: 1 }}
           viewport={{ once: true, amount: 0.25 }}
           transition={{ duration: 0.9, delay: 0.12, ease: EASE_CINEMA }}
           className="mt-9 space-y-2.5"
@@ -101,13 +117,13 @@ export function EditorialIntro({ guestName }: EditorialIntroProps) {
         </motion.figure>
       </div>
 
-      {/* Sleek 3-part Editorial Milestone Hairline Strip — razor-straight Manrope lining numerals */}
+      {/* Sleek 3-part Editorial Milestone Hairline Strip — straight Manrope lining numerals */}
       <motion.div
         initial={{ opacity: 0, y: 14 }}
         whileInView={{ opacity: 1, y: 0 }}
         viewport={{ once: true, amount: 0.35 }}
         transition={{ duration: 0.8, ease: EASE_CINEMA }}
-        className="mt-12 grid grid-cols-3 divide-x divide-ink/10 border-y border-ink/10 py-5"
+        className="mt-14 grid grid-cols-3 divide-x divide-ink/10 border-y border-ink/10 py-5"
       >
         {MILESTONE_HIGHLIGHTS.map((item) => (
           <div key={item.label} className="px-2 text-center">

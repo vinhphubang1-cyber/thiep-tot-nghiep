@@ -56,3 +56,19 @@
 .no-scrollbar::-webkit-scrollbar {
   display: none;
 }
+
+/* Seamless slow editorial marquee */
+@keyframes editorial-marquee {
+  0% {
+    transform: translate3d(0, 0, 0);
+  }
+  100% {
+    transform: translate3d(-50%, 0, 0);
+  }
+}
+
+.animate-editorial-marquee {
+  display: flex;
+  width: max-content;
+  animation: editorial-marquee 26s linear infinite;
+}

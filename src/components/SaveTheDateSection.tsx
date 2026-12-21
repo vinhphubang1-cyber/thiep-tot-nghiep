@@ -1,5 +1,10 @@
-import { useEffect, useState } from 'react'
-import { AnimatePresence, motion } from 'framer-motion'
+import { useEffect, useRef, useState } from 'react'
+import {
+  AnimatePresence,
+  motion,
+  useScroll,
+  useTransform,
+} from 'framer-motion'
 import { CalendarPlus, MapPin } from 'lucide-react'
 import { EVENT_TICKET } from '../data/invitation'
 import { downloadCeremonyIcs } from '../utils/calendar'
@@ -33,8 +38,8 @@ function getCountdownParts(targetIso: string): CountdownParts {
 }
 
 function buildMonthGrid(year: number, monthIndex: number): (number | null)[] {
-  const firstDayJs = new Date(year, monthIndex, 1).getDay() // 0=Sun..6=Sat
-  const mondayOffset = (firstDayJs + 6) % 7 // Mon=0..Sun=6
+  const firstDayJs = new Date(year, monthIndex, 1).getDay()
+  const mondayOffset = (firstDayJs + 6) % 7
   const daysInMonth = new Date(year, monthIndex + 1, 0).getDate()
 
   const cells: (number | null)[] = []
@@ -49,11 +54,38 @@ const CALENDAR_CELLS = buildMonthGrid(
   EVENT_TICKET.calendarMonthIndex,
 )
 
+/** Smooth vertical rolling digit slot for live countdown */
+function AnimatedCountdownValue({ value }: { value: string }) {
+  return (
+    <div className="relative flex h-[30px] items-center justify-center overflow-hidden">
+      <AnimatePresence mode="popLayout" initial={false}>
+        <motion.span
+          key={value}
+          initial={{ y: 12, opacity: 0 }}
+          animate={{ y: 0, opacity: 1 }}
+          exit={{ y: -12, opacity: 0 }}
+          transition={{ duration: 0.28, ease: EASE_CINEMA }}
+          className="inline-block font-geo text-[26px] leading-none font-light tracking-[-0.02em] text-white tabular-nums"
+        >
+          {value}
+        </motion.span>
+      </AnimatePresence>
+    </div>
+  )
+}
+
 export function SaveTheDateSection() {
   const [countdown, setCountdown] = useState<CountdownParts>(() =>
     getCountdownParts(EVENT_TICKET.startIso),
   )
   const [selectedSwatchIdx, setSelectedSwatchIdx] = useState<number | null>(null)
+
+  const timelineRef = useRef<HTMLDivElement | null>(null)
+  const { scrollYProgress: timelineProgress } = useScroll({
+    target: timelineRef,
+    offset: ['start 86%', 'end 65%'],
+  })
+  const timelineLineScaleY = useTransform(timelineProgress, [0, 1], [0.05, 1])
 
   useEffect(() => {
     const interval = window.setInterval(() => {
@@ -79,10 +111,10 @@ export function SaveTheDateSection() {
       aria-label="Thông tin buổi lễ, lịch và bản đồ"
       className="relative overflow-hidden bg-canvas px-6 pt-8 pb-20 text-center"
     >
-      {/* Oversized faint Prata watermark */}
+      {/* Oversized faint watermark */}
       <span
         aria-hidden="true"
-        className="pointer-events-none absolute top-4 left-1/2 -translate-x-1/2 font-serif text-[48px] leading-none tracking-[0.14em] whitespace-nowrap text-ink/[0.04] uppercase select-none"
+        className="pointer-events-none absolute top-4 left-1/2 -translate-x-1/2 font-serif text-[48px] leading-none font-light tracking-[0.14em] whitespace-nowrap text-ink/[0.04] uppercase select-none"
       >
         SAVE THE DATE
       </span>
@@ -103,7 +135,7 @@ export function SaveTheDateSection() {
         </h2>
       </motion.header>
 
-      {/* Sleek Dark Slate Time & Live Countdown Card — straight lining Prata date + crisp Manrope digits */}
+      {/* Sleek Dark Slate Time & Vertical-Sliding Countdown Card */}
       <motion.div
         initial={{ opacity: 0, y: 16 }}
         whileInView={{ opacity: 1, y: 0 }}
@@ -121,17 +153,15 @@ export function SaveTheDateSection() {
           {EVENT_TICKET.venueName}
         </p>
 
-        {/* Live 4-part Hairline Countdown with razor-straight geometric Manrope digits */}
+        {/* Live 4-part Countdown with smooth vertical digit roll */}
         <div
           aria-label="Đếm ngược đến ngày tốt nghiệp"
           className="mt-6 grid grid-cols-4 divide-x divide-white/15 border-t border-white/15 pt-5"
         >
           {countdownItems.map((item) => (
             <div key={item.label} className="px-1 text-center">
-              <p className="font-geo text-[26px] leading-none font-light tracking-[-0.02em] text-white tabular-nums">
-                {item.value}
-              </p>
-              <p className="mt-2 font-geo text-[9px] font-medium tracking-[0.18em] text-white/55 uppercase">
+              <AnimatedCountdownValue value={item.value} />
+              <p className="mt-1.5 font-geo text-[9px] font-medium tracking-[0.18em] text-white/55 uppercase">
                 {item.label}
               </p>
             </div>
@@ -139,7 +169,7 @@ export function SaveTheDateSection() {
         </div>
       </motion.div>
 
-      {/* Modern Marked Editorial Calendar */}
+      {/* Modern Calendar with Self-Drawing Hand-Circled Ink Brush around Day 15 */}
       <motion.div
         initial={{ opacity: 0, y: 16 }}
         whileInView={{ opacity: 1, y: 0 }}
@@ -163,22 +193,52 @@ export function SaveTheDateSection() {
           ))}
         </div>
 
-        {/* Days grid with circled highlight on day 15 */}
+        {/* Days grid with self-drawing organic burgundy brush ring on day 15 */}
         <div className="grid grid-cols-7 gap-y-1.5 px-2 py-3.5 font-geo text-[12px] text-ink/80">
           {CALENDAR_CELLS.map((day, idx) => {
             const isTarget = day === EVENT_TICKET.calendarHighlightDay
             return (
               <div
                 key={`cal-${idx}`}
-                className="flex h-8 items-center justify-center"
+                className="flex h-9 items-center justify-center"
               >
                 {day !== null ? (
                   isTarget ? (
                     <span
                       aria-label={`Ngày lễ tốt nghiệp ${day}`}
-                      className="flex h-8 w-8 items-center justify-center rounded-full bg-accent-wine font-semibold text-white shadow-[0_4px_12px_rgba(140,59,58,0.35)]"
+                      className="relative flex h-9 w-9 items-center justify-center font-semibold text-accent-wine"
                     >
-                      {day}
+                      {/* Soft tint wash behind circled date */}
+                      <span
+                        aria-hidden="true"
+                        className="absolute inset-1 rounded-full bg-accent-wine/[0.08]"
+                      />
+                      {/* Animated hand-drawn ink brush loop drawing on scroll */}
+                      <svg
+                        viewBox="0 0 44 44"
+                        fill="none"
+                        aria-hidden="true"
+                        className="pointer-events-none absolute inset-0 h-full w-full"
+                      >
+                        <motion.path
+                          d="M24.5 5.5C14.2 4.8 6.4 11.8 6 21.8C5.6 31.6 13.4 38.6 23.2 38.2C33.1 37.8 39.2 30.2 38.6 20.6C38 11.4 31.1 6.4 21.2 7.2"
+                          stroke="#8C3B3A"
+                          strokeWidth="1.9"
+                          strokeLinecap="round"
+                          initial={{ pathLength: 0, opacity: 0 }}
+                          whileInView={{ pathLength: 1, opacity: 0.92 }}
+                          viewport={{ once: true, amount: 0.6 }}
+                          transition={{
+                            pathLength: {
+                              duration: 1.05,
+                              delay: 0.22,
+                              ease: EASE_CINEMA,
+                            },
+                            opacity: { duration: 0.25, delay: 0.2 },
+                          }}
+                        />
+                      </svg>
+                      <span className="relative z-10">{day}</span>
                     </span>
                   ) : (
                     <span>{day}</span>
@@ -190,39 +250,54 @@ export function SaveTheDateSection() {
         </div>
       </motion.div>
 
-      {/* Sleek Editorial Timeline */}
-      <motion.div
-        initial={{ opacity: 0, y: 14 }}
-        whileInView={{ opacity: 1, y: 0 }}
-        viewport={{ once: true, amount: 0.25 }}
-        transition={{ duration: 0.8, ease: EASE_CINEMA }}
-        className="mt-10 text-left"
-      >
+      {/* Staggered Horizontal Slide-In Editorial Timeline with Scroll-Drawn Vertical Rail */}
+      <div ref={timelineRef} className="mt-10 text-left">
         <p className="text-center font-geo text-[9.5px] font-medium tracking-[0.28em] text-muted uppercase">
           TIMELINE · LỊCH TRÌNH
         </p>
 
-        <ol className="mt-5 divide-y divide-ink/8 border-y border-ink/8">
-          {EVENT_TICKET.timeline.map((item) => (
-            <li
-              key={item.time}
-              className="grid grid-cols-[58px_1fr] items-baseline gap-4 py-4"
-            >
-              <span className="font-geo text-[12px] font-semibold tracking-[0.06em] text-champagne tabular-nums">
-                {item.time}
-              </span>
-              <div>
-                <p className="text-[13.5px] font-medium text-ink">
-                  {item.title}
-                </p>
-                <p className="mt-0.5 text-[12.5px] leading-relaxed font-light text-muted">
-                  {item.description}
-                </p>
-              </div>
-            </li>
-          ))}
-        </ol>
-      </motion.div>
+        <div className="relative mt-5 border-y border-ink/8 py-2">
+          {/* Scroll-linked champagne hairline connecting timestamps */}
+          <div
+            aria-hidden="true"
+            className="pointer-events-none absolute top-6 bottom-6 left-[64px] w-[1px] bg-ink/8"
+          >
+            <motion.span
+              style={{ scaleY: timelineLineScaleY }}
+              className="block h-full w-full origin-top bg-champagne"
+            />
+          </div>
+
+          <ol className="divide-y divide-ink/8">
+            {EVENT_TICKET.timeline.map((item, idx) => (
+              <motion.li
+                key={item.time}
+                initial={{ opacity: 0, x: 18 }}
+                whileInView={{ opacity: 1, x: 0 }}
+                viewport={{ once: true, amount: 0.35 }}
+                transition={{
+                  duration: 0.65,
+                  delay: idx * 0.12,
+                  ease: EASE_CINEMA,
+                }}
+                className="grid grid-cols-[54px_1fr] items-baseline gap-6 py-4"
+              >
+                <span className="font-geo text-[12px] font-semibold tracking-[0.06em] text-champagne tabular-nums">
+                  {item.time}
+                </span>
+                <div>
+                  <p className="text-[13.5px] font-medium text-ink">
+                    {item.title}
+                  </p>
+                  <p className="mt-0.5 text-[12.5px] leading-relaxed font-light text-muted">
+                    {item.description}
+                  </p>
+                </div>
+              </motion.li>
+            ))}
+          </ol>
+        </div>
+      </div>
 
       {/* Minimalist Interactive Dresscode Swatches */}
       <div className="mt-10">
@@ -283,7 +358,7 @@ export function SaveTheDateSection() {
         </div>
       </div>
 
-      {/* Location + Real Embedded Google Map (Signature CineLove Map Block) */}
+      {/* Location + Real Embedded Google Map */}
       <motion.div
         initial={{ opacity: 0, y: 16 }}
         whileInView={{ opacity: 1, y: 0 }}
@@ -293,7 +368,7 @@ export function SaveTheDateSection() {
       >
         <span
           aria-hidden="true"
-          className="pointer-events-none absolute -top-2 left-1/2 -translate-x-1/2 font-serif text-[48px] leading-none tracking-[0.14em] text-ink/[0.04] uppercase select-none"
+          className="pointer-events-none absolute -top-2 left-1/2 -translate-x-1/2 font-serif text-[48px] leading-none font-light tracking-[0.14em] text-ink/[0.04] uppercase select-none"
         >
           LOCATION
         </span>

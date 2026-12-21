@@ -1,7 +1,11 @@
 import { useEffect, useState, type FormEvent } from 'react'
 import { AnimatePresence, motion } from 'framer-motion'
-import { Check, Download, Minus, Plus, X } from 'lucide-react'
-import { EVENT_TICKET, type GuestbookWish } from '../data/invitation'
+import { Check, Download, Minus, Plus, Wand2, X } from 'lucide-react'
+import {
+  EVENT_TICKET,
+  WISH_SUGGESTIONS,
+  type GuestbookWish,
+} from '../data/invitation'
 import {
   loadSavedRsvp,
   submitRsvp,
@@ -47,9 +51,16 @@ export function RsvpModal({
     () => Math.max(1, savedSubmission?.guestsCount ?? 1),
   )
   const [wish, setWish] = useState<string>(() => savedSubmission?.wish ?? '')
+  const [suggestionIdx, setSuggestionIdx] = useState<number>(0)
   const [nameError, setNameError] = useState<string>('')
   const [isSubmitting, setIsSubmitting] = useState(false)
   const [isDownloading, setIsDownloading] = useState(false)
+
+  const handleSuggestWish = () => {
+    const nextMessage = WISH_SUGGESTIONS[suggestionIdx % WISH_SUGGESTIONS.length]
+    setWish(nextMessage)
+    setSuggestionIdx((prev) => (prev + 1) % WISH_SUGGESTIONS.length)
+  }
 
   const handleSubmit = async (event: FormEvent) => {
     event.preventDefault()
@@ -237,13 +248,23 @@ export function RsvpModal({
                 )}
 
                 <div>
-                  <label
-                    htmlFor="modal-guest-wish"
-                    className="block text-[12px] font-medium text-muted"
-                  >
-                    Lời chúc gửi tân cử nhân{' '}
-                    <span className="font-light">(tùy chọn)</span>
-                  </label>
+                  <div className="flex items-center justify-between gap-2">
+                    <label
+                      htmlFor="modal-guest-wish"
+                      className="block text-[12px] font-medium text-muted"
+                    >
+                      Lời chúc gửi tân cử nhân{' '}
+                      <span className="font-light">(tùy chọn)</span>
+                    </label>
+                    <button
+                      type="button"
+                      onClick={handleSuggestWish}
+                      className="inline-flex cursor-pointer items-center gap-1 rounded-full border border-champagne/40 bg-alabaster px-2.5 py-1 text-[11px] font-medium text-champagne transition-colors hover:border-champagne hover:bg-champagne-soft/30"
+                    >
+                      <Wand2 className="h-3 w-3" strokeWidth={1.7} />
+                      <span>Gợi ý câu chúc</span>
+                    </button>
+                  </div>
                   <textarea
                     id="modal-guest-wish"
                     rows={3}

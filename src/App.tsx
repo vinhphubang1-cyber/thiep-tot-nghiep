@@ -1,12 +1,15 @@
 import { useMemo, useState } from 'react'
 import { AnimatePresence } from 'framer-motion'
+import { AmbientBokeh } from './components/AmbientBokeh'
 import { ClosingPortrait } from './components/ClosingPortrait'
+import { DesktopQrCard } from './components/DesktopQrCard'
 import { EditorialHero } from './components/EditorialHero'
 import { EditorialIntro } from './components/EditorialIntro'
 import { FloatingActionBar } from './components/FloatingActionBar'
 import { IntroCurtain } from './components/IntroCurtain'
 import { KodakFilmStrip } from './components/KodakFilmStrip'
 import { MusicToggle } from './components/MusicToggle'
+import { ReadingProgress } from './components/ReadingProgress'
 import { RsvpModal } from './components/RsvpModal'
 import { SaveTheDateSection } from './components/SaveTheDateSection'
 import {
@@ -56,14 +59,21 @@ function App() {
         />
       </main>
 
-      {/* Signature CineLove Floating Circular Music Button & Glassmorphic Bottom Toolbar */}
+      {/* Atmospheric Motion, Reading Progress, Cinema Controls & Desktop QR */}
       {hasEntered && (
         <>
-          <MusicToggle isPlaying={isPlaying} onToggle={toggleAudio} />
+          <ReadingProgress />
+          <AmbientBokeh />
+          <MusicToggle
+            isPlaying={isPlaying}
+            onToggle={toggleAudio}
+            pauseAutoScrollExternal={isRsvpOpen}
+          />
           <FloatingActionBar
             wishes={wishes}
             onOpenRsvp={() => setIsRsvpOpen(true)}
           />
+          <DesktopQrCard guestName={guestName} />
         </>
       )}
 

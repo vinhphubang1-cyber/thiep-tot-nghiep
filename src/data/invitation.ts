@@ -167,6 +167,15 @@ export const CLOSING_SECTION = {
     'Cảm ơn bạn đã luôn là một phần thật đẹp trong thanh xuân. Hẹn gặp bạn vào buổi sáng đáng nhớ ấy.',
 } as const
 
+export const WISH_SUGGESTIONS: string[] = [
+  'Chúc mừng bạn tốt nghiệp thật rực rỡ! Chúc hành trình phía trước luôn hanh thông và đầy ắp niềm vui nhé.',
+  'Cuối cùng cũng khép lại 4 năm chạy deadline rồi. Hôm đó mình sẽ tới sớm chụp cùng bạn thật nhiều ảnh đẹp!',
+  'Chúc tân cử nhân bước sang trang mới thật vững vàng, tự tin và luôn giữ được ngọn lửa nhiệt huyết như hôm nay.',
+  'Bốn năm thanh xuân thật đáng tự hào. Chúc mừng ngày tốt nghiệp của bạn, hẹn gặp nhau sáng hôm ấy nhé!',
+  'Mừng bạn chính thức tốt nghiệp! Chúc công việc và mọi dự định sắp tới của bạn đều thuận lợi và tỏa sáng.',
+  'Cảm ơn vì những kỷ niệm đại học tuyệt vời. Chúc bạn một ngày lễ thật trọn vẹn bên gia đình và bạn bè!',
+]
+
 export function getRawGuestNameFromUrl(): string {
   if (typeof window === 'undefined') {
     return ''
