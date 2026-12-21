@@ -70,5 +70,87 @@
 .animate-editorial-marquee {
   display: flex;
   width: max-content;
-  animation: editorial-marquee 26s linear infinite;
+  animation: editorial-marquee 20s linear infinite;
+}
+
+/* Luxury champagne diagonal light sheen across dark editorial CTAs and cards */
+@keyframes editorial-sheen {
+  0% {
+    transform: translateX(-140%) skewX(-22deg);
+    opacity: 0;
+  }
+  18% {
+    opacity: 0.75;
+  }
+  42% {
+    transform: translateX(240%) skewX(-22deg);
+    opacity: 0;
+  }
+  100% {
+    transform: translateX(240%) skewX(-22deg);
+    opacity: 0;
+  }
+}
+
+.cta-sheen {
+  position: relative;
+  overflow: hidden;
+}
+
+.cta-sheen::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  width: 48%;
+  background: linear-gradient(
+    90deg,
+    rgba(232, 217, 191, 0) 0%,
+    rgba(232, 217, 191, 0.28) 50%,
+    rgba(232, 217, 191, 0) 100%
+  );
+  pointer-events: none;
+  animation: editorial-sheen 4.4s cubic-bezier(0.22, 1, 0.36, 1) infinite;
+}
+
+.card-sheen {
+  position: relative;
+  overflow: hidden;
+}
+
+.card-sheen::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  width: 44%;
+  background: linear-gradient(
+    90deg,
+    rgba(232, 217, 191, 0) 0%,
+    rgba(232, 217, 191, 0.12) 50%,
+    rgba(232, 217, 191, 0) 100%
+  );
+  pointer-events: none;
+  animation: editorial-sheen 6.5s cubic-bezier(0.22, 1, 0.36, 1) infinite;
+}
+
+/* Gentle continuous cinema Ken Burns breathe on full-bleed photographs */
+@keyframes ken-burns-slow {
+  0% {
+    transform: scale(1) translate3d(0, 0, 0);
+  }
+  100% {
+    transform: scale(1.065) translate3d(0, -1.5%, 0);
+  }
+}
+
+.animate-ken-burns {
+  animation: ken-burns-slow 16s ease-in-out infinite alternate;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .animate-editorial-marquee,
+  .cta-sheen::after,
+  .card-sheen::after,
+  .animate-ken-burns {
+    animation: none;
+  }
 }

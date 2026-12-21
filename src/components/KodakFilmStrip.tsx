@@ -4,6 +4,7 @@ import {
   motion,
   useScroll,
   useTransform,
+  type PanInfo,
 } from 'framer-motion'
 import { ChevronLeft, ChevronRight, X } from 'lucide-react'
 import { FILM_FRAMES, type FilmFrame } from '../data/invitation'
@@ -25,62 +26,105 @@ function ScrollZoomFilmFrame({
   const frameRef = useRef<HTMLElement | null>(null)
   const { scrollYProgress } = useScroll({
     target: frameRef,
-    offset: ['start end', 'center center'],
+    offset: ['start end', 'end start'],
   })
-  const imgScale = useTransform(scrollYProgress, [0, 1], [1.08, 1])
+
+  // Crisp 35mm cinema zoom & vertical pan as frame travels across viewport
+  const imgScale = useTransform(scrollYProgress, [0, 0.5, 1], [1.16, 1.03, 1.1])
+  const imgY = useTransform(scrollYProgress, [0, 1], [-12, 12])
+  const initialTilt = idx % 2 === 0 ? -1.4 : 1.4
 
   return (
     <motion.figure
       ref={frameRef}
-      initial={{ opacity: 0, y: 18 }}
-      whileInView={{ opacity: 1, y: 0 }}
+      initial={{ opacity: 0, y: 28, rotate: initialTilt }}
+      whileInView={{ opacity: 1, y: 0, rotate: 0 }}
       viewport={{ once: true, amount: 0.2 }}
       transition={{
-        duration: 0.85,
-        delay: idx * 0.06,
+        duration: 0.9,
+        delay: idx * 0.08,
         ease: EASE_CINEMA,
       }}
       className="group"
     >
-      <div className="mb-1.5 flex items-center justify-between px-0.5 font-geo text-[8px] tracking-[0.22em] text-champagne-soft/65">
+      <div className="mb-1.5 flex items-center justify-between px-0.5 font-geo text-[8px] tracking-[0.22em] text-champagne-soft/75">
         <span>▸ {frame.frameCode}</span>
         <span>35MM</span>
       </div>
 
-      <button
+      <motion.button
         type="button"
         onClick={onSelect}
+        whileHover={{ scale: 1.012 }}
+        whileTap={{ scale: 0.985 }}
         aria-label={`Phóng to ảnh: ${frame.caption}`}
-        className="relative block aspect-[4/3] w-full cursor-pointer overflow-hidden rounded-[2px] bg-black focus:outline-none focus-visible:ring-1 focus-visible:ring-champagne-soft"
+        className="relative block aspect-[4/3] w-full cursor-pointer overflow-hidden rounded-[2px] bg-black ring-1 ring-white/10 transition-shadow hover:ring-champagne-soft/45 focus:outline-none focus-visible:ring-1 focus-visible:ring-champagne-soft"
       >
-        <motion.img
-          src={frame.src}
-          alt={frame.alt}
-          style={{ scale: imgScale }}
-          className="editorial-photo h-full w-full object-cover object-center"
-        />
+        <motion.div
+          initial={{ clipPath: 'inset(10% 0% 10% 0%)' }}
+          whileInView={{ clipPath: 'inset(0% 0% 0% 0%)' }}
+          viewport={{ once: true, amount: 0.25 }}
+          transition={{ duration: 0.95, ease: EASE_CINEMA }}
+          className="h-full w-full"
+        >
+          <motion.img
+            src={frame.src}
+            alt={frame.alt}
+            style={{ scale: imgScale, y: imgY }}
+            className="editorial-photo h-full w-full object-cover object-center will-change-transform"
+          />
+        </motion.div>
+
         <div
           aria-hidden="true"
-          className="pointer-events-none absolute inset-x-0 bottom-0 h-16 bg-gradient-to-t from-black/70 via-black/25 to-transparent"
+          className="pointer-events-none absolute inset-x-0 bottom-0 h-16 bg-gradient-to-t from-black/75 via-black/25 to-transparent"
         />
-        <span className="pointer-events-none absolute inset-x-3 bottom-2.5 text-center font-sans text-[12.5px] leading-snug font-light text-white/95 drop-shadow-[0_1px_4px_rgba(0,0,0,0.65)]">
+        <span className="pointer-events-none absolute inset-x-3 bottom-2.5 text-center font-sans text-[12.5px] leading-snug font-light text-white/95 drop-shadow-[0_1px_4px_rgba(0,0,0,0.65)] transition-transform duration-300 group-hover:-translate-y-0.5">
           {frame.caption}
         </span>
-      </button>
+      </motion.button>
     </motion.figure>
   )
 }
 
 export function KodakFilmStrip() {
   const [selectedIdx, setSelectedIdx] = useState<number | null>(null)
+  const [direction, setDirection] = useState<number>(1)
+  const sectionRef = useRef<HTMLElement | null>(null)
+  const filmRollRef = useRef<HTMLDivElement | null>(null)
   const total = FILM_FRAMES.length
 
+  const { scrollYProgress: sectionProgress } = useScroll({
+    target: sectionRef,
+    offset: ['start end', 'end start'],
+  })
+  const watermarkX = useTransform(sectionProgress, [0, 1], [26, -26])
+
+  const { scrollYProgress: rollProgress } = useScroll({
+    target: filmRollRef,
+    offset: ['start end', 'end start'],
+  })
+  const sprocketShiftY = useTransform(rollProgress, [0, 1], [-18, 18])
+
   const goPrev = () => {
+    setDirection(-1)
     setSelectedIdx((prev) => (prev === null ? null : (prev - 1 + total) % total))
   }
 
   const goNext = () => {
+    setDirection(1)
     setSelectedIdx((prev) => (prev === null ? null : (prev + 1) % total))
+  }
+
+  const handleDragEnd = (
+    _event: MouseEvent | TouchEvent | PointerEvent,
+    info: PanInfo,
+  ) => {
+    if (info.offset.x < -50 || info.velocity.x < -300) {
+      goNext()
+    } else if (info.offset.x > 50 || info.velocity.x > 300) {
+      goPrev()
+    }
   }
 
   useEffect(() => {
@@ -98,23 +142,25 @@ export function KodakFilmStrip() {
 
   return (
     <section
+      ref={sectionRef}
       aria-label="Dải phim kỷ niệm"
-      className="relative bg-canvas pt-4 pb-16"
+      className="relative overflow-hidden bg-canvas pt-4 pb-16"
     >
-      {/* Editorial Section Header */}
+      {/* Editorial Section Header with Scroll-Drifting Watermark */}
       <motion.header
-        initial={{ opacity: 0, y: 14 }}
+        initial={{ opacity: 0, y: 18 }}
         whileInView={{ opacity: 1, y: 0 }}
         viewport={{ once: true, amount: 0.35 }}
-        transition={{ duration: 0.8, ease: EASE_CINEMA }}
+        transition={{ duration: 0.85, ease: EASE_CINEMA }}
         className="relative mb-6 px-6 text-center"
       >
-        <span
+        <motion.span
           aria-hidden="true"
-          className="pointer-events-none absolute -top-3 left-1/2 -translate-x-1/2 font-serif text-[52px] leading-none font-light tracking-[0.14em] text-ink/[0.04] uppercase select-none"
+          style={{ x: watermarkX }}
+          className="pointer-events-none absolute -top-3 left-1/2 -translate-x-1/2 font-serif text-[52px] leading-none font-light tracking-[0.14em] text-ink/[0.045] uppercase select-none will-change-transform"
         >
           MEMORIES
-        </span>
+        </motion.span>
         <p className="relative font-geo text-[9.5px] font-medium tracking-[0.3em] text-muted uppercase">
           ANALOG LOOKBOOK
         </p>
@@ -126,10 +172,10 @@ export function KodakFilmStrip() {
         </p>
       </motion.header>
 
-      {/* Slow Seamless Editorial Marquee Strip above Film Roll */}
+      {/* Seamless Editorial Marquee Strip above Film Roll */}
       <div
         aria-hidden="true"
-        className="overflow-hidden border-y border-ink/8 bg-alabaster/75 py-2"
+        className="overflow-hidden border-y border-ink/8 bg-alabaster/80 py-2"
       >
         <div className="animate-editorial-marquee font-geo text-[9px] font-medium tracking-[0.28em] whitespace-nowrap text-muted uppercase">
           <span className="pr-4">{MARQUEE_TEXT}</span>
@@ -139,12 +185,16 @@ export function KodakFilmStrip() {
         </div>
       </div>
 
-      {/* Authentic Dark KODAK PORTRA 400 Film Strip */}
-      <div className="relative w-full overflow-hidden bg-obsidian py-7 text-white">
-        {/* Left & Right Perforated Film Sprocket Rails */}
-        <div
+      {/* Authentic Dark KODAK PORTRA 400 Film Strip with Scroll-Tracking Sprockets */}
+      <div
+        ref={filmRollRef}
+        className="relative w-full overflow-hidden bg-obsidian py-7 text-white"
+      >
+        {/* Left & Right Perforated Film Sprocket Rails gliding subtly with scroll */}
+        <motion.div
           aria-hidden="true"
-          className="pointer-events-none absolute inset-y-4 left-2.5 flex flex-col justify-between"
+          style={{ y: sprocketShiftY }}
+          className="pointer-events-none absolute inset-y-0 left-2.5 flex flex-col justify-between py-2 will-change-transform"
         >
           {Array.from({ length: SPROCKET_COUNT }).map((_, i) => (
             <span
@@ -152,10 +202,11 @@ export function KodakFilmStrip() {
               className="block h-[11px] w-[8px] rounded-[2px] bg-white/85"
             />
           ))}
-        </div>
-        <div
+        </motion.div>
+        <motion.div
           aria-hidden="true"
-          className="pointer-events-none absolute inset-y-4 right-2.5 flex flex-col justify-between"
+          style={{ y: sprocketShiftY }}
+          className="pointer-events-none absolute inset-y-0 right-2.5 flex flex-col justify-between py-2 will-change-transform"
         >
           {Array.from({ length: SPROCKET_COUNT }).map((_, i) => (
             <span
@@ -163,7 +214,7 @@ export function KodakFilmStrip() {
               className="block h-[11px] w-[8px] rounded-[2px] bg-white/85"
             />
           ))}
-        </div>
+        </motion.div>
 
         {/* Top film edge code */}
         <div className="mb-4 flex items-center justify-between px-9 font-geo text-[8.5px] font-medium tracking-[0.26em] text-champagne-soft/75 uppercase">
@@ -178,7 +229,10 @@ export function KodakFilmStrip() {
               key={frame.id}
               frame={frame}
               idx={idx}
-              onSelect={() => setSelectedIdx(idx)}
+              onSelect={() => {
+                setDirection(1)
+                setSelectedIdx(idx)
+              }}
             />
           ))}
         </div>
@@ -190,7 +244,7 @@ export function KodakFilmStrip() {
         </div>
       </div>
 
-      {/* Minimalist Prev/Next Lightbox with 1/3 Counter */}
+      {/* Swipeable Prev/Next Lightbox with 1/3 Counter */}
       <AnimatePresence>
         {activeFrame && selectedIdx !== null && (
           <motion.div
@@ -202,13 +256,13 @@ export function KodakFilmStrip() {
             exit={{ opacity: 0 }}
             transition={{ duration: 0.25 }}
             onClick={() => setSelectedIdx(null)}
-            className="fixed inset-0 z-50 flex items-center justify-center bg-black/90 p-5 backdrop-blur-sm"
+            className="fixed inset-0 z-50 flex items-center justify-center bg-black/92 p-5 backdrop-blur-sm"
           >
             <motion.div
-              initial={{ scale: 0.94, opacity: 0 }}
+              initial={{ scale: 0.92, opacity: 0 }}
               animate={{ scale: 1, opacity: 1 }}
-              exit={{ scale: 0.96, opacity: 0 }}
-              transition={{ duration: 0.3, ease: EASE_CINEMA }}
+              exit={{ scale: 0.95, opacity: 0 }}
+              transition={{ duration: 0.32, ease: EASE_CINEMA }}
               onClick={(e) => e.stopPropagation()}
               className="relative w-full max-w-[400px]"
             >
@@ -227,18 +281,22 @@ export function KodakFilmStrip() {
                 </button>
               </div>
 
-              {/* Photo Stage with Prev/Next controls */}
+              {/* Photo Stage with Swipe Drag + Prev/Next controls */}
               <div className="relative overflow-hidden rounded-[6px] bg-black">
-                <AnimatePresence mode="wait">
+                <AnimatePresence mode="wait" custom={direction}>
                   <motion.img
                     key={activeFrame.id}
                     src={activeFrame.src}
                     alt={activeFrame.alt}
-                    initial={{ opacity: 0, x: 14 }}
-                    animate={{ opacity: 1, x: 0 }}
-                    exit={{ opacity: 0, x: -14 }}
-                    transition={{ duration: 0.28, ease: EASE_CINEMA }}
-                    className="aspect-[4/3] w-full object-cover shadow-2xl"
+                    drag="x"
+                    dragConstraints={{ left: 0, right: 0 }}
+                    dragElastic={0.25}
+                    onDragEnd={handleDragEnd}
+                    initial={{ opacity: 0, x: direction > 0 ? 36 : -36, scale: 0.97 }}
+                    animate={{ opacity: 1, x: 0, scale: 1 }}
+                    exit={{ opacity: 0, x: direction > 0 ? -36 : 36, scale: 0.97 }}
+                    transition={{ duration: 0.3, ease: EASE_CINEMA }}
+                    className="aspect-[4/3] w-full cursor-grab object-cover shadow-2xl active:cursor-grabbing"
                   />
                 </AnimatePresence>
 
@@ -263,6 +321,9 @@ export function KodakFilmStrip() {
 
               <p className="mt-4 text-center font-sans text-[13.5px] font-light text-white/90">
                 {activeFrame.caption}
+              </p>
+              <p className="mt-1.5 text-center font-geo text-[9.5px] tracking-[0.2em] text-white/45 uppercase">
+                Vuốt ngang hoặc bấm mũi tên để xem tiếp
               </p>
             </motion.div>
           </motion.div>
