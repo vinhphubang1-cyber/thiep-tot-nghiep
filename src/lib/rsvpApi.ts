@@ -27,7 +27,6 @@ const STORAGE_KEYS = {
   rsvp: 'thiep_tot_nghiep_rsvp_v1',
   wishes: 'thiep_tot_nghiep_wishes_v1',
   ticketSeq: 'thiep_tot_nghiep_ticket_seq_v1',
-  capTossCount: 'thiep_tot_nghiep_cap_toss_v1',
 } as const
 
 /**
@@ -137,19 +136,4 @@ export async function submitRsvp(input: SubmitRsvpInput): Promise<{
     submission,
     wishes: loadGuestbookWishes(),
   }
-}
-
-export function loadCapTossCount(): number {
-  if (typeof window === 'undefined') return 0
-  const raw = window.localStorage.getItem(STORAGE_KEYS.capTossCount)
-  const parsed = raw ? Number.parseInt(raw, 10) : 0
-  return Number.isFinite(parsed) && parsed >= 0 ? parsed : 0
-}
-
-export function incrementCapTossCount(): number {
-  const next = loadCapTossCount() + 1
-  if (typeof window !== 'undefined') {
-    window.localStorage.setItem(STORAGE_KEYS.capTossCount, String(next))
-  }
-  return next
 }

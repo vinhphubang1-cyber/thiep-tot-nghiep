@@ -1,7 +1,6 @@
-import { useEffect, useRef } from 'react'
+import { useRef } from 'react'
 import { motion, useScroll, useTransform } from 'framer-motion'
 import { INVITATION_INFO } from '../data/invitation'
-import { playStampThud } from '../utils/soundEffects'
 import { MusicToggle } from './MusicToggle'
 
 interface EditorialCoverProps {
@@ -10,7 +9,7 @@ interface EditorialCoverProps {
   onToggleAudio: () => void
 }
 
-const EASE_STUDIO = [0.22, 1, 0.36, 1] as const
+const EASE_CINEMA = [0.19, 1, 0.22, 1] as const
 
 export function EditorialCover({
   isRevealed,
@@ -22,35 +21,11 @@ export function EditorialCover({
     target: artworkRef,
     offset: ['start start', 'end start'],
   })
-  const imageY = useTransform(scrollYProgress, [0, 1], ['0%', '8%'])
-
-  // Trigger tactile wooden rubber-stamp "CỘP!" sound synchronized with impact
-  useEffect(() => {
-    if (!isRevealed) return
-    const timer = window.setTimeout(() => {
-      playStampThud()
-    }, 530)
-
-    return () => window.clearTimeout(timer)
-  }, [isRevealed])
+  const imageY = useTransform(scrollYProgress, [0, 1], ['0%', '5%'])
 
   return (
-    <motion.section
+    <section
       aria-label="Bìa thiệp mời lễ tốt nghiệp"
-      animate={
-        isRevealed
-          ? {
-              x: [0, 0, -2.8, 3, -1.8, 0.9, 0],
-              y: [0, 0, 2.2, -1.6, 1, -0.4, 0],
-              rotate: [0, 0, -0.28, 0.24, -0.1, 0.04, 0],
-            }
-          : { x: 0, y: 0, rotate: 0 }
-      }
-      transition={{
-        duration: 0.85,
-        times: [0, 0.62, 0.69, 0.76, 0.84, 0.92, 1],
-        ease: 'easeOut',
-      }}
       className="relative flex min-h-[100dvh] w-full flex-col justify-between overflow-hidden bg-paper-stock pt-4 pb-8 sm:min-h-[840px]"
     >
       {/* Natural directional daylight & cotton paper grain */}
@@ -68,80 +43,69 @@ export function EditorialCover({
         <MusicToggle isPlaying={isPlaying} onToggle={onToggleAudio} />
       </header>
 
-      {/* Studio Title Block above artwork */}
+      {/* Editorial Title Block above photograph */}
       <motion.div
-        initial={{ opacity: 0, y: 10 }}
+        initial={{ opacity: 0, y: 12 }}
         animate={isRevealed ? { opacity: 1, y: 0 } : { opacity: 0.85, y: 4 }}
-        transition={{ duration: 0.6, ease: EASE_STUDIO }}
+        transition={{ duration: 0.9, ease: EASE_CINEMA }}
         className="relative px-6 pt-2 pb-5 text-left"
       >
-        <p className="text-[13px] font-medium tracking-[0.03em] text-stamp-red">
+        <p className="text-[12.5px] font-medium tracking-[0.04em] text-stamp-red">
           {INVITATION_INFO.eyebrow}
         </p>
-        <h1 className="mt-1.5 font-display text-[clamp(38px,10.5vw,46px)] leading-[1.12] font-semibold tracking-[-0.015em] text-academic-navy">
+        <h1 className="mt-1.5 font-display text-[clamp(38px,10.5vw,46px)] leading-[1.12] font-semibold tracking-[-0.02em] text-academic-navy">
           {INVITATION_INFO.title}
         </h1>
       </motion.div>
 
-      {/* Generous mounted museum art print with vintage paper photo-corners, scroll parallax & 0.5s rubber stamp */}
+      {/* Framed 35mm Editorial Photograph with calm film unveil & understated Burgundy print mark */}
       <div ref={artworkRef} className="relative px-4">
-        <div className="relative aspect-[3/4] w-full bg-[#FAF6EE] p-[6px] shadow-[0_16px_34px_-16px_rgba(27,42,74,0.22),0_3px_10px_-3px_rgba(31,36,45,0.1)] ring-1 ring-academic-navy/10">
-          {/* 4 classic archival album photo-corners */}
+        <div className="relative aspect-[3/4] w-full bg-[#FCFBF8] p-[6px] shadow-[0_18px_36px_-18px_rgba(27,32,41,0.22),0_4px_12px_-4px_rgba(28,30,34,0.08)] ring-1 ring-academic-navy/10">
+          {/* Ultra-restrained muted bronze hairline corner ticks */}
           <span
             aria-hidden="true"
-            className="pointer-events-none absolute -top-[2px] -left-[2px] z-10 h-5 w-5 border-t-[2px] border-l-[2px] border-antique-gold/75"
+            className="pointer-events-none absolute -top-[1px] -left-[1px] z-10 h-4 w-4 border-t border-l border-antique-gold/70"
           />
           <span
             aria-hidden="true"
-            className="pointer-events-none absolute -top-[2px] -right-[2px] z-10 h-5 w-5 border-t-[2px] border-r-[2px] border-antique-gold/75"
+            className="pointer-events-none absolute -top-[1px] -right-[1px] z-10 h-4 w-4 border-t border-r border-antique-gold/70"
           />
           <span
             aria-hidden="true"
-            className="pointer-events-none absolute -bottom-[2px] -left-[2px] z-10 h-5 w-5 border-b-[2px] border-l-[2px] border-antique-gold/75"
+            className="pointer-events-none absolute -bottom-[1px] -left-[1px] z-10 h-4 w-4 border-b border-l border-antique-gold/70"
           />
           <span
             aria-hidden="true"
-            className="pointer-events-none absolute -right-[2px] -bottom-[2px] z-10 h-5 w-5 border-r-[2px] border-b-[2px] border-antique-gold/75"
+            className="pointer-events-none absolute -right-[1px] -bottom-[1px] z-10 h-4 w-4 border-r border-b border-antique-gold/70"
           />
 
-          <div className="h-full w-full overflow-hidden">
+          <div className="h-full w-full overflow-hidden bg-desk-linen/40">
             <motion.img
               src={INVITATION_INFO.heroImage}
-              alt="Minh họa nghệ thuật lễ tốt nghiệp"
+              alt="Ảnh chụp film lễ tốt nghiệp"
               style={{ y: imageY }}
-              className="h-[108%] w-full -translate-y-[4%] object-cover object-center"
+              initial={{ scale: 1.045 }}
+              animate={isRevealed ? { scale: 1 } : { scale: 1.045 }}
+              transition={{ duration: 1.25, ease: EASE_CINEMA }}
+              className="film-grade h-[106%] w-full -translate-y-[3%] object-cover object-center"
             />
           </div>
 
-          {/* Subtle ink-impact wave ring when rubber stamp hits paper */}
-          {isRevealed && (
-            <motion.span
-              aria-hidden="true"
-              initial={{ opacity: 0, scale: 0.6 }}
-              animate={{ opacity: [0, 0.35, 0], scale: [0.7, 1.35, 1.65] }}
-              transition={{ delay: 0.54, duration: 0.45, ease: 'easeOut' }}
-              className="pointer-events-none absolute right-6 -bottom-2 h-10 w-28 -rotate-11 border border-stamp-red/50"
-            />
-          )}
-
-          {/* Red rubber stamp in bold Be Vietnam Pro with realistic multiply ink blend */}
+          {/* Quiet Deep Burgundy ink mark settling smoothly without shaking the page */}
           {isRevealed && (
             <motion.div
-              aria-label="Con dấu Đã Tốt Nghiệp"
-              initial={{ opacity: 0, scale: 2.15, rotate: -17 }}
-              animate={{ opacity: 0.85, scale: 1, rotate: -11 }}
+              aria-label="Dấu ấn Đã Tốt Nghiệp"
+              initial={{ opacity: 0, scale: 1.08, rotate: -10 }}
+              animate={{ opacity: 0.78, scale: 1, rotate: -8 }}
               transition={{
-                delay: 0.5,
-                type: 'spring',
-                stiffness: 450,
-                damping: 23,
-                mass: 0.92,
-                opacity: { delay: 0.5, duration: 0.14, ease: 'easeOut' },
+                delay: 0.45,
+                duration: 0.65,
+                ease: EASE_CINEMA,
               }}
-              className="stamp-distress pointer-events-none absolute right-2 -bottom-4 z-10 select-none border-[2.5px] border-stamp-red p-[3px] mix-blend-multiply"
+              className="stamp-distress pointer-events-none absolute right-2.5 -bottom-3.5 z-10 select-none border-[1.75px] border-stamp-red bg-paper-stock/85 p-[2.5px] backdrop-blur-[1px]"
             >
-              <div className="border border-stamp-red/90 px-3 py-1.5">
-                <span className="block font-sans text-[12px] leading-none font-bold tracking-[0.14em] whitespace-nowrap text-stamp-red">
+              <div className="border border-stamp-red/80 px-2.5 py-1">
+                <span className="block font-sans text-[11px] leading-none font-semibold tracking-[0.14em] whitespace-nowrap text-stamp-red">
                   {INVITATION_INFO.stampText}
                 </span>
               </div>
@@ -150,11 +114,11 @@ export function EditorialCover({
         </div>
       </div>
 
-      {/* Airy, unboxed footer with generous breathing space */}
+      {/* Airy, unboxed footer with calm breathing space */}
       <motion.footer
         initial={{ opacity: 0, y: 10 }}
         animate={isRevealed ? { opacity: 1, y: 0 } : { opacity: 0.85, y: 4 }}
-        transition={{ duration: 0.65, delay: 0.12, ease: EASE_STUDIO }}
+        transition={{ duration: 0.9, delay: 0.14, ease: EASE_CINEMA }}
         className="relative px-6 pt-8 pb-2 text-left"
       >
         <p className="font-display text-[24px] leading-snug font-semibold text-academic-navy">
@@ -167,6 +131,6 @@ export function EditorialCover({
           {INVITATION_INFO.dateTime}
         </p>
       </motion.footer>
-    </motion.section>
+    </section>
   )
 }

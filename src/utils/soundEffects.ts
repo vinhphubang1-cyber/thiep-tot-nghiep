@@ -1,4 +1,4 @@
-// Tactile Web Audio API foley synthesizer (zero external audio files required)
+// Subtle, restrained tactile Web Audio foley (cotton paper & quiet ink seal only)
 
 let audioCtx: AudioContext | null = null
 let foleyEnabled = true
@@ -42,7 +42,7 @@ export function setFoleyEnabled(enabled: boolean): void {
   foleyEnabled = enabled
 }
 
-/** Subtle crisp wax-seal release pop */
+/** Whisper-soft tactile wax release click */
 export function playWaxCrack(): void {
   try {
     const ctx = getAudioContext()
@@ -51,23 +51,23 @@ export function playWaxCrack(): void {
 
     const osc = ctx.createOscillator()
     const gain = ctx.createGain()
-    osc.type = 'triangle'
-    osc.frequency.setValueAtTime(340, now)
-    osc.frequency.exponentialRampToValueAtTime(95, now + 0.045)
+    osc.type = 'sine'
+    osc.frequency.setValueAtTime(220, now)
+    osc.frequency.exponentialRampToValueAtTime(75, now + 0.04)
 
-    gain.gain.setValueAtTime(0.09, now)
-    gain.gain.exponentialRampToValueAtTime(0.001, now + 0.05)
+    gain.gain.setValueAtTime(0.045, now)
+    gain.gain.exponentialRampToValueAtTime(0.001, now + 0.045)
 
     osc.connect(gain)
     gain.connect(ctx.destination)
     osc.start(now)
-    osc.stop(now + 0.055)
+    osc.stop(now + 0.05)
   } catch {
     // Ignore audio errors cleanly
   }
 }
 
-/** Soft cotton paper sliding rustle when belly-band parts */
+/** Soft heavyweight paper slide when belly-band parts */
 export function playPaperSlide(): void {
   try {
     const ctx = getAudioContext()
@@ -75,75 +75,56 @@ export function playPaperSlide(): void {
     const now = ctx.currentTime
 
     const noise = ctx.createBufferSource()
-    noise.buffer = createNoiseBuffer(ctx, 0.42)
+    noise.buffer = createNoiseBuffer(ctx, 0.5)
 
     const filter = ctx.createBiquadFilter()
     filter.type = 'bandpass'
-    filter.Q.setValueAtTime(1.4, now)
-    filter.frequency.setValueAtTime(750, now)
-    filter.frequency.exponentialRampToValueAtTime(1950, now + 0.16)
-    filter.frequency.exponentialRampToValueAtTime(680, now + 0.38)
+    filter.Q.setValueAtTime(1.2, now)
+    filter.frequency.setValueAtTime(620, now)
+    filter.frequency.exponentialRampToValueAtTime(1450, now + 0.2)
+    filter.frequency.exponentialRampToValueAtTime(520, now + 0.48)
 
     const gain = ctx.createGain()
     gain.gain.setValueAtTime(0.001, now)
-    gain.gain.linearRampToValueAtTime(0.055, now + 0.09)
-    gain.gain.exponentialRampToValueAtTime(0.001, now + 0.4)
+    gain.gain.linearRampToValueAtTime(0.038, now + 0.12)
+    gain.gain.exponentialRampToValueAtTime(0.001, now + 0.48)
 
     noise.connect(filter)
     filter.connect(gain)
     gain.connect(ctx.destination)
     noise.start(now)
-    noise.stop(now + 0.42)
+    noise.stop(now + 0.5)
   } catch {
     // Ignore audio errors cleanly
   }
 }
 
-/** Tactile wooden rubber-stamp "CỘP!" thud onto thick paper */
-export function playStampThud(): void {
+/** Quiet, muted paper-print press sound for RSVP confirmation */
+export function playQuietPress(): void {
   try {
     const ctx = getAudioContext()
     if (!ctx) return
     const now = ctx.currentTime
 
-    // Low warm body impact
     const osc = ctx.createOscillator()
     const oscGain = ctx.createGain()
     osc.type = 'sine'
-    osc.frequency.setValueAtTime(142, now)
-    osc.frequency.exponentialRampToValueAtTime(44, now + 0.11)
+    osc.frequency.setValueAtTime(115, now)
+    osc.frequency.exponentialRampToValueAtTime(42, now + 0.09)
 
-    oscGain.gain.setValueAtTime(0.22, now)
-    oscGain.gain.exponentialRampToValueAtTime(0.001, now + 0.13)
+    oscGain.gain.setValueAtTime(0.09, now)
+    oscGain.gain.exponentialRampToValueAtTime(0.001, now + 0.11)
 
     osc.connect(oscGain)
     oscGain.connect(ctx.destination)
     osc.start(now)
-    osc.stop(now + 0.14)
-
-    // Crisp dry paper surface slap
-    const slap = ctx.createBufferSource()
-    slap.buffer = createNoiseBuffer(ctx, 0.05)
-
-    const slapFilter = ctx.createBiquadFilter()
-    slapFilter.type = 'lowpass'
-    slapFilter.frequency.setValueAtTime(1100, now)
-
-    const slapGain = ctx.createGain()
-    slapGain.gain.setValueAtTime(0.09, now)
-    slapGain.gain.exponentialRampToValueAtTime(0.001, now + 0.045)
-
-    slap.connect(slapFilter)
-    slapFilter.connect(slapGain)
-    slapGain.connect(ctx.destination)
-    slap.start(now)
-    slap.stop(now + 0.05)
+    osc.stop(now + 0.12)
   } catch {
     // Ignore audio errors cleanly
   }
 }
 
-/** Crisp cardstock swish when flicking a Polaroid print */
+/** Soft matte photograph card slide when cycling memories */
 export function playCardFlick(): void {
   try {
     const ctx = getAudioContext()
@@ -155,13 +136,13 @@ export function playCardFlick(): void {
 
     const filter = ctx.createBiquadFilter()
     filter.type = 'bandpass'
-    filter.Q.setValueAtTime(1.8, now)
-    filter.frequency.setValueAtTime(1200, now)
-    filter.frequency.exponentialRampToValueAtTime(2400, now + 0.08)
+    filter.Q.setValueAtTime(1.5, now)
+    filter.frequency.setValueAtTime(980, now)
+    filter.frequency.exponentialRampToValueAtTime(1850, now + 0.08)
 
     const gain = ctx.createGain()
     gain.gain.setValueAtTime(0.001, now)
-    gain.gain.linearRampToValueAtTime(0.045, now + 0.025)
+    gain.gain.linearRampToValueAtTime(0.03, now + 0.025)
     gain.gain.exponentialRampToValueAtTime(0.001, now + 0.13)
 
     noise.connect(filter)
@@ -169,61 +150,6 @@ export function playCardFlick(): void {
     gain.connect(ctx.destination)
     noise.start(now)
     noise.stop(now + 0.14)
-  } catch {
-    // Ignore audio errors cleanly
-  }
-}
-
-/** Playful upward air-whoosh + warm acoustic bell tap when tossing a cap */
-export function playCapWhoosh(): void {
-  try {
-    const ctx = getAudioContext()
-    if (!ctx) return
-    const now = ctx.currentTime
-
-    const osc = ctx.createOscillator()
-    const gain = ctx.createGain()
-    osc.type = 'sine'
-    osc.frequency.setValueAtTime(320, now)
-    osc.frequency.exponentialRampToValueAtTime(660, now + 0.14)
-
-    gain.gain.setValueAtTime(0.001, now)
-    gain.gain.linearRampToValueAtTime(0.06, now + 0.03)
-    gain.gain.exponentialRampToValueAtTime(0.001, now + 0.18)
-
-    osc.connect(gain)
-    gain.connect(ctx.destination)
-    osc.start(now)
-    osc.stop(now + 0.19)
-  } catch {
-    // Ignore audio errors cleanly
-  }
-}
-
-/** Warm 4-note celebratory chime for the 5-cap Easter Egg */
-export function playEasterEggChime(): void {
-  try {
-    const ctx = getAudioContext()
-    if (!ctx) return
-    const now = ctx.currentTime
-    const notes = [523.25, 659.25, 783.99, 1046.5]
-
-    notes.forEach((freq, idx) => {
-      const start = now + idx * 0.075
-      const osc = ctx.createOscillator()
-      const gain = ctx.createGain()
-      osc.type = 'triangle'
-      osc.frequency.setValueAtTime(freq, start)
-
-      gain.gain.setValueAtTime(0.001, start)
-      gain.gain.linearRampToValueAtTime(0.055, start + 0.02)
-      gain.gain.exponentialRampToValueAtTime(0.001, start + 0.42)
-
-      osc.connect(gain)
-      gain.connect(ctx.destination)
-      osc.start(start)
-      osc.stop(start + 0.45)
-    })
   } catch {
     // Ignore audio errors cleanly
   }

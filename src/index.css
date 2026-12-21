@@ -1,13 +1,13 @@
 @import "tailwindcss";
 
 @theme {
-  --color-desk-linen: #E5DDD0;
-  --color-paper-stock: #F4EFE6;
-  --color-academic-navy: #1B2A4A;
-  --color-stamp-red: #B83B2A;
-  --color-antique-gold: #C89B3C;
-  --color-ink-primary: #1F242D;
-  --color-ink-muted: #5A6270;
+  --color-desk-linen: #DDD7CE;
+  --color-paper-stock: #F6F4EF;
+  --color-academic-navy: #1B2029;
+  --color-stamp-red: #6E2B2A;
+  --color-antique-gold: #9A835C;
+  --color-ink-primary: #1C1E22;
+  --color-ink-muted: #63615C;
 
   --font-display: "Fraunces", Georgia, serif;
   --font-sans: "Be Vietnam Pro", system-ui, -apple-system, sans-serif;
@@ -16,13 +16,13 @@
 @layer base {
   html {
     scroll-behavior: smooth;
-    background-color: #E5DDD0;
+    background-color: #DDD7CE;
   }
 
   body {
     margin: 0;
-    background-color: #E5DDD0;
-    color: #1F242D;
+    background-color: #DDD7CE;
+    color: #1C1E22;
     font-family: "Be Vietnam Pro", system-ui, -apple-system, sans-serif;
     -webkit-font-smoothing: antialiased;
     -moz-osx-font-smoothing: grayscale;
@@ -30,51 +30,56 @@
   }
 }
 
-/* Fine-art cotton paper grain */
+/* Fine-art warm cotton paper grain */
 .paper-grain {
-  background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 220 220' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='studioPaper'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.86' numOctaves='4' stitchTiles='stitch'/%3E%3CfeColorMatrix type='saturate' values='0'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23studioPaper)' opacity='0.52'/%3E%3C/svg%3E");
+  background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 220 220' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='studioPaper'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.88' numOctaves='4' stitchTiles='stitch'/%3E%3CfeColorMatrix type='saturate' values='0'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23studioPaper)' opacity='0.44'/%3E%3C/svg%3E");
   background-size: 200px 200px;
 }
 
-/* Soft directional daylight falloff across real heavy paper */
+/* Calm architectural daylight falloff across archival cotton cardstock */
 .paper-daylight {
   background:
-    radial-gradient(ellipse at 24% 16%, rgba(255, 253, 248, 0.72) 0%, rgba(255, 253, 248, 0) 56%),
-    radial-gradient(ellipse at 82% 88%, rgba(208, 194, 173, 0.38) 0%, rgba(208, 194, 173, 0) 60%);
+    radial-gradient(ellipse at 22% 14%, rgba(255, 255, 252, 0.7) 0%, rgba(255, 255, 252, 0) 56%),
+    radial-gradient(ellipse at 84% 88%, rgba(196, 188, 176, 0.28) 0%, rgba(196, 188, 176, 0) 62%);
 }
 
-/* Letterpress blind-deboss recessed frame on cotton cardstock */
+/* Letterpress blind-deboss recessed frame */
 .blind-deboss-frame {
-  border: 1px solid rgba(27, 42, 74, 0.08);
+  border: 1px solid rgba(27, 32, 41, 0.08);
   box-shadow:
-    inset 1px 1px 2px rgba(27, 42, 74, 0.09),
-    inset -1px -1px 1px rgba(255, 253, 248, 0.85),
-    1px 1px 0 rgba(255, 253, 248, 0.65);
+    inset 1px 1px 2px rgba(27, 32, 41, 0.08),
+    inset -1px -1px 1px rgba(255, 255, 252, 0.85),
+    1px 1px 0 rgba(255, 255, 252, 0.6);
 }
 
-/* Natural card elevation on desktop */
+/* Refined cardstock elevation on desktop */
 .studio-sheet-shadow {
   box-shadow:
-    0 32px 72px -22px rgba(27, 42, 74, 0.24),
-    0 12px 26px -12px rgba(31, 36, 45, 0.14),
-    0 0 0 1px rgba(27, 42, 74, 0.07);
+    0 34px 76px -26px rgba(27, 32, 41, 0.24),
+    0 12px 28px -14px rgba(28, 30, 34, 0.14),
+    0 0 0 1px rgba(27, 32, 41, 0.07);
 }
 
-/* Paper belly-band drop shadow onto the cream paper beneath */
+/* Weighted obsidian belly-band shadow onto cotton paper */
 .belly-band-shadow {
   box-shadow:
-    0 16px 30px -8px rgba(27, 42, 74, 0.38),
-    0 5px 12px -3px rgba(31, 36, 45, 0.2),
-    0 -2px 8px -4px rgba(27, 42, 74, 0.16);
+    0 16px 32px -10px rgba(27, 32, 41, 0.36),
+    0 5px 12px -4px rgba(28, 30, 34, 0.18),
+    0 -2px 8px -4px rgba(27, 32, 41, 0.14);
 }
 
-/* Subtle porous ink texture for the rubber stamp */
+/* Subtle porous ink texture for quiet archival stamp mark */
 .stamp-distress {
-  -webkit-mask-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 160 60' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='inkWear'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='1.65' numOctaves='3' result='noise'/%3E%3CfeColorMatrix type='matrix' values='0 0 0 0 1  0 0 0 0 1  0 0 0 0 1  0 0 0 0.52 0.72'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23inkWear)'/%3E%3C/svg%3E");
-  mask-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 160 60' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='inkWear'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='1.65' numOctaves='3' result='noise'/%3E%3CfeColorMatrix type='matrix' values='0 0 0 0 1  0 0 0 0 1  0 0 0 0 1  0 0 0 0.52 0.72'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23inkWear)'/%3E%3C/svg%3E");
+  -webkit-mask-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 160 60' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='inkWear'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='1.65' numOctaves='3' result='noise'/%3E%3CfeColorMatrix type='matrix' values='0 0 0 0 1  0 0 0 0 1  0 0 0 0 1  0 0 0 0.45 0.76'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23inkWear)'/%3E%3C/svg%3E");
+  mask-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 160 60' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='inkWear'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='1.65' numOctaves='3' result='noise'/%3E%3CfeColorMatrix type='matrix' values='0 0 0 0 1  0 0 0 0 1  0 0 0 0 1  0 0 0 0.45 0.76'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23inkWear)'/%3E%3C/svg%3E");
 }
 
-/* Subtle diagonal woven linen texture for Pantone dresscode fabric swatches */
+/* Cohesive 35mm muted film color grading for editorial photographs */
+.film-grade {
+  filter: saturate(0.84) contrast(0.98) brightness(0.99);
+}
+
+/* Subtle woven linen micro-texture for Dresscode fabric swatches */
 .fabric-linen-weave {
   background-image:
     repeating-linear-gradient(
@@ -86,21 +91,21 @@
     ),
     repeating-linear-gradient(
       90deg,
-      rgba(27, 42, 74, 0.05) 0px,
-      rgba(27, 42, 74, 0.05) 1px,
+      rgba(27, 32, 41, 0.05) 0px,
+      rgba(27, 32, 41, 0.05) 1px,
       transparent 1px,
       transparent 4px
     );
 }
 
-/* Delicate archival ruled notebook lines for Guestbook paper notes */
+/* Ultra-faint archival notebook ruling lines */
 .ruled-notebook {
   background-image: repeating-linear-gradient(
     to bottom,
     transparent 0px,
     transparent 23px,
-    rgba(27, 42, 74, 0.055) 23px,
-    rgba(27, 42, 74, 0.055) 24px
+    rgba(27, 32, 41, 0.05) 23px,
+    rgba(27, 32, 41, 0.05) 24px
   );
   background-position-y: 28px;
 }

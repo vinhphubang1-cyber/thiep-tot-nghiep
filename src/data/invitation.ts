@@ -3,9 +3,6 @@ export interface LedgerEntry {
   target: number
   format: 'dot-thousands' | 'plus' | 'zero-padded'
   description: string
-  sketchSrc: string
-  sketchAlt: string
-  sketchIsTransparent?: boolean
 }
 
 export interface PolaroidMemory {
@@ -43,7 +40,7 @@ export const INVITATION_INFO = {
   university: 'Đại học Quốc Gia TP.HCM',
   dateTime: 'Chủ Nhật, 15.08.2027 — 08:30',
   stampText: 'ĐÃ TỐT NGHIỆP',
-  heroImage: '/assets/hero-editorial.png',
+  heroImage: '/assets/hero-photo.jpg',
   audioSrc: '/audio/bgm.mp3',
 } as const
 
@@ -58,46 +55,39 @@ export const JOURNEY_SECTION = {
       target: 1460,
       format: 'dot-thousands',
       description: 'Ngày đi từ sinh viên năm nhất còn bỡ ngỡ đến hôm nay',
-      sketchSrc: '/assets/sketch-calendar-sun.png',
-      sketchAlt: 'Minh họa sổ tay mở dưới mái vòm sân trường buổi sớm',
     },
     {
       id: 'nights',
       target: 300,
       format: 'plus',
       description: 'Đêm chạy deadline cùng cà phê đá và những cuộc gọi nhóm',
-      sketchSrc: '/assets/sketch-iced-coffee.png',
-      sketchAlt: 'Minh họa ly cà phê sữa đá cạnh đèn bàn đêm khuya',
     },
     {
       id: 'diploma',
       target: 1,
       format: 'zero-padded',
       description: 'Tấm bằng khép lại trọn vẹn thanh xuân giảng đường',
-      sketchSrc: '/assets/grad-cap-sticker.png',
-      sketchAlt: 'Minh họa mũ cử nhân xanh Navy tua rua vàng đồng',
-      sketchIsTransparent: true,
     },
   ] satisfies LedgerEntry[],
 } as const
 
 export const POLAROID_MEMORIES: PolaroidMemory[] = [
   {
-    id: 'polaroid-1',
-    src: '/assets/polaroid-1.png',
-    alt: 'Bàn học đêm khuya với ánh đèn bàn ấm và ly cà phê đá',
+    id: 'memory-1',
+    src: '/assets/memory-1.jpg',
+    alt: 'Bàn gỗ mở sổ tay ghi chép bên ly cà phê đen trong những buổi làm bài khuya',
     caption: 'Những đêm đèn bàn sáng đến 2 giờ sáng',
   },
   {
-    id: 'polaroid-2',
-    src: '/assets/polaroid-2.png',
-    alt: 'Những người bạn đại học cùng dạo bước dưới mái vòm sân trường',
+    id: 'memory-2',
+    src: '/assets/memory-2.jpg',
+    alt: 'Ánh nắng chiều đổ bóng dọc hành lang kiến trúc giảng đường',
     caption: 'May mà bốn năm đại học không phải đi một mình',
   },
   {
-    id: 'polaroid-3',
-    src: '/assets/polaroid-3.png',
-    alt: 'Mũ cử nhân và cuộn bằng tốt nghiệp đặt trên bàn gỗ nắng nhẹ',
+    id: 'memory-3',
+    src: '/assets/memory-3.jpg',
+    alt: 'Khoảnh khắc khoác áo lễ phục và đội mũ cử nhân dưới bầu trời hoàng hôn',
     caption: 'Và rồi ngày đội chiếc mũ này cũng tới',
   },
 ]
@@ -119,8 +109,7 @@ export const EVENT_TICKET = {
   timeline: [
     {
       time: '08:30',
-      description:
-        'Lễ trao bằng chính thức (nhớ vỗ tay to lúc mình lên sân khấu nhé)',
+      description: 'Lễ trao bằng chính thức tại hội trường lớn',
     },
     {
       time: '10:00',
@@ -128,27 +117,27 @@ export const EVENT_TICKET = {
     },
     {
       time: '11:30',
-      description: 'Bữa trưa thân mật ăn mừng cùng gia đình và bạn bè',
+      description: 'Bữa trưa thân mật cùng gia đình và những người bạn thân',
     },
   ] satisfies TimelineItem[],
   dresscodeHeading: 'Gợi ý trang phục',
   dresscodeNote:
-    'Trang phục sáng màu hoặc trung tính để cả nhóm lên ảnh thật ăn ý nhé.',
+    'Trang phục tông sáng hoặc trung tính tối giản để cả nhóm lên ảnh thật hài hòa.',
   dresscodeSwatches: [
     {
-      name: 'Trắng kem',
-      hex: '#F4EFE6',
-      tip: 'Nhẹ nhàng và bắt sáng rất đẹp dưới nắng sân trường buổi sáng.',
+      name: 'Trắng ngà',
+      hex: '#F3F0EA',
+      tip: 'Thanh thoát và sáng khuôn mặt dưới ánh nắng buổi sớm ở khuôn viên trường.',
     },
     {
-      name: 'Be ấm',
-      hex: '#D8C7B2',
-      tip: 'Thanh lịch, cổ điển, rất hợp tông kiến trúc và ánh nắng chiều.',
+      name: 'Xám đá ấm',
+      hex: '#C7BFB3',
+      tip: 'Nhã nhặn, hiện đại và rất ăn ảnh khi đứng cùng kiến trúc hội trường.',
     },
     {
-      name: 'Xanh Navy',
-      hex: '#1B2A4A',
-      tip: 'Gọn gàng, tôn da, đứng cạnh áo cử nhân lên hình cực kỳ ăn ý.',
+      name: 'Đen mực',
+      hex: '#1C1F26',
+      tip: 'Chín chắn, tối giản và đồng điệu tuyệt đối bên áo lễ phục tốt nghiệp.',
     },
   ] satisfies DresscodeSwatch[],
 } as const
@@ -158,32 +147,33 @@ export const DEFAULT_GUESTBOOK_WISHES: GuestbookWish[] = [
     id: 'wish-seed-1',
     author: 'Hải Đăng',
     message:
-      'Cuối cùng cũng thoát kiếp chạy deadline tới 2 giờ sáng rồi nha bạn mình. Hôm đó mình qua sớm giữ góc đẹp chụp cho vài tấm để đời.',
+      'Cuối cùng cũng khép lại những đêm chạy deadline tới 2 giờ sáng rồi. Hôm đó mình qua sớm giữ chỗ chụp vài tấm ảnh thật chỉn chu làm kỷ niệm.',
     createdAt: '2027-08-01T09:00:00+07:00',
   },
   {
     id: 'wish-seed-2',
     author: 'Thảo My',
     message:
-      'Chúc mừng tân cử nhân khép lại bốn năm thật rực rỡ. Giữ sức tới trưa ăn mừng thật đã nhé, lâu lắm rồi cả nhóm mới tụ đông đủ.',
+      'Chúc mừng bạn bước sang một chặng đường mới thật vững vàng và rực rỡ. Hẹn gặp nhau sáng hôm ấy, cả nhóm lâu rồi mới có dịp đông đủ thế này.',
     createdAt: '2027-08-02T14:20:00+07:00',
   },
   {
     id: 'wish-seed-3',
     author: 'Tuấn Kiệt',
     message:
-      'Bốn năm loáng cái đã xong, cảm ơn vì luôn gánh mình qua mấy mùa đồ án căng não. Chắc chắn có mặt vỗ tay to nhất hội trường.',
+      'Bốn năm trôi nhanh thật, cảm ơn vì đã luôn đồng hành qua những mùa đồ án đáng nhớ nhất. Chắc chắn mình sẽ có mặt chung vui từ sớm.',
     createdAt: '2027-08-03T18:45:00+07:00',
   },
 ]
 
 export const CLOSING_SECTION = {
-  heading: 'Cảm ơn vì đã là một phần thanh xuân',
+  eyebrow: 'Lời cảm ơn',
+  heading: 'Cảm ơn vì đã đồng hành cùng những năm tháng trưởng thành',
   message:
-    'Sự hiện diện của bạn trong ngày đặc biệt này là món quà tốt nghiệp ý nghĩa nhất. Hẹn gặp bạn dưới nắng sớm sân trường.',
-  buttonLabel: 'Tung mũ chúc mừng',
-  easterEggNote:
-    'Cảm ơn bạn đã cổ vũ nhiệt tình tới tận đây — hôm lễ nhớ đứng thật gần để mình chụp riêng một tấm thật đẹp nhé.',
+    'Sự có mặt của bạn trong buổi sáng hôm ấy là điều ý nghĩa nhất để khép lại hành trình bốn năm đại học thật trọn vẹn.',
+  shareLabel: 'Sao chép liên kết thiệp',
+  shareCopiedLabel: 'Đã sao chép liên kết',
+  backToTopLabel: 'Trở lại đầu trang',
 } as const
 
 export function getRawGuestNameFromUrl(): string {

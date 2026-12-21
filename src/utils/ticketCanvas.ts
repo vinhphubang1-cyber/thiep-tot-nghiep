@@ -65,26 +65,24 @@ export async function downloadGuestTicketPng(
   const ctx = canvas.getContext('2d')
   if (!ctx) return
 
-  // 1. Warm desk linen outer background (#E5DDD0)
-  ctx.fillStyle = '#E5DDD0'
+  // 1. Stone linen outer background (#DDD7CE)
+  ctx.fillStyle = '#DDD7CE'
   ctx.fillRect(0, 0, width, height)
 
-  // Soft directional studio light across Story background
-  const bgGlow = ctx.createRadialGradient(280, 260, 80, 540, 960, 1180)
-  bgGlow.addColorStop(0, 'rgba(255, 253, 248, 0.42)')
-  bgGlow.addColorStop(1, 'rgba(27, 42, 74, 0.06)')
+  const bgGlow = ctx.createRadialGradient(260, 240, 80, 540, 960, 1180)
+  bgGlow.addColorStop(0, 'rgba(255, 255, 252, 0.42)')
+  bgGlow.addColorStop(1, 'rgba(27, 32, 41, 0.06)')
   ctx.fillStyle = bgGlow
   ctx.fillRect(0, 0, width, height)
 
-  // Subtle paper speckles
-  ctx.fillStyle = 'rgba(27, 42, 74, 0.025)'
+  ctx.fillStyle = 'rgba(27, 32, 41, 0.022)'
   for (let i = 0; i < 420; i += 1) {
-    const sx = ((i * 197) % width)
-    const sy = ((i * 353) % height)
+    const sx = (i * 197) % width
+    const sy = (i * 353) % height
     ctx.fillRect(sx, sy, 2, 2)
   }
 
-  // 2. Centered Ivory Ticket Card (#FFFDF9)
+  // 2. Centered Warm-White Cotton Card (#FCFBF8)
   const cardX = 96
   const cardY = 180
   const cardW = 888
@@ -92,60 +90,55 @@ export async function downloadGuestTicketPng(
   const tearY = cardY + 1140
   const notchR = 30
 
-  // Soft shadow behind card
   ctx.save()
-  ctx.shadowColor = 'rgba(27, 42, 74, 0.18)'
-  ctx.shadowBlur = 46
+  ctx.shadowColor = 'rgba(27, 32, 41, 0.16)'
+  ctx.shadowBlur = 48
   ctx.shadowOffsetY = 22
-  ctx.fillStyle = '#FFFDF9'
+  ctx.fillStyle = '#FCFBF8'
   ctx.fillRect(cardX, cardY, cardW, cardH)
   ctx.restore()
 
-  // Crisp subtle Navy ticket outline
-  ctx.strokeStyle = 'rgba(27, 42, 74, 0.18)'
+  ctx.strokeStyle = 'rgba(27, 32, 41, 0.16)'
   ctx.lineWidth = 2
   ctx.strokeRect(cardX, cardY, cardW, cardH)
 
-  // Top fine antique-gold accent bar inside ticket
-  ctx.fillStyle = '#1B2A4A'
-  ctx.fillRect(cardX, cardY, cardW, 12)
+  ctx.fillStyle = '#1B2029'
+  ctx.fillRect(cardX, cardY, cardW, 10)
 
-  // Content padding inside ticket
   const padX = cardX + 76
   const innerW = cardW - 152
 
-  // Eyebrow & Guest Ticket Code row
-  ctx.fillStyle = '#B83B2A'
+  // Eyebrow & Guest Code
+  ctx.fillStyle = '#6E2B2A'
   ctx.font = '500 26px "Be Vietnam Pro", sans-serif'
   ctx.textAlign = 'left'
   ctx.fillText('Vé mời cá nhân hóa', padX, cardY + 108)
 
-  ctx.fillStyle = '#5A6270'
-  ctx.font = '600 28px "Be Vietnam Pro", sans-serif'
+  ctx.fillStyle = '#63615C'
+  ctx.font = '500 28px "Be Vietnam Pro", sans-serif'
   ctx.textAlign = 'right'
   ctx.fillText(submission.ticketCode, cardX + cardW - 76, cardY + 108)
 
   // Main Title
   ctx.textAlign = 'left'
-  ctx.fillStyle = '#1B2A4A'
-  ctx.font = '600 84px "Fraunces", Georgia, serif'
+  ctx.fillStyle = '#1B2029'
+  ctx.font = '600 82px "Fraunces", Georgia, serif'
   ctx.fillText(INVITATION_INFO.title, padX, cardY + 216)
 
-  // Thin horizontal hairline rule
-  ctx.strokeStyle = 'rgba(27, 42, 74, 0.16)'
+  ctx.strokeStyle = 'rgba(27, 32, 41, 0.14)'
   ctx.lineWidth = 2
   ctx.beginPath()
   ctx.moveTo(padX, cardY + 266)
   ctx.lineTo(cardX + cardW - 76, cardY + 266)
   ctx.stroke()
 
-  // Guest Name Block
-  ctx.fillStyle = '#5A6270'
+  // Guest Name
+  ctx.fillStyle = '#63615C'
   ctx.font = '400 26px "Be Vietnam Pro", sans-serif'
   ctx.fillText('Thân mời', padX, cardY + 344)
 
-  ctx.fillStyle = '#1B2A4A'
-  ctx.font = 'italic 600 66px "Fraunces", Georgia, serif'
+  ctx.fillStyle = '#1B2029'
+  ctx.font = 'italic 500 66px "Fraunces", Georgia, serif'
   const afterNameY = drawWrappedText(
     ctx,
     submission.guestName,
@@ -160,39 +153,39 @@ export async function downloadGuestTicketPng(
       ? `Xác nhận tham dự — ${submission.guestsCount} người`
       : 'Gửi lời chúc từ xa'
 
-  ctx.fillStyle = '#5A6270'
-  ctx.font = '500 28px "Be Vietnam Pro", sans-serif'
+  ctx.fillStyle = '#63615C'
+  ctx.font = '400 28px "Be Vietnam Pro", sans-serif'
   ctx.fillText(attendanceSummary, padX, afterNameY + 16)
 
-  // Details Grid (Date, Time, Venue)
+  // Details
   const detailStartY = Math.max(afterNameY + 106, cardY + 610)
-  ctx.strokeStyle = 'rgba(27, 42, 74, 0.14)'
+  ctx.strokeStyle = 'rgba(27, 32, 41, 0.12)'
   ctx.beginPath()
   ctx.moveTo(padX, detailStartY - 38)
   ctx.lineTo(cardX + cardW - 76, detailStartY - 38)
   ctx.stroke()
 
-  ctx.fillStyle = '#B83B2A'
+  ctx.fillStyle = '#6E2B2A'
   ctx.font = '500 24px "Be Vietnam Pro", sans-serif'
   ctx.fillText('Thời gian', padX, detailStartY + 18)
 
-  ctx.fillStyle = '#1F242D'
-  ctx.font = '600 34px "Fraunces", Georgia, serif'
+  ctx.fillStyle = '#1C1E22'
+  ctx.font = '500 34px "Fraunces", Georgia, serif'
   ctx.fillText(
     `${EVENT_TICKET.dateDisplay}  —  ${EVENT_TICKET.timeDisplay}`,
     padX,
     detailStartY + 66,
   )
 
-  ctx.fillStyle = '#B83B2A'
+  ctx.fillStyle = '#6E2B2A'
   ctx.font = '500 24px "Be Vietnam Pro", sans-serif'
   ctx.fillText('Địa điểm', padX, detailStartY + 148)
 
-  ctx.fillStyle = '#1B2A4A'
+  ctx.fillStyle = '#1B2029'
   ctx.font = '600 34px "Fraunces", Georgia, serif'
   ctx.fillText(EVENT_TICKET.venueName, padX, detailStartY + 196)
 
-  ctx.fillStyle = '#5A6270'
+  ctx.fillStyle = '#63615C'
   ctx.font = '400 27px "Be Vietnam Pro", sans-serif'
   drawWrappedText(
     ctx,
@@ -203,99 +196,95 @@ export async function downloadGuestTicketPng(
     38,
   )
 
-  // Tilted Red Rubber Stamp ("ĐÃ CHỐT KÈO")
+  // Deep Burgundy archival confirmation mark
   ctx.save()
   ctx.translate(cardX + cardW - 220, tearY - 122)
-  ctx.rotate((-11 * Math.PI) / 180)
-  ctx.globalAlpha = 0.85
+  ctx.rotate((-8 * Math.PI) / 180)
+  ctx.globalAlpha = 0.8
 
-  const stampW = 306
-  const stampH = 84
-  ctx.strokeStyle = '#B83B2A'
-  ctx.lineWidth = 5
+  const stampW = 304
+  const stampH = 82
+  ctx.strokeStyle = '#6E2B2A'
+  ctx.lineWidth = 4
   ctx.strokeRect(-stampW / 2, -stampH / 2, stampW, stampH)
 
-  ctx.lineWidth = 2
+  ctx.lineWidth = 1.8
   ctx.strokeRect(-stampW / 2 + 8, -stampH / 2 + 8, stampW - 16, stampH - 16)
 
-  ctx.fillStyle = '#B83B2A'
-  ctx.font = '700 30px "Be Vietnam Pro", sans-serif'
+  ctx.fillStyle = '#6E2B2A'
+  ctx.font = '600 29px "Be Vietnam Pro", sans-serif'
   ctx.textAlign = 'center'
   ctx.textBaseline = 'middle'
   const stampLabel =
-    submission.status === 'attending' ? 'ĐÃ CHỐT KÈO' : 'ĐÃ GỬI LỜI CHÚC'
+    submission.status === 'attending' ? 'ĐÃ XÁC NHẬN' : 'ĐÃ GỬI LỜI CHÚC'
   ctx.fillText(stampLabel, 0, 2)
   ctx.restore()
 
-  // 3. Perforated tear-line + semicircular side notches
+  // 3. Perforated tear-line + side notches
   ctx.save()
   ctx.setLineDash([12, 10])
-  ctx.strokeStyle = 'rgba(27, 42, 74, 0.25)'
-  ctx.lineWidth = 2.5
+  ctx.strokeStyle = 'rgba(27, 32, 41, 0.22)'
+  ctx.lineWidth = 2.2
   ctx.beginPath()
   ctx.moveTo(cardX + 42, tearY)
   ctx.lineTo(cardX + cardW - 42, tearY)
   ctx.stroke()
   ctx.restore()
 
-  // Left & right semicircular die-cut notches matching outer Story background
-  ctx.fillStyle = '#E5DDD0'
+  ctx.fillStyle = '#DDD7CE'
   ctx.beginPath()
   ctx.arc(cardX, tearY, notchR, -Math.PI / 2, Math.PI / 2)
   ctx.fill()
-  ctx.strokeStyle = 'rgba(27, 42, 74, 0.18)'
+  ctx.strokeStyle = 'rgba(27, 32, 41, 0.16)'
   ctx.lineWidth = 2
   ctx.beginPath()
   ctx.arc(cardX, tearY, notchR, -Math.PI / 2, Math.PI / 2)
   ctx.stroke()
 
-  ctx.fillStyle = '#E5DDD0'
+  ctx.fillStyle = '#DDD7CE'
   ctx.beginPath()
   ctx.arc(cardX + cardW, tearY, notchR, Math.PI / 2, (3 * Math.PI) / 2)
   ctx.fill()
-  ctx.strokeStyle = 'rgba(27, 42, 74, 0.18)'
+  ctx.strokeStyle = 'rgba(27, 32, 41, 0.16)'
   ctx.lineWidth = 2
   ctx.beginPath()
   ctx.arc(cardX + cardW, tearY, notchR, Math.PI / 2, (3 * Math.PI) / 2)
   ctx.stroke()
 
-  // 4. Lower Ticket Stub: Graduate Signature & Dresscode Swatches
+  // 4. Lower Stub
   ctx.textAlign = 'left'
   ctx.textBaseline = 'alphabetic'
-  ctx.fillStyle = '#5A6270'
+  ctx.fillStyle = '#63615C'
   ctx.font = '400 24px "Be Vietnam Pro", sans-serif'
   ctx.fillText('Tân cử nhân', padX, tearY + 96)
 
-  ctx.fillStyle = '#1B2A4A'
+  ctx.fillStyle = '#1B2029'
   ctx.font = '600 42px "Fraunces", Georgia, serif'
   ctx.fillText(INVITATION_INFO.graduateName, padX, tearY + 150)
 
-  ctx.fillStyle = '#5A6270'
+  ctx.fillStyle = '#63615C'
   ctx.font = '400 26px "Be Vietnam Pro", sans-serif'
   ctx.fillText(INVITATION_INFO.university, padX, tearY + 194)
 
-  // Mini dresscode palette dots on lower-right stub
   const swatchStartX = cardX + cardW - 76 - 3 * 54
   EVENT_TICKET.dresscodeSwatches.forEach((swatch, idx) => {
     const sx = swatchStartX + idx * 58
     const sy = tearY + 114
     ctx.fillStyle = swatch.hex
     ctx.fillRect(sx, sy, 42, 42)
-    ctx.strokeStyle = 'rgba(27, 42, 74, 0.2)'
+    ctx.strokeStyle = 'rgba(27, 32, 41, 0.2)'
     ctx.lineWidth = 1.5
     ctx.strokeRect(sx, sy, 42, 42)
   })
 
-  // Quiet closing note inside bottom stub
-  ctx.fillStyle = '#5A6270'
+  ctx.fillStyle = '#63615C'
   ctx.font = 'italic 400 28px "Fraunces", Georgia, serif'
   ctx.fillText(
-    '“Hẹn chụp cùng bạn một tấm ảnh thật đẹp nhé.”',
+    '“Hẹn gặp bạn trong buổi sáng tốt nghiệp thật đáng nhớ.”',
     padX,
     cardY + cardH - 84,
   )
 
-  // Trigger clean PNG file download
   const slug = slugifyName(submission.guestName) || 'khach-moi'
   const filename = `ve-moi-le-tot-nghiep-${slug}.png`
 

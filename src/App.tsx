@@ -1,6 +1,6 @@
 import { useMemo, useState } from 'react'
 import { BellyBandScene } from './components/BellyBandScene'
-import { CapTossFinale } from './components/CapTossFinale'
+import { ClosingSection } from './components/ClosingSection'
 import { DappledSunlight } from './components/DappledSunlight'
 import { EditorialCover } from './components/EditorialCover'
 import { EditorialLedger } from './components/EditorialLedger'
@@ -30,7 +30,7 @@ function App() {
       {/* Subtle atmospheric afternoon window leaf shadow across the cotton paper */}
       <DappledSunlight />
 
-      <main className="studio-sheet-shadow relative mx-auto w-full max-w-[430px] overflow-hidden bg-paper-stock text-ink-primary sm:rounded-[3px]">
+      <main className="studio-sheet-shadow relative mx-auto w-full max-w-[430px] overflow-hidden bg-paper-stock text-ink-primary sm:rounded-[2px]">
         {/* Scene 1 rests right beneath the paper belly-band */}
         <div className="relative">
           <EditorialCover
@@ -39,7 +39,7 @@ function App() {
             onToggleAudio={toggleAudio}
           />
 
-          {/* Scene 0: Letterpress cream cover wrapped in Navy paper belly-band + real wax seal PNG */}
+          {/* Scene 0: Quiet luxury cover wrapped in obsidian belly-band + deep burgundy wax seal */}
           {!isOpened && (
             <BellyBandScene
               guestName={guestName}
@@ -49,7 +49,7 @@ function App() {
           )}
         </div>
 
-        {/* Full invitation journey appears seamlessly beneath Scene 1 once opened */}
+        {/* Full invitation unfolds calmly beneath Scene 1 once opened */}
         {isOpened && (
           <>
             <EditorialLedger />
@@ -60,7 +60,7 @@ function App() {
               onWishesUpdated={setWishes}
             />
             <GuestbookWall wishes={wishes} />
-            <CapTossFinale />
+            <ClosingSection />
           </>
         )}
       </main>
