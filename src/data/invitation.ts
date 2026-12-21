@@ -3,6 +3,9 @@ export interface LedgerEntry {
   target: number
   format: 'dot-thousands' | 'plus' | 'zero-padded'
   description: string
+  sketchSrc: string
+  sketchAlt: string
+  sketchIsTransparent?: boolean
 }
 
 export interface PolaroidMemory {
@@ -20,6 +23,7 @@ export interface TimelineItem {
 export interface DresscodeSwatch {
   name: string
   hex: string
+  tip: string
 }
 
 export interface GuestbookWish {
@@ -32,7 +36,7 @@ export interface GuestbookWish {
 export const INVITATION_INFO = {
   salutation: 'Thân gửi,',
   defaultGuestName: 'Bạn thân mến',
-  openHint: 'Chạm để mở thiệp',
+  openHint: 'Chạm dấu sáp để mở thiệp',
   eyebrow: 'Thư mời tham dự',
   title: 'Lễ Tốt Nghiệp',
   graduateName: '[Tên của bạn]',
@@ -54,18 +58,25 @@ export const JOURNEY_SECTION = {
       target: 1460,
       format: 'dot-thousands',
       description: 'Ngày đi từ sinh viên năm nhất còn bỡ ngỡ đến hôm nay',
+      sketchSrc: '/assets/sketch-calendar-sun.png',
+      sketchAlt: 'Minh họa sổ tay mở dưới mái vòm sân trường buổi sớm',
     },
     {
       id: 'nights',
       target: 300,
       format: 'plus',
       description: 'Đêm chạy deadline cùng cà phê đá và những cuộc gọi nhóm',
+      sketchSrc: '/assets/sketch-iced-coffee.png',
+      sketchAlt: 'Minh họa ly cà phê sữa đá cạnh đèn bàn đêm khuya',
     },
     {
       id: 'diploma',
       target: 1,
       format: 'zero-padded',
       description: 'Tấm bằng khép lại trọn vẹn thanh xuân giảng đường',
+      sketchSrc: '/assets/grad-cap-sticker.png',
+      sketchAlt: 'Minh họa mũ cử nhân xanh Navy tua rua vàng đồng',
+      sketchIsTransparent: true,
     },
   ] satisfies LedgerEntry[],
 } as const
@@ -124,9 +135,21 @@ export const EVENT_TICKET = {
   dresscodeNote:
     'Trang phục sáng màu hoặc trung tính để cả nhóm lên ảnh thật ăn ý nhé.',
   dresscodeSwatches: [
-    { name: 'Trắng kem', hex: '#F4EFE6' },
-    { name: 'Be ấm', hex: '#D8C7B2' },
-    { name: 'Xanh Navy', hex: '#1B2A4A' },
+    {
+      name: 'Trắng kem',
+      hex: '#F4EFE6',
+      tip: 'Nhẹ nhàng và bắt sáng rất đẹp dưới nắng sân trường buổi sáng.',
+    },
+    {
+      name: 'Be ấm',
+      hex: '#D8C7B2',
+      tip: 'Thanh lịch, cổ điển, rất hợp tông kiến trúc và ánh nắng chiều.',
+    },
+    {
+      name: 'Xanh Navy',
+      hex: '#1B2A4A',
+      tip: 'Gọn gàng, tôn da, đứng cạnh áo cử nhân lên hình cực kỳ ăn ý.',
+    },
   ] satisfies DresscodeSwatch[],
 } as const
 
@@ -159,6 +182,8 @@ export const CLOSING_SECTION = {
   message:
     'Sự hiện diện của bạn trong ngày đặc biệt này là món quà tốt nghiệp ý nghĩa nhất. Hẹn gặp bạn dưới nắng sớm sân trường.',
   buttonLabel: 'Tung mũ chúc mừng',
+  easterEggNote:
+    'Cảm ơn bạn đã cổ vũ nhiệt tình tới tận đây — hôm lễ nhớ đứng thật gần để mình chụp riêng một tấm thật đẹp nhé.',
 } as const
 
 export function getRawGuestNameFromUrl(): string {

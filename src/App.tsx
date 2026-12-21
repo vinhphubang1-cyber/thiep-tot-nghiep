@@ -1,6 +1,7 @@
 import { useMemo, useState } from 'react'
 import { BellyBandScene } from './components/BellyBandScene'
 import { CapTossFinale } from './components/CapTossFinale'
+import { DappledSunlight } from './components/DappledSunlight'
 import { EditorialCover } from './components/EditorialCover'
 import { EditorialLedger } from './components/EditorialLedger'
 import { EventTicket } from './components/EventTicket'
@@ -26,6 +27,9 @@ function App() {
 
   return (
     <div className="min-h-[100dvh] w-full bg-desk-linen sm:px-4 sm:py-6">
+      {/* Subtle atmospheric afternoon window leaf shadow across the cotton paper */}
+      <DappledSunlight />
+
       <main className="studio-sheet-shadow relative mx-auto w-full max-w-[430px] overflow-hidden bg-paper-stock text-ink-primary sm:rounded-[3px]">
         {/* Scene 1 rests right beneath the paper belly-band */}
         <div className="relative">
@@ -35,7 +39,7 @@ function App() {
             onToggleAudio={toggleAudio}
           />
 
-          {/* Scene 0: Minimalist cream cover wrapped in Navy paper belly-band + SVG wax seal */}
+          {/* Scene 0: Letterpress cream cover wrapped in Navy paper belly-band + real wax seal PNG */}
           {!isOpened && (
             <BellyBandScene
               guestName={guestName}

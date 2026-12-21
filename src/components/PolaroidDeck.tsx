@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
-import { motion, type PanInfo } from 'framer-motion'
+import { motion, useMotionValue, useTransform, type PanInfo } from 'framer-motion'
 import { POLAROID_MEMORIES, type PolaroidMemory } from '../data/invitation'
+import { playCardFlick } from '../utils/soundEffects'
 
 const STACK_SLOTS = [
   { rotate: -3, y: 0, scale: 1, zIndex: 30 },
@@ -13,12 +14,138 @@ interface FlyingState {
   direction: 1 | -1
 }
 
+function ActivePolaroidCard({
+  memory,
+  isFlying,
+  flyDirection,
+  onAdvance,
+}: {
+  memory: PolaroidMemory
+  isFlying: boolean
+  flyDirection: 1 | -1
+  onAdvance: (direction: 1 | -1) => void
+}) {
+  const dragX = useMotionValue(0)
+  const dragRotate = useTransform(dragX, [-180, 0, 180], [-15, -3, 13])
+  const dragShadow = useTransform(
+    dragX,
+    [-160, 0, 160],
+    [
+      '0 28px 48px -14px rgba(27,42,74,0.34), 0 8px 18px -6px rgba(31,36,45,0.16)',
+      '0 18px 36px -14px rgba(27,42,74,0.22), 0 4px 12px -4px rgba(31,36,45,0.1)',
+      '0 28px 48px -14px rgba(27,42,74,0.34), 0 8px 18px -6px rgba(31,36,45,0.16)',
+    ],
+  )
+  const draggedRef = useRef(false)
+
+  const handleDragStart = () => {
+    draggedRef.current = true
+  }
+
+  const handleDragEnd = (
+    _event: MouseEvent | TouchEvent | PointerEvent,
+    info: PanInfo,
+  ) => {
+    const swipedFarEnough =
+      Math.abs(info.offset.x) > 65 || Math.abs(info.velocity.x) > 310
+
+    if (swipedFarEnough) {
+      onAdvance(info.offset.x >= 0 ? 1 : -1)
+    }
+
+    window.setTimeout(() => {
+      draggedRef.current = false
+    }, 80)
+  }
+
+  const handleTap = () => {
+    if (draggedRef.current) return
+    onAdvance(1)
+  }
+
+  return (
+    <motion.article
+      role="button"
+      tabIndex={0}
+      aria-label={`${memory.caption} — Chạm hoặc kéo để xem ảnh tiếp theo`}
+      drag={!isFlying ? 'x' : false}
+      dragConstraints={{ left: 0, right: 0 }}
+      dragElastic={0.9}
+      dragMomentum={false}
+      dragSnapToOrigin
+      onDragStart={handleDragStart}
+      onDragEnd={handleDragEnd}
+      onClick={handleTap}
+      onKeyDown={(e) => {
+        if (e.key === 'Enter' || e.key === ' ') {
+          e.preventDefault()
+          onAdvance(1)
+        }
+      }}
+      whileDrag={{ scale: 1.03, cursor: 'grabbing' }}
+      style={{
+        x: dragX,
+        rotate: isFlying ? undefined : dragRotate,
+        boxShadow: dragShadow,
+        touchAction: 'pan-y',
+      }}
+      animate={
+        isFlying
+          ? {
+              x: flyDirection * 310,
+              y: -14,
+              rotate: flyDirection * 16,
+              scale: 0.98,
+              opacity: 0.65,
+              zIndex: 40,
+            }
+          : {
+              x: 0,
+              y: 0,
+              scale: 1,
+              opacity: 1,
+              zIndex: 30,
+            }
+      }
+      transition={{
+        type: 'spring',
+        stiffness: isFlying ? 270 : 240,
+        damping: isFlying ? 25 : 24,
+        mass: 0.88,
+      }}
+      className="absolute w-[286px] max-w-[78vw] cursor-grab select-none bg-[#FFFDF9] p-3.5 pb-6 ring-1 ring-academic-navy/[0.08] active:cursor-grabbing focus:outline-none focus-visible:ring-2 focus-visible:ring-academic-navy/40"
+    >
+      {/* Square instant-photo window with subtle Polaroid developing flash-to-sharp reveal */}
+      <div className="relative aspect-square w-full overflow-hidden bg-desk-linen/40 ring-1 ring-inset ring-academic-navy/10">
+        <motion.img
+          key={`develop-${memory.id}`}
+          src={memory.src}
+          alt={memory.alt}
+          draggable={false}
+          initial={{
+            filter: 'brightness(1.15) contrast(0.92) saturate(0.78) blur(1.2px)',
+          }}
+          animate={{
+            filter: 'brightness(1) contrast(1) saturate(1) blur(0px)',
+          }}
+          transition={{ duration: 0.55, ease: [0.22, 1, 0.36, 1] }}
+          className="pointer-events-none h-full w-full scale-[1.08] object-cover object-center"
+        />
+      </div>
+
+      {/* Classic thicker Polaroid bottom chin with balanced italic Fraunces caption */}
+      <p className="mt-4 min-h-[44px] px-1 text-center font-display text-[16px] leading-[1.42] font-normal italic text-balance text-academic-navy/90">
+        {memory.caption}
+      </p>
+    </motion.article>
+  )
+}
+
 export function PolaroidDeck() {
   const [order, setOrder] = useState<number[]>(() =>
     POLAROID_MEMORIES.map((_, idx) => idx),
   )
   const [flying, setFlying] = useState<FlyingState | null>(null)
-  const draggedRef = useRef(false)
   const timerRef = useRef<number | null>(null)
 
   useEffect(() => {
@@ -31,6 +158,7 @@ export function PolaroidDeck() {
 
   const advanceCard = (direction: 1 | -1) => {
     if (flying !== null) return
+    playCardFlick()
     const topIndex = order[0]
     setFlying({ index: topIndex, direction })
 
@@ -38,33 +166,7 @@ export function PolaroidDeck() {
       setOrder((prev) => [...prev.slice(1), prev[0]])
       setFlying(null)
       timerRef.current = null
-    }, 230)
-  }
-
-  const handleDragStart = () => {
-    draggedRef.current = true
-  }
-
-  const handleDragEnd = (
-    _event: MouseEvent | TouchEvent | PointerEvent,
-    info: PanInfo,
-  ) => {
-    const swipedFarEnough =
-      Math.abs(info.offset.x) > 68 || Math.abs(info.velocity.x) > 320
-
-    if (swipedFarEnough) {
-      const direction: 1 | -1 = info.offset.x >= 0 ? 1 : -1
-      advanceCard(direction)
-    }
-
-    window.setTimeout(() => {
-      draggedRef.current = false
-    }, 80)
-  }
-
-  const handleTapTopCard = () => {
-    if (draggedRef.current) return
-    advanceCard(1)
+    }, 235)
   }
 
   const currentNumber = order[0] + 1
@@ -83,80 +185,54 @@ export function PolaroidDeck() {
 
       <div className="relative flex flex-col items-center">
         {/* Interactive Polaroid stack stage */}
-        <div className="relative flex h-[396px] w-full items-center justify-center sm:h-[412px]">
-          {POLAROID_MEMORIES.map((memory: PolaroidMemory, index: number) => {
+        <div className="relative flex h-[402px] w-full items-center justify-center sm:h-[416px]">
+          {POLAROID_MEMORIES.map((memory, index) => {
             const stackPosition = order.indexOf(index)
             const isTop = stackPosition === 0
             const isFlying = flying?.index === index
-            const slot = STACK_SLOTS[stackPosition] ?? STACK_SLOTS[2]
 
-            const targetX = isFlying ? flying.direction * 300 : 0
-            const targetY = isFlying ? -12 : slot.y
-            const targetRotate = isFlying ? flying.direction * 14 : slot.rotate
-            const targetScale = isFlying ? 0.98 : slot.scale
-            const targetOpacity = isFlying ? 0.72 : 1
+            if (isTop) {
+              return (
+                <ActivePolaroidCard
+                  key={memory.id}
+                  memory={memory}
+                  isFlying={isFlying}
+                  flyDirection={flying?.direction ?? 1}
+                  onAdvance={advanceCard}
+                />
+              )
+            }
+
+            const slot = STACK_SLOTS[stackPosition] ?? STACK_SLOTS[2]
 
             return (
               <motion.article
                 key={memory.id}
-                role={isTop ? 'button' : undefined}
-                tabIndex={isTop ? 0 : -1}
-                aria-label={
-                  isTop
-                    ? `${memory.caption} — Chạm hoặc kéo để xem ảnh tiếp theo`
-                    : memory.caption
-                }
-                drag={isTop && flying === null ? 'x' : false}
-                dragConstraints={{ left: 0, right: 0 }}
-                dragElastic={0.85}
-                dragMomentum={false}
-                dragSnapToOrigin
-                onDragStart={isTop ? handleDragStart : undefined}
-                onDragEnd={isTop ? handleDragEnd : undefined}
-                onClick={isTop ? handleTapTopCard : undefined}
-                onKeyDown={
-                  isTop
-                    ? (e) => {
-                        if (e.key === 'Enter' || e.key === ' ') {
-                          e.preventDefault()
-                          advanceCard(1)
-                        }
-                      }
-                    : undefined
-                }
-                whileDrag={isTop ? { scale: 1.02, cursor: 'grabbing' } : undefined}
+                aria-hidden="true"
                 animate={{
-                  x: targetX,
-                  y: targetY,
-                  rotate: targetRotate,
-                  scale: targetScale,
-                  opacity: targetOpacity,
-                  zIndex: isFlying ? 40 : slot.zIndex,
+                  x: 0,
+                  y: slot.y,
+                  rotate: slot.rotate,
+                  scale: slot.scale,
+                  opacity: 1,
+                  zIndex: slot.zIndex,
                 }}
                 transition={{
                   type: 'spring',
-                  stiffness: isFlying ? 270 : 230,
-                  damping: isFlying ? 25 : 24,
+                  stiffness: 230,
+                  damping: 24,
                   mass: 0.88,
                 }}
-                style={{
-                  touchAction: isTop ? 'pan-y' : 'auto',
-                }}
-                className={`absolute w-[286px] max-w-[78vw] select-none bg-[#FFFDF9] p-3.5 pb-6 shadow-[0_18px_36px_-14px_rgba(27,42,74,0.22),0_4px_12px_-4px_rgba(31,36,45,0.1)] ring-1 ring-academic-navy/[0.07] focus:outline-none focus-visible:ring-2 focus-visible:ring-academic-navy/40 ${
-                  isTop ? 'cursor-grab active:cursor-grabbing' : 'pointer-events-none'
-                }`}
+                className="pointer-events-none absolute w-[286px] max-w-[78vw] select-none bg-[#FFFDF9] p-3.5 pb-6 shadow-[0_16px_32px_-14px_rgba(27,42,74,0.2),0_4px_10px_-4px_rgba(31,36,45,0.08)] ring-1 ring-academic-navy/[0.07]"
               >
-                {/* Square instant-photo window */}
                 <div className="relative aspect-square w-full overflow-hidden bg-desk-linen/40 ring-1 ring-inset ring-academic-navy/10">
                   <img
                     src={memory.src}
-                    alt={memory.alt}
+                    alt=""
                     draggable={false}
-                    className="h-full w-full scale-[1.08] object-cover object-center pointer-events-none"
+                    className="h-full w-full scale-[1.08] object-cover object-center"
                   />
                 </div>
-
-                {/* Classic thicker Polaroid bottom chin with italic Fraunces caption */}
                 <p className="mt-4 min-h-[44px] px-1 text-center font-display text-[16px] leading-[1.42] font-normal italic text-balance text-academic-navy/90">
                   {memory.caption}
                 </p>
@@ -165,13 +241,27 @@ export function PolaroidDeck() {
           })}
         </div>
 
-        {/* Single quiet caption & live counter below the deck */}
-        <p
-          aria-live="polite"
-          className="mt-6 text-center text-[13px] font-normal tracking-[0.02em] text-ink-muted"
-        >
-          Chạm hoặc kéo ảnh để xem tiếp ({currentNumber}/{totalCount})
-        </p>
+        {/* Subtle progress dashes + counter below the deck */}
+        <div className="mt-5 flex flex-col items-center gap-2.5">
+          <div aria-hidden="true" className="flex items-center gap-1.5">
+            {POLAROID_MEMORIES.map((mem, idx) => (
+              <span
+                key={mem.id}
+                className={`block h-[2px] transition-all duration-300 ${
+                  order[0] === idx
+                    ? 'w-5 bg-academic-navy'
+                    : 'w-2 bg-academic-navy/25'
+                }`}
+              />
+            ))}
+          </div>
+          <p
+            aria-live="polite"
+            className="text-center text-[13px] font-normal tracking-[0.02em] text-ink-muted"
+          >
+            Chạm hoặc kéo ảnh để xem tiếp ({currentNumber}/{totalCount})
+          </p>
+        </div>
       </div>
     </section>
   )

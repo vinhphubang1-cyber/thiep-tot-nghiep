@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { INVITATION_INFO } from '../data/invitation'
+import { setFoleyEnabled } from '../utils/soundEffects'
 
 export function useBackgroundAudio() {
   const [isPlaying, setIsPlaying] = useState(false)
@@ -27,19 +28,21 @@ export function useBackgroundAudio() {
 
   const startAudio = useCallback(async () => {
     setIsPlaying(true)
+    setFoleyEnabled(true)
     const audio = audioRef.current
     if (!audio) return
 
     try {
       await audio.play()
     } catch {
-      // Keep UI state active smoothly even when audio file is not yet added
+      // Keep UI state & Web Audio tactile foley active smoothly even without bgm.mp3
     }
   }, [])
 
   const toggleAudio = useCallback(async () => {
     const next = !isPlaying
     setIsPlaying(next)
+    setFoleyEnabled(next)
 
     const audio = audioRef.current
     if (!audio) return

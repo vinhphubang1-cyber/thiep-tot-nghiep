@@ -9,6 +9,7 @@ import {
   type AttendanceStatus,
   type RsvpSubmission,
 } from '../lib/rsvpApi'
+import { playStampThud } from '../utils/soundEffects'
 import { downloadGuestTicketPng } from '../utils/ticketCanvas'
 
 interface RsvpSectionProps {
@@ -64,6 +65,10 @@ export function RsvpSection({
       setSavedSubmission(submission)
       setIsEditing(false)
       onWishesUpdated(wishes)
+
+      window.setTimeout(() => {
+        playStampThud()
+      }, 240)
 
       confetti({
         particleCount: 52,
@@ -125,6 +130,7 @@ export function RsvpSection({
 
         <AnimatePresence mode="wait">
           {!showTicket ? (
+            /* Authentic Letterpress Correspondence Postcard Form */
             <motion.form
               key="rsvp-form"
               onSubmit={handleSubmit}
@@ -132,38 +138,57 @@ export function RsvpSection({
               animate={{ opacity: 1, y: 0 }}
               exit={{ opacity: 0, y: -12 }}
               transition={{ duration: 0.35, ease: EASE_STUDIO }}
-              className="border border-academic-navy/15 bg-[#FFFDF9] p-6 shadow-[0_16px_34px_-18px_rgba(27,42,74,0.16),0_4px_10px_-4px_rgba(31,36,45,0.06)]"
+              className="relative border border-academic-navy/16 bg-[#FFFDF9] px-6 pt-6 pb-7 shadow-[0_18px_36px_-18px_rgba(27,42,74,0.18),0_4px_10px_-4px_rgba(31,36,45,0.07)]"
             >
-              {/* Guest Name */}
-              <div className="text-left">
-                <label
-                  htmlFor="rsvp-guest-name"
-                  className="block text-[12.5px] font-medium text-ink-primary"
-                >
-                  Tên của bạn
-                </label>
-                <input
-                  id="rsvp-guest-name"
-                  type="text"
-                  value={guestName}
-                  onChange={(e) => {
-                    setGuestName(e.target.value)
-                    if (nameError) setNameError('')
-                  }}
-                  placeholder="Nhập tên để in lên vé mời"
-                  className="mt-2 w-full border border-academic-navy/20 bg-paper-stock/45 px-3.5 py-2.5 text-[14px] text-ink-primary placeholder:text-ink-muted/65 focus:border-academic-navy focus:bg-[#FFFDF9] focus:outline-none"
+              {/* Subtle double inner correspondence postcard frame */}
+              <div
+                aria-hidden="true"
+                className="pointer-events-none absolute inset-2.5 border border-academic-navy/[0.06]"
+              />
+
+              {/* Top row: Guest Name written on fine ink line + Real Vintage Postage Stamp */}
+              <div className="relative flex items-start justify-between gap-4">
+                <div className="min-w-0 flex-1 pt-1 text-left">
+                  <label
+                    htmlFor="rsvp-guest-name"
+                    className="block text-[12px] font-medium text-ink-muted"
+                  >
+                    Tên của bạn
+                  </label>
+                  <input
+                    id="rsvp-guest-name"
+                    type="text"
+                    value={guestName}
+                    onChange={(e) => {
+                      setGuestName(e.target.value)
+                      if (nameError) setNameError('')
+                    }}
+                    placeholder="Viết tên của bạn..."
+                    className="mt-1 w-full border-0 border-b border-academic-navy/30 bg-transparent px-0 pt-1 pb-2 font-display text-[22px] font-medium italic text-academic-navy placeholder:font-sans placeholder:text-[13.5px] placeholder:not-italic placeholder:text-ink-muted/55 focus:border-academic-navy focus:outline-none"
+                  />
+                  {nameError && (
+                    <p className="mt-1.5 text-[12px] text-stamp-red">
+                      {nameError}
+                    </p>
+                  )}
+                </div>
+
+                {/* Real scalloped commemorative postage stamp PNG */}
+                <img
+                  src="/assets/postage-stamp-rsvp.png"
+                  alt=""
+                  aria-hidden="true"
+                  draggable={false}
+                  className="w-[58px] shrink-0 rotate-[2deg] select-none drop-shadow-[0_4px_8px_rgba(27,42,74,0.18)]"
                 />
-                {nameError && (
-                  <p className="mt-1.5 text-[12px] text-stamp-red">{nameError}</p>
-                )}
               </div>
 
               {/* Attendance Status Buttons */}
-              <div className="mt-5 text-left">
-                <span className="block text-[12.5px] font-medium text-ink-primary">
+              <div className="relative mt-6 text-left">
+                <span className="block text-[12px] font-medium text-ink-muted">
                   Xác nhận của bạn
                 </span>
-                <div className="mt-2 grid grid-cols-2 gap-2.5">
+                <div className="mt-2.5 grid grid-cols-2 gap-2.5">
                   <button
                     type="button"
                     onClick={() => setStatus('attending')}
@@ -200,7 +225,7 @@ export function RsvpSection({
                     animate={{ opacity: 1, height: 'auto' }}
                     exit={{ opacity: 0, height: 0 }}
                     transition={{ duration: 0.25, ease: EASE_STUDIO }}
-                    className="overflow-hidden"
+                    className="relative overflow-hidden"
                   >
                     <div className="mt-5 flex items-center justify-between border-y border-academic-navy/12 py-3.5">
                       <span className="text-[13px] font-medium text-ink-primary">
@@ -238,22 +263,24 @@ export function RsvpSection({
                 )}
               </AnimatePresence>
 
-              {/* Short Wish Textarea */}
-              <div className="mt-5 text-left">
+              {/* Short Wish Written Directly on Ruled Postcard Lines */}
+              <div className="relative mt-5 text-left">
                 <label
                   htmlFor="rsvp-wish"
-                  className="block text-[12.5px] font-medium text-ink-primary"
+                  className="block text-[12px] font-medium text-ink-muted"
                 >
                   Lời chúc ngắn{' '}
-                  <span className="font-normal text-ink-muted">(tùy chọn)</span>
+                  <span className="font-normal text-ink-muted/75">
+                    (tùy chọn)
+                  </span>
                 </label>
                 <textarea
                   id="rsvp-wish"
                   rows={3}
                   value={wish}
                   onChange={(e) => setWish(e.target.value)}
-                  placeholder="Nhắn vài lời gửi tân cử nhân để lưu lại trên tường lưu bút..."
-                  className="mt-2 w-full resize-none border border-academic-navy/20 bg-paper-stock/45 px-3.5 py-2.5 text-[13.5px] leading-relaxed text-ink-primary placeholder:text-ink-muted/65 focus:border-academic-navy focus:bg-[#FFFDF9] focus:outline-none"
+                  placeholder="Nhắn vài lời gửi tân cử nhân để dán lên tường lưu bút..."
+                  className="ruled-notebook mt-1.5 w-full resize-none border-0 border-b border-academic-navy/25 bg-transparent px-0 py-1.5 text-[13.5px] leading-[24px] text-ink-primary placeholder:text-ink-muted/55 focus:border-academic-navy focus:outline-none"
                 />
               </div>
 
@@ -264,7 +291,7 @@ export function RsvpSection({
                 whileHover={{ y: -1 }}
                 whileTap={{ scale: 0.97 }}
                 transition={{ type: 'spring', stiffness: 420, damping: 22 }}
-                className="mt-6 w-full cursor-pointer bg-academic-navy px-5 py-3.5 text-[13.5px] font-medium tracking-[0.03em] text-paper-stock transition-opacity hover:opacity-95 disabled:opacity-60"
+                className="relative mt-6 w-full cursor-pointer bg-academic-navy px-5 py-3.5 text-[13.5px] font-medium tracking-[0.03em] text-paper-stock transition-opacity hover:opacity-95 disabled:opacity-60"
               >
                 {isSubmitting ? 'Đang tạo vé mời...' : 'Xác nhận tham dự'}
               </motion.button>

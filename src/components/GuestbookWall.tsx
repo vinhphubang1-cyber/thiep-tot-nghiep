@@ -41,13 +41,15 @@ export function GuestbookWall({ wishes }: GuestbookWallProps) {
           </p>
         </header>
 
-        {/* Horizontal scroll-snap taped paper notes */}
+        {/* Horizontal scroll-snap ruled notebook paper notes with real hand-torn washi tape PNG */}
         <div
           ref={scrollerRef}
-          className="no-scrollbar mt-5 flex snap-x snap-mandatory gap-4 overflow-x-auto px-6 pt-5 pb-6"
+          className="no-scrollbar mt-5 flex snap-x snap-mandatory gap-5 overflow-x-auto px-6 pt-6 pb-6"
         >
           {wishes.map((item, idx) => {
             const tilt = idx % 2 === 0 ? -1.5 : 1.2
+            const tapeTilt = idx % 2 === 0 ? '2.2deg' : '-2.5deg'
+
             return (
               <motion.article
                 key={item.id}
@@ -55,18 +57,19 @@ export function GuestbookWall({ wishes }: GuestbookWallProps) {
                 initial={{ opacity: 0, y: 14, rotate: tilt }}
                 animate={{ opacity: 1, y: 0, rotate: tilt }}
                 transition={{ duration: 0.45, ease: EASE_STUDIO }}
-                className="relative flex w-[274px] shrink-0 snap-center flex-col justify-between border border-academic-navy/10 bg-[#FFFDF9] px-5 pt-7 pb-5 text-left shadow-[0_14px_28px_-14px_rgba(27,42,74,0.18),0_3px_8px_-3px_rgba(31,36,45,0.08)]"
+                className="ruled-notebook relative flex w-[274px] shrink-0 snap-center flex-col justify-between border border-academic-navy/10 bg-[#FFFDF9] px-5 pt-8 pb-5 text-left shadow-[0_14px_28px_-14px_rgba(27,42,74,0.18),0_3px_8px_-3px_rgba(31,36,45,0.08)]"
               >
-                {/* Translucent matte masking tape strip at top center */}
-                <span
+                {/* Real hand-torn Japanese washi masking tape PNG */}
+                <img
+                  src="/assets/washi-tape.png"
+                  alt=""
                   aria-hidden="true"
-                  className="pointer-events-none absolute -top-2.5 left-1/2 h-5 w-[74px] -translate-x-1/2 border border-academic-navy/[0.06] bg-[#E8DEC8]/75 shadow-[0_1px_2px_rgba(27,42,74,0.08)]"
-                  style={{
-                    transform: `rotate(${idx % 2 === 0 ? '1.8deg' : '-2.2deg'})`,
-                  }}
+                  draggable={false}
+                  style={{ transform: `translateX(-50%) rotate(${tapeTilt})` }}
+                  className="pointer-events-none absolute -top-3.5 left-1/2 w-[96px] select-none drop-shadow-[0_2px_3px_rgba(27,42,74,0.12)]"
                 />
 
-                <p className="text-[13.5px] leading-[1.7] font-normal text-ink-primary/90">
+                <p className="text-[13.5px] leading-[24px] font-normal text-ink-primary/90">
                   “{item.message}”
                 </p>
 

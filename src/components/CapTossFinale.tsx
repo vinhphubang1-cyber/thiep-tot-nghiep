@@ -3,6 +3,7 @@ import confetti from 'canvas-confetti'
 import { AnimatePresence, motion } from 'framer-motion'
 import { CLOSING_SECTION, INVITATION_INFO } from '../data/invitation'
 import { incrementCapTossCount, loadCapTossCount } from '../lib/rsvpApi'
+import { playCapWhoosh, playEasterEggChime } from '../utils/soundEffects'
 
 interface TossedCap {
   id: number
@@ -10,71 +11,42 @@ interface TossedCap {
   apexY: number
   spinDeg: number
   scale: number
+  delay: number
 }
 
-function GraduationCapSvg({ className }: { className?: string }) {
-  return (
-    <svg
-      viewBox="0 0 36 28"
-      fill="none"
-      xmlns="http://www.w3.org/2000/svg"
-      className={className}
-      aria-hidden="true"
-    >
-      {/* Top mortarboard diamond */}
-      <path
-        d="M18 3L3 10.5L18 18L33 10.5L18 3Z"
-        fill="#1B2A4A"
-        stroke="#1B2A4A"
-        strokeWidth="1.4"
-        strokeLinejoin="round"
-      />
-      {/* Cap crown */}
-      <path
-        d="M9.5 14V20.5C9.5 22.4 13.3 24.2 18 24.2C22.7 24.2 26.5 22.4 26.5 20.5V14"
-        stroke="#1B2A4A"
-        strokeWidth="1.7"
-        strokeLinecap="round"
-        strokeLinejoin="round"
-        fill="#1B2A4A"
-        fillOpacity="0.92"
-      />
-      {/* Antique-gold tassel */}
-      <path
-        d="M18 10.5L28.5 13.2V21.5"
-        stroke="#C89B3C"
-        strokeWidth="1.6"
-        strokeLinecap="round"
-        strokeLinejoin="round"
-      />
-      <circle cx="28.5" cy="22.4" r="1.7" fill="#C89B3C" />
-    </svg>
-  )
-}
+const EASE_STUDIO = [0.22, 1, 0.36, 1] as const
 
 export function CapTossFinale() {
   const [tossCount, setTossCount] = useState<number>(() => loadCapTossCount())
   const [caps, setCaps] = useState<TossedCap[]>([])
+  const [unlockedEasterEgg, setUnlockedEasterEgg] = useState<boolean>(
+    () => loadCapTossCount() >= 5,
+  )
   const buttonRef = useRef<HTMLButtonElement | null>(null)
   const capIdRef = useRef(0)
+
+  const spawnCap = (extraDelay = 0, spreadMultiplier = 1) => {
+    capIdRef.current += 1
+    const id = capIdRef.current
+    const sign = id % 2 === 0 ? 1 : -1
+    const driftX = sign * (24 + ((id * 41) % 82)) * spreadMultiplier
+    const apexY = -(195 + ((id * 31) % 85))
+    const spinDeg = sign * (290 + ((id * 59) % 190))
+    const scale = 0.88 + ((id * 17) % 28) / 100
+
+    setCaps((prev) => [
+      ...prev.slice(-18),
+      { id, driftX, apexY, spinDeg, scale, delay: extraDelay },
+    ])
+
+    window.setTimeout(() => {
+      setCaps((prev) => prev.filter((item) => item.id !== id))
+    }, 1550 + extraDelay * 1000)
+  }
 
   const handleTossCap = () => {
     const nextCount = incrementCapTossCount()
     setTossCount(nextCount)
-
-    capIdRef.current += 1
-    const id = capIdRef.current
-    const sign = id % 2 === 0 ? 1 : -1
-    const driftX = sign * (26 + ((id * 37) % 72))
-    const apexY = -(190 + ((id * 29) % 75))
-    const spinDeg = sign * (280 + ((id * 53) % 160))
-    const scale = 0.92 + ((id * 13) % 24) / 100
-
-    setCaps((prev) => [...prev.slice(-14), { id, driftX, apexY, spinDeg, scale }])
-
-    window.setTimeout(() => {
-      setCaps((prev) => prev.filter((item) => item.id !== id))
-    }, 1450)
 
     const rect = buttonRef.current?.getBoundingClientRect()
     const originX = rect
@@ -82,16 +54,42 @@ export function CapTossFinale() {
       : 0.5
     const originY = rect ? rect.top / window.innerHeight : 0.8
 
-    confetti({
-      particleCount: 16,
-      spread: 52,
-      startVelocity: 26,
-      gravity: 0.95,
-      origin: { x: originX, y: Math.min(0.92, Math.max(0.15, originY)) },
-      colors: ['#C89B3C', '#B83B2A', '#1B2A4A'],
-      scalar: 0.72,
-      ticks: 110,
-    })
+    const hitMilestone = nextCount % 5 === 0
+
+    if (hitMilestone) {
+      setUnlockedEasterEgg(true)
+      playEasterEggChime()
+
+      // Joyful 6-cap shower celebration
+      for (let i = 0; i < 6; i += 1) {
+        spawnCap(i * 0.06, 1.35)
+      }
+
+      confetti({
+        particleCount: 54,
+        spread: 78,
+        startVelocity: 34,
+        gravity: 0.88,
+        origin: { x: originX, y: Math.min(0.9, Math.max(0.2, originY)) },
+        colors: ['#C89B3C', '#B83B2A', '#1B2A4A', '#F4EFE6'],
+        scalar: 0.85,
+        ticks: 160,
+      })
+    } else {
+      playCapWhoosh()
+      spawnCap(0, 1)
+
+      confetti({
+        particleCount: 16,
+        spread: 52,
+        startVelocity: 26,
+        gravity: 0.95,
+        origin: { x: originX, y: Math.min(0.92, Math.max(0.15, originY)) },
+        colors: ['#C89B3C', '#B83B2A', '#1B2A4A'],
+        scalar: 0.72,
+        ticks: 110,
+      })
+    }
   }
 
   return (
@@ -103,6 +101,22 @@ export function CapTossFinale() {
       <div
         aria-hidden="true"
         className="paper-grain pointer-events-none absolute inset-0 opacity-45 mix-blend-multiply"
+      />
+
+      {/* Subtle copperplate laurel corner grounding the bottom left & right */}
+      <img
+        src="/assets/botanical-laurel-corner.png"
+        alt=""
+        aria-hidden="true"
+        draggable={false}
+        className="pointer-events-none absolute -bottom-3 -left-3 w-[132px] -rotate-90 select-none opacity-55 mix-blend-multiply"
+      />
+      <img
+        src="/assets/botanical-laurel-corner.png"
+        alt=""
+        aria-hidden="true"
+        draggable={false}
+        className="pointer-events-none absolute -right-3 -bottom-3 w-[132px] rotate-180 select-none opacity-55 mix-blend-multiply"
       />
 
       <div className="relative">
@@ -127,42 +141,49 @@ export function CapTossFinale() {
 
         {/* Interactive Graduation Cap Toss Stage */}
         <div className="relative mt-9 flex flex-col items-center">
-          {/* Flying mortarboard caps layer */}
+          {/* Flying real risograph graduation cap PNGs */}
           <div
             aria-hidden="true"
-            className="pointer-events-none absolute bottom-12 left-1/2 h-0 w-0 -translate-x-1/2 overflow-visible"
+            className="pointer-events-none absolute bottom-14 left-1/2 h-0 w-0 -translate-x-1/2 overflow-visible"
           >
             <AnimatePresence>
               {caps.map((cap) => (
                 <motion.div
                   key={cap.id}
-                  initial={{ x: -20, y: 0, rotate: 0, scale: 0.7, opacity: 0 }}
+                  initial={{ x: -24, y: 0, rotate: 0, scale: 0.72, opacity: 0 }}
                   animate={{
-                    x: [-20, -20 + cap.driftX * 0.65, -20 + cap.driftX],
-                    y: [0, cap.apexY, cap.apexY + 72],
+                    x: [-24, -24 + cap.driftX * 0.65, -24 + cap.driftX],
+                    y: [0, cap.apexY, cap.apexY + 78],
                     rotate: [0, cap.spinDeg * 0.75, cap.spinDeg],
                     scale: [0.75, cap.scale, cap.scale * 0.9],
                     opacity: [0, 1, 1, 0],
                   }}
                   exit={{ opacity: 0 }}
                   transition={{
-                    duration: 1.32,
+                    duration: 1.38,
+                    delay: cap.delay,
                     times: [0, 0.52, 1],
-                    ease: [0.22, 1, 0.36, 1],
+                    ease: EASE_STUDIO,
                     opacity: {
-                      duration: 1.32,
+                      duration: 1.38,
+                      delay: cap.delay,
                       times: [0, 0.1, 0.74, 1],
                     },
                   }}
                   className="absolute"
                 >
-                  <GraduationCapSvg className="h-9 w-11 drop-shadow-[0_6px_10px_rgba(27,42,74,0.2)]" />
+                  <img
+                    src="/assets/grad-cap-sticker.png"
+                    alt=""
+                    draggable={false}
+                    className="w-[54px] select-none drop-shadow-[0_8px_12px_rgba(27,42,74,0.24)]"
+                  />
                 </motion.div>
               ))}
             </AnimatePresence>
           </div>
 
-          {/* Minimalist Navy SVG Cap Button */}
+          {/* Minimalist Button featuring the real risograph graduation cap PNG */}
           <motion.button
             ref={buttonRef}
             type="button"
@@ -170,9 +191,15 @@ export function CapTossFinale() {
             whileHover={{ y: -1 }}
             whileTap={{ scale: 0.95 }}
             transition={{ type: 'spring', stiffness: 460, damping: 20 }}
-            className="inline-flex cursor-pointer items-center gap-2.5 border border-academic-navy/75 bg-[#FFFDF9] px-5 py-3 text-[13px] font-medium text-academic-navy shadow-[0_10px_22px_-14px_rgba(27,42,74,0.28)] transition-colors hover:border-academic-navy hover:bg-academic-navy/[0.04]"
+            className="inline-flex cursor-pointer items-center gap-2.5 border border-academic-navy/75 bg-[#FFFDF9] px-5 py-3 text-[13px] font-medium text-academic-navy shadow-[0_10px_22px_-14px_rgba(27,42,74,0.28)] transition-colors hover:border-academic-navy hover:bg-academic-navy/[0.04] focus:outline-none focus-visible:ring-2 focus-visible:ring-academic-navy/35"
           >
-            <GraduationCapSvg className="h-[18px] w-[22px] shrink-0" />
+            <img
+              src="/assets/grad-cap-sticker.png"
+              alt=""
+              aria-hidden="true"
+              draggable={false}
+              className="h-[19px] w-auto shrink-0 select-none"
+            />
             <span>{CLOSING_SECTION.buttonLabel}</span>
           </motion.button>
 
@@ -187,6 +214,21 @@ export function CapTossFinale() {
             </span>{' '}
             chiếc mũ được tung lên
           </p>
+
+          {/* Secret Easter Egg revealed cleanly at 5+ cap tosses */}
+          <AnimatePresence>
+            {unlockedEasterEgg && (
+              <motion.p
+                initial={{ opacity: 0, y: 10 }}
+                animate={{ opacity: 1, y: 0 }}
+                exit={{ opacity: 0 }}
+                transition={{ duration: 0.55, ease: EASE_STUDIO }}
+                className="mt-5 max-w-[290px] border-t border-antique-gold/45 pt-4 font-display text-[16px] leading-[1.55] font-normal italic text-balance text-stamp-red"
+              >
+                “{CLOSING_SECTION.easterEggNote}”
+              </motion.p>
+            )}
+          </AnimatePresence>
         </div>
       </div>
     </footer>

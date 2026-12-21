@@ -1,5 +1,12 @@
-import { useEffect, useState } from 'react'
-import { motion } from 'framer-motion'
+import { useEffect, useRef, useState, type MouseEvent } from 'react'
+import {
+  AnimatePresence,
+  motion,
+  useMotionValue,
+  useScroll,
+  useSpring,
+  useTransform,
+} from 'framer-motion'
 import { CalendarPlus, MapPin } from 'lucide-react'
 import { EVENT_TICKET } from '../data/invitation'
 import { downloadCeremonyIcs } from '../utils/calendar'
@@ -35,6 +42,21 @@ export function EventTicket() {
   const [countdown, setCountdown] = useState<CountdownParts>(() =>
     getCountdownParts(EVENT_TICKET.startIso),
   )
+  const [selectedSwatchIdx, setSelectedSwatchIdx] = useState<number | null>(null)
+  const [sheenPos, setSheenPos] = useState({ x: 50, y: 30, active: false })
+
+  const timelineRef = useRef<HTMLDivElement | null>(null)
+  const { scrollYProgress: timelineProgress } = useScroll({
+    target: timelineRef,
+    offset: ['start 88%', 'end 68%'],
+  })
+  const timelineScaleY = useTransform(timelineProgress, [0, 1], [0.05, 1])
+
+  // Gentle 3D tactile tilt on desktop hover
+  const rawRotateX = useMotionValue(0)
+  const rawRotateY = useMotionValue(0)
+  const rotateX = useSpring(rawRotateX, { stiffness: 180, damping: 24 })
+  const rotateY = useSpring(rawRotateY, { stiffness: 180, damping: 24 })
 
   useEffect(() => {
     const interval = window.setInterval(() => {
@@ -44,6 +66,22 @@ export function EventTicket() {
     return () => window.clearInterval(interval)
   }, [])
 
+  const handleCardMouseMove = (event: MouseEvent<HTMLElement>) => {
+    const rect = event.currentTarget.getBoundingClientRect()
+    if (rect.width <= 0 || rect.height <= 0) return
+    const nx = (event.clientX - rect.left) / rect.width
+    const ny = (event.clientY - rect.top) / rect.height
+    rawRotateY.set((nx - 0.5) * 4.5)
+    rawRotateX.set((0.5 - ny) * 3.5)
+    setSheenPos({ x: nx * 100, y: ny * 100, active: true })
+  }
+
+  const handleCardMouseLeave = () => {
+    rawRotateX.set(0)
+    rawRotateY.set(0)
+    setSheenPos((prev) => ({ ...prev, active: false }))
+  }
+
   const countdownItems = [
     { label: 'Ngày', value: countdown.days },
     { label: 'Giờ', value: countdown.hours },
@@ -51,9 +89,15 @@ export function EventTicket() {
     { label: 'Giây', value: countdown.seconds },
   ]
 
+  const activeTip =
+    selectedSwatchIdx !== null
+      ? EVENT_TICKET.dresscodeSwatches[selectedSwatchIdx]?.tip
+      : EVENT_TICKET.dresscodeNote
+
   return (
     <section
       aria-label="Tấm vé tham dự buổi lễ"
+      style={{ perspective: 1100 }}
       className="relative bg-paper-stock px-5 pt-2 pb-20 sm:px-6"
     >
       {/* Continuous cotton paper grain */}
@@ -67,10 +111,23 @@ export function EventTicket() {
         whileInView={{ opacity: 1, y: 0 }}
         viewport={{ once: true, amount: 0.2 }}
         transition={{ duration: 0.7, ease: EASE_STUDIO }}
+        onMouseMove={handleCardMouseMove}
+        onMouseLeave={handleCardMouseLeave}
+        style={{ rotateX, rotateY, transformStyle: 'preserve-3d' }}
         className="relative mx-auto w-full border border-academic-navy/15 bg-[#FFFDF9] shadow-[0_18px_38px_-18px_rgba(27,42,74,0.18),0_4px_12px_-4px_rgba(31,36,45,0.08)]"
       >
-        {/* UPPER TICKET SECTION: Date, Countdown, Venue & Timeline */}
-        <div className="px-6 pt-7 pb-6">
+        {/* Subtle specular daylight reflection following cursor across paper ticket */}
+        <div
+          aria-hidden="true"
+          className="pointer-events-none absolute inset-0 transition-opacity duration-300"
+          style={{
+            opacity: sheenPos.active ? 1 : 0,
+            background: `radial-gradient(circle at ${sheenPos.x}% ${sheenPos.y}%, rgba(200, 155, 60, 0.09) 0%, rgba(255, 253, 249, 0) 58%)`,
+          }}
+        />
+
+        {/* UPPER TICKET SECTION: Date, Countdown, Venue & Scroll-Linked Timeline */}
+        <div className="relative px-6 pt-7 pb-6">
           {/* Header */}
           <header className="text-left">
             <p className="text-[12.5px] font-medium tracking-[0.04em] text-stamp-red">
@@ -129,13 +186,27 @@ export function EventTicket() {
             </div>
           </div>
 
-          {/* Compact 3-milestone Timeline (no decorative icons) */}
-          <div className="mt-6 border-t border-academic-navy/12 pt-5">
-            <ol className="space-y-3.5 text-left">
+          {/* Compact 3-milestone Timeline with scroll-linked ink connector */}
+          <div
+            ref={timelineRef}
+            className="relative mt-6 border-t border-academic-navy/12 pt-5"
+          >
+            {/* Scroll-drawn vertical hairline track between timestamps and copy */}
+            <div
+              aria-hidden="true"
+              className="pointer-events-none absolute top-7 bottom-2 left-[52px] w-[1px] bg-academic-navy/10"
+            >
+              <motion.span
+                style={{ scaleY: timelineScaleY }}
+                className="block h-full w-full origin-top bg-stamp-red/55"
+              />
+            </div>
+
+            <ol className="space-y-4 text-left">
               {EVENT_TICKET.timeline.map((item) => (
                 <li
                   key={item.time}
-                  className="grid grid-cols-[50px_1fr] items-baseline gap-3"
+                  className="grid grid-cols-[44px_1fr] items-baseline gap-5"
                 >
                   <span className="text-[13px] font-semibold text-stamp-red tabular-nums">
                     {item.time}
@@ -161,7 +232,6 @@ export function EventTicket() {
           <span className="pointer-events-none absolute top-1/2 -left-[13px] h-6 w-6 -translate-y-1/2 overflow-hidden rounded-full border border-academic-navy/15 bg-paper-stock">
             <span className="paper-grain block h-full w-full opacity-45 mix-blend-multiply" />
           </span>
-          {/* Clean mask hiding the outer left half of the notch ring */}
           <span className="pointer-events-none absolute top-1/2 -left-[15px] h-7 w-[14px] -translate-y-1/2 bg-paper-stock">
             <span className="paper-grain block h-full w-full opacity-45 mix-blend-multiply" />
           </span>
@@ -170,39 +240,67 @@ export function EventTicket() {
           <span className="pointer-events-none absolute top-1/2 -right-[13px] h-6 w-6 -translate-y-1/2 overflow-hidden rounded-full border border-academic-navy/15 bg-paper-stock">
             <span className="paper-grain block h-full w-full opacity-45 mix-blend-multiply" />
           </span>
-          {/* Clean mask hiding the outer right half of the notch ring */}
           <span className="pointer-events-none absolute top-1/2 -right-[15px] h-7 w-[14px] -translate-y-1/2 bg-paper-stock">
             <span className="paper-grain block h-full w-full opacity-45 mix-blend-multiply" />
           </span>
         </div>
 
-        {/* LOWER TICKET STUB: Dresscode Pantone Swatches */}
-        <div className="px-6 pt-4 pb-7 text-left">
-          <p className="text-[12.5px] font-medium tracking-[0.03em] text-ink-muted">
-            {EVENT_TICKET.dresscodeHeading}
-          </p>
-
-          <div className="mt-4 grid grid-cols-3 gap-3">
-            {EVENT_TICKET.dresscodeSwatches.map((swatch) => (
-              <div
-                key={swatch.hex}
-                className="border border-academic-navy/12 bg-[#FFFDF9] p-1.5 pb-2"
-              >
-                <div
-                  className="aspect-[4/3] w-full rounded-[3px] ring-1 ring-inset ring-academic-navy/10"
-                  style={{ backgroundColor: swatch.hex }}
-                  aria-hidden="true"
-                />
-                <p className="mt-2 text-center text-[11.5px] font-medium text-ink-primary/85">
-                  {swatch.name}
-                </p>
-              </div>
-            ))}
+        {/* LOWER TICKET STUB: Interactive Dresscode Pantone Fabric Swatches */}
+        <div className="relative px-6 pt-4 pb-7 text-left">
+          <div className="flex items-baseline justify-between gap-2">
+            <p className="text-[12.5px] font-medium tracking-[0.03em] text-ink-muted">
+              {EVENT_TICKET.dresscodeHeading}
+            </p>
+            <span className="text-[11px] font-normal text-ink-muted/75">
+              Chạm màu để xem gợi ý
+            </span>
           </div>
 
-          <p className="mt-5 text-[13px] leading-[1.65] font-normal text-balance text-ink-muted">
-            {EVENT_TICKET.dresscodeNote}
-          </p>
+          <div className="mt-4 grid grid-cols-3 gap-3">
+            {EVENT_TICKET.dresscodeSwatches.map((swatch, idx) => {
+              const isSelected = selectedSwatchIdx === idx
+              return (
+                <motion.button
+                  key={swatch.hex}
+                  type="button"
+                  onClick={() =>
+                    setSelectedSwatchIdx((prev) => (prev === idx ? null : idx))
+                  }
+                  aria-pressed={isSelected}
+                  whileTap={{ scale: 0.96 }}
+                  className={`cursor-pointer border bg-[#FFFDF9] p-1.5 pb-2 text-center transition-all duration-200 ${
+                    isSelected
+                      ? 'border-academic-navy shadow-[0_6px_14px_-8px_rgba(27,42,74,0.3)]'
+                      : 'border-academic-navy/12 hover:border-academic-navy/40'
+                  }`}
+                >
+                  <div
+                    className="fabric-linen-weave aspect-[4/3] w-full rounded-[3px] ring-1 ring-inset ring-academic-navy/10"
+                    style={{ backgroundColor: swatch.hex }}
+                    aria-hidden="true"
+                  />
+                  <p className="mt-2 text-[11.5px] font-medium text-ink-primary/85">
+                    {swatch.name}
+                  </p>
+                </motion.button>
+              )
+            })}
+          </div>
+
+          <div className="mt-4 min-h-[44px]">
+            <AnimatePresence mode="wait">
+              <motion.p
+                key={selectedSwatchIdx ?? 'default'}
+                initial={{ opacity: 0, y: 4 }}
+                animate={{ opacity: 1, y: 0 }}
+                exit={{ opacity: 0, y: -4 }}
+                transition={{ duration: 0.22 }}
+                className="text-[13px] leading-[1.65] font-normal text-balance text-ink-muted"
+              >
+                {activeTip}
+              </motion.p>
+            </AnimatePresence>
+          </div>
         </div>
       </motion.article>
     </section>
