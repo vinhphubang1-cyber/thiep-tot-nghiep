@@ -1,4 +1,7 @@
-import { EVENT_TICKET, INVITATION_INFO } from '../data/invitation'
+import {
+  loadInvitationConfig,
+  type InvitationConfig,
+} from '../lib/invitationConfig'
 import type { RsvpSubmission } from '../lib/rsvpApi'
 
 function drawWrappedText(
@@ -45,6 +48,7 @@ function slugifyName(value: string): string {
 
 export async function downloadGuestTicketPng(
   submission: RsvpSubmission,
+  config: InvitationConfig = loadInvitationConfig(),
 ): Promise<void> {
   if (typeof document === 'undefined') return
 
@@ -100,20 +104,24 @@ export async function downloadGuestTicketPng(
   ctx.textAlign = 'right'
   ctx.fillText(submission.ticketCode, cardX + cardW - 76, cardY + 96)
 
-  // Flowing Champagne Calligraphy "Graduation"
+  // Flowing Champagne Calligraphy
   ctx.textAlign = 'left'
   ctx.fillStyle = '#E8D9BF'
   ctx.font = '400 112px "Great Vibes", cursive'
-  ctx.fillText('Graduation', padX, cardY + 242)
+  ctx.fillText(config.scriptTitle, padX, cardY + 242)
 
   // Sleek Light Manrope Editorial Title
   ctx.fillStyle = '#FFFFFF'
-  ctx.font = '300 42px "Manrope", sans-serif'
-  ctx.fillText('L Ễ   T Ố T   N G H I Ệ P', padX, cardY + 320)
+  ctx.font = '300 40px "Manrope", sans-serif'
+  ctx.fillText(
+    config.vietnameseTitle.toUpperCase().split('').join(' '),
+    padX,
+    cardY + 320,
+  )
 
   ctx.fillStyle = 'rgba(255, 255, 255, 0.65)'
   ctx.font = '400 22px "Manrope", sans-serif'
-  ctx.fillText(INVITATION_INFO.dateDots, padX, cardY + 378)
+  ctx.fillText(config.dateDots, padX, cardY + 378)
 
   // 3. White Body: Guest Name & Details
   const bodyY = cardY + headerH + 92
@@ -165,7 +173,7 @@ export async function downloadGuestTicketPng(
   ctx.fillStyle = '#1E1F23'
   ctx.font = '400 36px "Newsreader", Georgia, serif'
   ctx.fillText(
-    `${EVENT_TICKET.dateDisplay} · ${EVENT_TICKET.timeDisplay}`,
+    `${config.dateDisplay} · ${config.timeDisplay}`,
     padX,
     infoY + 68,
   )
@@ -176,13 +184,13 @@ export async function downloadGuestTicketPng(
 
   ctx.fillStyle = '#1E1F23'
   ctx.font = '400 36px "Newsreader", Georgia, serif'
-  ctx.fillText(EVENT_TICKET.venueName, padX, infoY + 208)
+  ctx.fillText(config.venueName, padX, infoY + 208)
 
   ctx.fillStyle = '#6E7076'
   ctx.font = '300 25px "Manrope", sans-serif'
   drawWrappedText(
     ctx,
-    EVENT_TICKET.venueAddress,
+    config.venueAddress,
     padX,
     infoY + 258,
     innerW,
@@ -218,14 +226,14 @@ export async function downloadGuestTicketPng(
 
   ctx.fillStyle = '#1E1F23'
   ctx.font = '400 38px "Newsreader", Georgia, serif'
-  ctx.fillText(INVITATION_INFO.graduateName, padX, footerY + 124)
+  ctx.fillText(config.graduateName, padX, footerY + 124)
 
   ctx.fillStyle = '#6E7076'
   ctx.font = '300 23px "Manrope", sans-serif'
-  ctx.fillText(INVITATION_INFO.university, padX, footerY + 166)
+  ctx.fillText(config.university, padX, footerY + 166)
 
   // 3 circular Dresscode dots on bottom-right
-  EVENT_TICKET.dresscodeSwatches.forEach((swatch, idx) => {
+  config.dresscodeSwatches.forEach((swatch, idx) => {
     const cx = cardX + cardW - 76 - (2 - idx) * 58 - 18
     const cy = footerY + 114
     ctx.beginPath()

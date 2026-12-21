@@ -1,7 +1,7 @@
 import { useRef, useState, type FormEvent } from 'react'
 import { motion } from 'framer-motion'
 import { ArrowRight, Music } from 'lucide-react'
-import { INVITATION_INFO } from '../data/invitation'
+import { useInvitationConfig } from '../context/InvitationConfigContext'
 import { playPaperSlide } from '../utils/soundEffects'
 
 interface IntroCurtainProps {
@@ -17,6 +17,7 @@ export function IntroCurtain({
   onPrepareEnter,
   onEnterComplete,
 }: IntroCurtainProps) {
+  const { config } = useInvitationConfig()
   const [nameInput, setNameInput] = useState(initialUrlName)
   const [showError, setShowError] = useState(false)
   const [isSplitting, setIsSplitting] = useState(false)
@@ -99,7 +100,7 @@ export function IntroCurtain({
             className="h-full w-full"
           >
             <img
-              src={INVITATION_INFO.heroImage}
+              src={config.heroImage}
               alt="Ảnh mở đầu lễ tốt nghiệp"
               draggable={false}
               className="editorial-photo animate-ken-burns h-full w-full object-cover object-center select-none"
@@ -125,7 +126,7 @@ export function IntroCurtain({
             className="absolute inset-x-0 top-5 flex items-center justify-between px-6 font-geo text-[9.5px] font-medium tracking-[0.28em] text-white/95 uppercase drop-shadow-[0_1px_4px_rgba(0,0,0,0.25)]"
           >
             <span>YOU ARE INVITED</span>
-            <span>15 · 08 · 2027</span>
+            <span>{config.dateDots}</span>
           </motion.div>
         </div>
 
@@ -142,7 +143,7 @@ export function IntroCurtain({
               transition={{ duration: 0.9, delay: 0.12, ease: EASE_CINEMA }}
               className="font-script text-[58px] leading-[0.82] text-champagne drop-shadow-[0_2px_10px_rgba(255,255,255,0.9)]"
             >
-              {INVITATION_INFO.scriptTitle}
+              {config.scriptTitle}
             </motion.p>
 
             {/* Wide-Tracked Geometric Title Settle */}
@@ -152,7 +153,7 @@ export function IntroCurtain({
               transition={{ duration: 0.95, delay: 0.24, ease: EASE_CINEMA }}
               className="mt-2 font-geo text-[22px] leading-snug font-extralight text-ink uppercase"
             >
-              {INVITATION_INFO.vietnameseTitle}
+              {config.vietnameseTitle}
             </motion.h1>
 
             {/* Champagne Hairline Draw */}
@@ -248,7 +249,7 @@ export function IntroCurtain({
             </motion.button>
 
             <p className="font-geo text-[9.5px] font-normal tracking-[0.24em] text-muted/65 uppercase">
-              {INVITATION_INFO.university}
+              {config.university}
             </p>
           </motion.div>
         </form>

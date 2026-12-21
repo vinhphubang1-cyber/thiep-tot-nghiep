@@ -17,9 +17,9 @@ import { ReadingProgress } from './components/ReadingProgress'
 import { RsvpModal } from './components/RsvpModal'
 import { SaveTheDateSection } from './components/SaveTheDateSection'
 import { ScratchRevealCard } from './components/ScratchRevealCard'
+import { useInvitationConfig } from './context/InvitationConfigContext'
 import {
   getRawGuestNameFromUrl,
-  INVITATION_INFO,
   type GuestbookWish,
 } from './data/invitation'
 import { useBackgroundAudio } from './hooks/useBackgroundAudio'
@@ -37,12 +37,13 @@ function isHostQueryEnabled(): boolean {
 }
 
 function App() {
+  const { config } = useInvitationConfig()
   const initialUrlName = useMemo(() => getRawGuestNameFromUrl(), [])
   const [isHostMode, setIsHostMode] = useState<boolean>(() =>
     isHostQueryEnabled(),
   )
   const [guestName, setGuestName] = useState<string>(
-    () => initialUrlName || INVITATION_INFO.defaultGuestName,
+    () => initialUrlName || config.defaultGuestName,
   )
   const [hasEntered, setHasEntered] = useState(false)
   const [isRsvpOpen, setIsRsvpOpen] = useState(false)

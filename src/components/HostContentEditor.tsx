@@ -1,0 +1,780 @@
+import { useEffect, useState } from 'react'
+import {
+  Check,
+  Download,
+  Eye,
+  MapPin,
+  Plus,
+  RotateCcw,
+  Save,
+  Trash2,
+} from 'lucide-react'
+import { useInvitationConfig } from '../context/InvitationConfigContext'
+import {
+  buildGoogleMapsEmbedFromQuery,
+  DEFAULT_INVITATION_CONFIG,
+  deriveDateFieldsFromLocalDatetime,
+  isoToLocalDatetimeInput,
+  type InvitationConfig,
+} from '../lib/invitationConfig'
+
+interface HostContentEditorProps {
+  onPreviewAsGuest: () => void
+}
+
+const INPUT_CLASS =
+  'mt-1 w-full rounded-[8px] border border-ink/15 bg-alabaster/70 px-3 py-2 text-[13px] text-ink focus:border-champagne focus:bg-canvas focus:outline-none'
+const LABEL_CLASS = 'block text-[11.5px] font-medium text-muted'
+
+export function HostContentEditor({
+  onPreviewAsGuest,
+}: HostContentEditorProps) {
+  const { config, saveConfig, resetConfig } = useInvitationConfig()
+  const [draft, setDraft] = useState<InvitationConfig>(() => config)
+  const [localDatetime, setLocalDatetime] = useState<string>(() =>
+    isoToLocalDatetimeInput(config.startIso),
+  )
+  const [isSaving, setIsSaving] = useState(false)
+  const [saveMessage, setSaveMessage] = useState('')
+
+  useEffect(() => {
+    setDraft(config)
+    setLocalDatetime(isoToLocalDatetimeInput(config.startIso))
+  }, [config])
+
+  const updateField = <K extends keyof InvitationConfig>(
+    key: K,
+    value: InvitationConfig[K],
+  ) => {
+    setSaveMessage('')
+    setDraft((prev) => ({ ...prev, [key]: value }))
+  }
+
+  const handleDateTimeChange = (nextLocal: string) => {
+    setLocalDatetime(nextLocal)
+    setSaveMessage('')
+    const derived = deriveDateFieldsFromLocalDatetime(nextLocal)
+    if (derived) {
+      setDraft((prev) => ({
+        ...prev,
+        ...derived,
+      }))
+    }
+  }
+
+  const handleAutoMapEmbed = () => {
+    const query = `${draft.venueName} ${draft.venueAddress}`.trim()
+    if (!query) return
+    const embedUrl = buildGoogleMapsEmbedFromQuery(query)
+    const mapsUrl = `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(query)}`
+    setDraft((prev) => ({
+      ...prev,
+      googleMapsEmbedUrl: embedUrl,
+      googleMapsUrl: mapsUrl,
+    }))
+    setSaveMessage('Đã cập nhật tự động link & khung bản đồ theo địa chỉ!')
+  }
+
+  const handleSaveAll = async () => {
+    setIsSaving(true)
+    try {
+      const normalized: InvitationConfig = {
+        ...draft,
+        calendarTitle: `${draft.vietnameseTitle} — ${draft.graduateName}`,
+        calendarDescription: `Trân trọng kính mời bạn đến chung vui trong ${draft.vietnameseTitle} tại ${draft.venueName}, ${draft.venueAddress}.`,
+      }
+      const { savedToDisk } = await saveConfig(normalized)
+      setSaveMessage(
+        savedToDisk
+          ? 'Đã lưu trực tiếp vào dự án (src/data/customInvitation.json)! Bấm "Xem thiệp ngay" để kiểm tra.'
+          : 'Đã lưu tạm trên trình duyệt này! Nếu đang xem bản online, hãy bấm "Tải JSON" để cập nhật vĩnh viễn.',
+      )
+    } finally {
+      setIsSaving(false)
+    }
+  }
+
+  const handleReset = async () => {
+    await resetConfig()
+    setDraft(DEFAULT_INVITATION_CONFIG)
+    setLocalDatetime(isoToLocalDatetimeInput(DEFAULT_INVITATION_CONFIG.startIso))
+    setSaveMessage('Đã khôi phục toàn bộ nội dung về mẫu mặc định.')
+  }
+
+  const handleDownloadJson = () => {
+    const blob = new Blob([`${JSON.stringify(draft, null, 2)}\n`], {
+      type: 'application/json;charset=utf-8',
+    })
+    const url = URL.createObjectURL(blob)
+    const link = document.createElement('a')
+    link.href = url
+    link.download = 'customInvitation.json'
+    document.body.appendChild(link)
+    link.click()
+    document.body.removeChild(link)
+    window.setTimeout(() => URL.revokeObjectURL(url), 800)
+  }
+
+  return (
+    <div className="space-y-6 pb-4">
+      <div className="rounded-[10px] border border-champagne/35 bg-alabaster/70 p-3.5 text-[12px] leading-relaxed text-ink/85">
+        Mọi nội dung bạn sửa bên dưới sẽ cập nhật đồng bộ lên{' '}
+        <strong>
+          toàn bộ trang thiệp, đồng hồ đếm ngược, lịch tháng, file lịch .ICS,
+          Thẻ VIP 3D và ảnh Story .PNG
+        </strong>
+        .
+      </div>
+
+      {/* SECTION 1: THÔNG TIN CHÍNH & BÌA THIỆP */}
+      <fieldset className="space-y-3 rounded-[10px] border border-ink/10 bg-canvas p-4">
+        <legend className="px-2 font-geo text-[10px] font-semibold tracking-[0.22em] text-champagne uppercase">
+          1. Thông tin tân cử nhân & Bìa thiệp
+        </legend>
+
+        <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+          <div>
+            <label htmlFor="edit-graduate-name" className={LABEL_CLASS}>
+              Tên của bạn (Tân cử nhân)
+            </label>
+            <input
+              id="edit-graduate-name"
+              type="text"
+              value={draft.graduateName}
+              onChange={(e) => updateField('graduateName', e.target.value)}
+              placeholder="VD: Nguyễn Minh Khang"
+              className={INPUT_CLASS}
+            />
+          </div>
+
+          <div>
+            <label htmlFor="edit-degree-line" className={LABEL_CLASS}>
+              Danh hiệu / Khóa học
+            </label>
+            <input
+              id="edit-degree-line"
+              type="text"
+              value={draft.degreeLine}
+              onChange={(e) => updateField('degreeLine', e.target.value)}
+              className={INPUT_CLASS}
+            />
+          </div>
+
+          <div className="sm:col-span-2">
+            <label htmlFor="edit-university" className={LABEL_CLASS}>
+              Tên trường đại học
+            </label>
+            <input
+              id="edit-university"
+              type="text"
+              value={draft.university}
+              onChange={(e) => updateField('university', e.target.value)}
+              className={INPUT_CLASS}
+            />
+          </div>
+
+          <div>
+            <label htmlFor="edit-script-title" className={LABEL_CLASS}>
+              Chữ uốn lượn tiếng Anh (Calligraphy)
+            </label>
+            <input
+              id="edit-script-title"
+              type="text"
+              value={draft.scriptTitle}
+              onChange={(e) => updateField('scriptTitle', e.target.value)}
+              className={INPUT_CLASS}
+            />
+          </div>
+
+          <div>
+            <label htmlFor="edit-vn-title" className={LABEL_CLASS}>
+              Tiêu đề chính tiếng Việt
+            </label>
+            <input
+              id="edit-vn-title"
+              type="text"
+              value={draft.vietnameseTitle}
+              onChange={(e) => updateField('vietnameseTitle', e.target.value)}
+              className={INPUT_CLASS}
+            />
+          </div>
+        </div>
+
+        <div className="grid grid-cols-3 gap-2">
+          <div>
+            <label htmlFor="edit-top-left" className={LABEL_CLASS}>
+              Chữ trên trái
+            </label>
+            <input
+              id="edit-top-left"
+              type="text"
+              value={draft.topLineLeft}
+              onChange={(e) => updateField('topLineLeft', e.target.value)}
+              className={INPUT_CLASS}
+            />
+          </div>
+          <div>
+            <label htmlFor="edit-top-center" className={LABEL_CLASS}>
+              Chữ trên giữa
+            </label>
+            <input
+              id="edit-top-center"
+              type="text"
+              value={draft.topLineCenter}
+              onChange={(e) => updateField('topLineCenter', e.target.value)}
+              className={INPUT_CLASS}
+            />
+          </div>
+          <div>
+            <label htmlFor="edit-top-right" className={LABEL_CLASS}>
+              Chữ trên phải
+            </label>
+            <input
+              id="edit-top-right"
+              type="text"
+              value={draft.topLineRight}
+              onChange={(e) => updateField('topLineRight', e.target.value)}
+              className={INPUT_CLASS}
+            />
+          </div>
+        </div>
+
+        <div>
+          <label htmlFor="edit-intro-quote" className={LABEL_CLASS}>
+            Lời mở đầu gửi khách mời
+          </label>
+          <textarea
+            id="edit-intro-quote"
+            rows={2}
+            value={draft.introQuote}
+            onChange={(e) => updateField('introQuote', e.target.value)}
+            className={INPUT_CLASS}
+          />
+        </div>
+
+        <div>
+          <label htmlFor="edit-audio-title" className={LABEL_CLASS}>
+            Tên bài nhạc nền hiển thị
+          </label>
+          <input
+            id="edit-audio-title"
+            type="text"
+            value={draft.audioTitle}
+            onChange={(e) => updateField('audioTitle', e.target.value)}
+            className={INPUT_CLASS}
+          />
+        </div>
+      </fieldset>
+
+      {/* SECTION 2: NGÀY GIỜ, ĐẾM NGƯỢC & ĐỊA ĐIỂM */}
+      <fieldset className="space-y-3 rounded-[10px] border border-ink/10 bg-canvas p-4">
+        <legend className="px-2 font-geo text-[10px] font-semibold tracking-[0.22em] text-champagne uppercase">
+          2. Ngày giờ, Đếm ngược & Địa điểm
+        </legend>
+
+        <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+          <div>
+            <label htmlFor="edit-start-dt" className={LABEL_CLASS}>
+              Chọn ngày & giờ bắt đầu (tự cập nhật Lịch & Đếm ngược)
+            </label>
+            <input
+              id="edit-start-dt"
+              type="datetime-local"
+              value={localDatetime}
+              onChange={(e) => handleDateTimeChange(e.target.value)}
+              className={INPUT_CLASS}
+            />
+          </div>
+
+          <div>
+            <label htmlFor="edit-time-display" className={LABEL_CLASS}>
+              Khung giờ hiển thị
+            </label>
+            <input
+              id="edit-time-display"
+              type="text"
+              value={draft.timeDisplay}
+              onChange={(e) => updateField('timeDisplay', e.target.value)}
+              className={INPUT_CLASS}
+            />
+          </div>
+
+          <div>
+            <label htmlFor="edit-date-display" className={LABEL_CLASS}>
+              Ngày hiển thị đầy đủ
+            </label>
+            <input
+              id="edit-date-display"
+              type="text"
+              value={draft.dateDisplay}
+              onChange={(e) => updateField('dateDisplay', e.target.value)}
+              className={INPUT_CLASS}
+            />
+          </div>
+
+          <div>
+            <label htmlFor="edit-date-dots" className={LABEL_CLASS}>
+              Ngày dạng chấm (bìa & thẻ VIP)
+            </label>
+            <input
+              id="edit-date-dots"
+              type="text"
+              value={draft.dateDots}
+              onChange={(e) => updateField('dateDots', e.target.value)}
+              className={INPUT_CLASS}
+            />
+          </div>
+
+          <div className="sm:col-span-2">
+            <label htmlFor="edit-venue-name" className={LABEL_CLASS}>
+              Tên hội trường / Địa điểm
+            </label>
+            <input
+              id="edit-venue-name"
+              type="text"
+              value={draft.venueName}
+              onChange={(e) => updateField('venueName', e.target.value)}
+              className={INPUT_CLASS}
+            />
+          </div>
+
+          <div className="sm:col-span-2">
+            <label htmlFor="edit-venue-address" className={LABEL_CLASS}>
+              Địa chỉ chi tiết
+            </label>
+            <input
+              id="edit-venue-address"
+              type="text"
+              value={draft.venueAddress}
+              onChange={(e) => updateField('venueAddress', e.target.value)}
+              className={INPUT_CLASS}
+            />
+          </div>
+
+          <div className="sm:col-span-2">
+            <div className="flex items-center justify-between gap-2">
+              <label htmlFor="edit-maps-url" className={LABEL_CLASS}>
+                Link Google Maps
+              </label>
+              <button
+                type="button"
+                onClick={handleAutoMapEmbed}
+                className="inline-flex cursor-pointer items-center gap-1 text-[11px] font-medium text-champagne hover:text-ink"
+              >
+                <MapPin className="h-3 w-3" />
+                <span>Tự tạo bản đồ từ địa chỉ trên</span>
+              </button>
+            </div>
+            <input
+              id="edit-maps-url"
+              type="url"
+              value={draft.googleMapsUrl}
+              onChange={(e) => updateField('googleMapsUrl', e.target.value)}
+              className={INPUT_CLASS}
+            />
+          </div>
+        </div>
+      </fieldset>
+
+      {/* SECTION 3: 3 CỘT MỐC & THẺ CÀO BÍ MẬT */}
+      <fieldset className="space-y-3 rounded-[10px] border border-ink/10 bg-canvas p-4">
+        <legend className="px-2 font-geo text-[10px] font-semibold tracking-[0.22em] text-champagne uppercase">
+          3. Con số cột mốc & Thẻ cào bí mật
+        </legend>
+
+        <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-3">
+          {draft.milestones.map((item, idx) => (
+            <div
+              key={`ms-${idx}`}
+              className="rounded-[8px] border border-ink/8 bg-alabaster/50 p-2.5"
+            >
+              <input
+                type="text"
+                aria-label={`Con số cột mốc ${idx + 1}`}
+                value={item.value}
+                onChange={(e) => {
+                  const next = draft.milestones.map((m, i) =>
+                    i === idx ? { ...m, value: e.target.value } : m,
+                  )
+                  updateField('milestones', next)
+                }}
+                className="w-full rounded border border-ink/12 bg-canvas px-2 py-1 font-geo text-[14px] font-medium text-ink"
+              />
+              <input
+                type="text"
+                aria-label={`Nhãn cột mốc ${idx + 1}`}
+                value={item.label}
+                onChange={(e) => {
+                  const next = draft.milestones.map((m, i) =>
+                    i === idx ? { ...m, label: e.target.value } : m,
+                  )
+                  updateField('milestones', next)
+                }}
+                className="mt-1.5 w-full rounded border border-ink/12 bg-canvas px-2 py-1 text-[11.5px] text-muted"
+              />
+            </div>
+          ))}
+        </div>
+
+        <div>
+          <label htmlFor="edit-secret-note" className={LABEL_CLASS}>
+            Nội dung Thẻ Cào Nhũ Vàng{' '}
+            <span className="font-light">(giữ {'{ten}'} để tự điền tên khách)</span>
+          </label>
+          <textarea
+            id="edit-secret-note"
+            rows={2}
+            value={draft.secretNoteTemplate}
+            onChange={(e) => updateField('secretNoteTemplate', e.target.value)}
+            className={INPUT_CLASS}
+          />
+        </div>
+      </fieldset>
+
+      {/* SECTION 4: LỊCH TRÌNH (TIMELINE) & TRANG PHỤC (DRESSCODE) */}
+      <fieldset className="space-y-3 rounded-[10px] border border-ink/10 bg-canvas p-4">
+        <legend className="px-2 font-geo text-[10px] font-semibold tracking-[0.22em] text-champagne uppercase">
+          4. Lịch trình buổi lễ & Dresscode
+        </legend>
+
+        <div className="space-y-2.5">
+          {draft.timeline.map((item, idx) => (
+            <div
+              key={`tl-${idx}`}
+              className="grid grid-cols-[76px_1fr_auto] items-start gap-2 rounded-[8px] border border-ink/8 bg-alabaster/50 p-2.5"
+            >
+              <input
+                type="text"
+                aria-label={`Giờ mốc ${idx + 1}`}
+                value={item.time}
+                onChange={(e) => {
+                  const next = draft.timeline.map((t, i) =>
+                    i === idx ? { ...t, time: e.target.value } : t,
+                  )
+                  updateField('timeline', next)
+                }}
+                className="rounded border border-ink/12 bg-canvas px-2 py-1.5 font-geo text-[12px] font-semibold text-champagne"
+              />
+              <div className="space-y-1.5">
+                <input
+                  type="text"
+                  aria-label={`Tiêu đề mốc ${idx + 1}`}
+                  value={item.title}
+                  onChange={(e) => {
+                    const next = draft.timeline.map((t, i) =>
+                      i === idx ? { ...t, title: e.target.value } : t,
+                    )
+                    updateField('timeline', next)
+                  }}
+                  className="w-full rounded border border-ink/12 bg-canvas px-2 py-1 text-[12.5px] font-medium text-ink"
+                />
+                <input
+                  type="text"
+                  aria-label={`Mô tả mốc ${idx + 1}`}
+                  value={item.description}
+                  onChange={(e) => {
+                    const next = draft.timeline.map((t, i) =>
+                      i === idx ? { ...t, description: e.target.value } : t,
+                    )
+                    updateField('timeline', next)
+                  }}
+                  className="w-full rounded border border-ink/12 bg-canvas px-2 py-1 text-[11.5px] text-muted"
+                />
+              </div>
+              {draft.timeline.length > 1 && (
+                <button
+                  type="button"
+                  onClick={() =>
+                    updateField(
+                      'timeline',
+                      draft.timeline.filter((_, i) => i !== idx),
+                    )
+                  }
+                  aria-label="Xóa mốc lịch trình"
+                  className="mt-1 cursor-pointer p-1 text-muted hover:text-accent-wine"
+                >
+                  <Trash2 className="h-3.5 w-3.5" />
+                </button>
+              )}
+            </div>
+          ))}
+
+          <button
+            type="button"
+            onClick={() =>
+              updateField('timeline', [
+                ...draft.timeline,
+                { time: '12:30', title: 'Hoạt động tiếp theo', description: 'Mô tả ngắn gọn...' },
+              ])
+            }
+            className="inline-flex cursor-pointer items-center gap-1 rounded-full border border-dashed border-ink/25 px-3 py-1 text-[11.5px] font-medium text-muted hover:border-champagne hover:text-ink"
+          >
+            <Plus className="h-3 w-3" />
+            <span>Thêm mốc lịch trình</span>
+          </button>
+        </div>
+
+        <div className="border-t border-ink/8 pt-3">
+          <label htmlFor="edit-dresscode-note" className={LABEL_CLASS}>
+            Ghi chú gợi ý trang phục
+          </label>
+          <input
+            id="edit-dresscode-note"
+            type="text"
+            value={draft.dresscodeNote}
+            onChange={(e) => updateField('dresscodeNote', e.target.value)}
+            className={INPUT_CLASS}
+          />
+
+          <div className="mt-2.5 grid grid-cols-1 gap-2 sm:grid-cols-3">
+            {draft.dresscodeSwatches.map((swatch, idx) => (
+              <div
+                key={`sw-${idx}`}
+                className="space-y-1.5 rounded-[8px] border border-ink/8 bg-alabaster/50 p-2.5"
+              >
+                <div className="flex items-center gap-2">
+                  <input
+                    type="color"
+                    aria-label={`Chọn mã màu ${idx + 1}`}
+                    value={swatch.hex}
+                    onChange={(e) => {
+                      const next = draft.dresscodeSwatches.map((s, i) =>
+                        i === idx ? { ...s, hex: e.target.value } : s,
+                      )
+                      updateField('dresscodeSwatches', next)
+                    }}
+                    className="h-7 w-8 cursor-pointer rounded border border-ink/15 bg-canvas p-0.5"
+                  />
+                  <input
+                    type="text"
+                    aria-label={`Tên màu ${idx + 1}`}
+                    value={swatch.name}
+                    onChange={(e) => {
+                      const next = draft.dresscodeSwatches.map((s, i) =>
+                        i === idx ? { ...s, name: e.target.value } : s,
+                      )
+                      updateField('dresscodeSwatches', next)
+                    }}
+                    className="min-w-0 flex-1 rounded border border-ink/12 bg-canvas px-2 py-1 text-[12px] font-medium text-ink"
+                  />
+                </div>
+                <input
+                  type="text"
+                  aria-label={`Gợi ý màu ${idx + 1}`}
+                  value={swatch.tip}
+                  onChange={(e) => {
+                    const next = draft.dresscodeSwatches.map((s, i) =>
+                      i === idx ? { ...s, tip: e.target.value } : s,
+                    )
+                    updateField('dresscodeSwatches', next)
+                  }}
+                  className="w-full rounded border border-ink/12 bg-canvas px-2 py-1 text-[11px] text-muted"
+                />
+              </div>
+            ))}
+          </div>
+        </div>
+      </fieldset>
+
+      {/* SECTION 5: CHÚ THÍCH ẢNH & LỜI CẢM ƠN CUỐI THIỆP */}
+      <fieldset className="space-y-3 rounded-[10px] border border-ink/10 bg-canvas p-4">
+        <legend className="px-2 font-geo text-[10px] font-semibold tracking-[0.22em] text-champagne uppercase">
+          5. Chú thích ảnh & Lời cảm ơn cuối thiệp
+        </legend>
+
+        <div>
+          <label htmlFor="edit-spread-caption" className={LABEL_CLASS}>
+            Chú thích cặp ảnh mở đầu
+          </label>
+          <input
+            id="edit-spread-caption"
+            type="text"
+            value={draft.spreadCaptionRight}
+            onChange={(e) => updateField('spreadCaptionRight', e.target.value)}
+            className={INPUT_CLASS}
+          />
+        </div>
+
+        <div className="space-y-2">
+          <span className={LABEL_CLASS}>Chú thích 3 khung phim Kodak 400</span>
+          {draft.filmFrames.map((frame, idx) => (
+            <div key={frame.id} className="flex items-center gap-2">
+              <span className="w-9 shrink-0 font-geo text-[11px] font-medium text-champagne">
+                {frame.frameCode}
+              </span>
+              <input
+                type="text"
+                aria-label={`Chú thích khung phim ${frame.frameCode}`}
+                value={frame.caption}
+                onChange={(e) => {
+                  const next = draft.filmFrames.map((f, i) =>
+                    i === idx ? { ...f, caption: e.target.value } : f,
+                  )
+                  updateField('filmFrames', next)
+                }}
+                className="flex-1 rounded-[8px] border border-ink/15 bg-alabaster/70 px-3 py-1.5 text-[12.5px] text-ink focus:border-champagne focus:bg-canvas focus:outline-none"
+              />
+            </div>
+          ))}
+        </div>
+
+        <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
+          <div>
+            <label htmlFor="edit-ba-before" className={LABEL_CLASS}>
+              Nhãn Before (Thanh kéo trái)
+            </label>
+            <input
+              id="edit-ba-before"
+              type="text"
+              value={draft.beforeAfter.beforeLabel}
+              onChange={(e) =>
+                updateField('beforeAfter', {
+                  ...draft.beforeAfter,
+                  beforeLabel: e.target.value,
+                })
+              }
+              className={INPUT_CLASS}
+            />
+          </div>
+          <div>
+            <label htmlFor="edit-ba-after" className={LABEL_CLASS}>
+              Nhãn After (Thanh kéo phải)
+            </label>
+            <input
+              id="edit-ba-after"
+              type="text"
+              value={draft.beforeAfter.afterLabel}
+              onChange={(e) =>
+                updateField('beforeAfter', {
+                  ...draft.beforeAfter,
+                  afterLabel: e.target.value,
+                })
+              }
+              className={INPUT_CLASS}
+            />
+          </div>
+          <div className="sm:col-span-2">
+            <label htmlFor="edit-ba-caption" className={LABEL_CLASS}>
+              Chú thích ảnh Before / After
+            </label>
+            <input
+              id="edit-ba-caption"
+              type="text"
+              value={draft.beforeAfter.caption}
+              onChange={(e) =>
+                updateField('beforeAfter', {
+                  ...draft.beforeAfter,
+                  caption: e.target.value,
+                })
+              }
+              className={INPUT_CLASS}
+            />
+          </div>
+        </div>
+
+        <div className="space-y-2">
+          <span className={LABEL_CLASS}>Chú thích 5 ảnh Album Lookbook</span>
+          {draft.lookbookGallery.map((photo, idx) => (
+            <input
+              key={photo.id}
+              type="text"
+              aria-label={`Chú thích ảnh Lookbook ${idx + 1}`}
+              value={photo.caption}
+              onChange={(e) => {
+                const next = draft.lookbookGallery.map((p, i) =>
+                  i === idx ? { ...p, caption: e.target.value } : p,
+                )
+                updateField('lookbookGallery', next)
+              }}
+              className="w-full rounded-[8px] border border-ink/15 bg-alabaster/70 px-3 py-1.5 text-[12.5px] text-ink focus:border-champagne focus:bg-canvas focus:outline-none"
+            />
+          ))}
+        </div>
+
+        <div className="grid grid-cols-1 gap-2 border-t border-ink/8 pt-3 sm:grid-cols-3">
+          <div>
+            <label htmlFor="edit-closing-script" className={LABEL_CLASS}>
+              Chữ uốn lượn kết thiệp
+            </label>
+            <input
+              id="edit-closing-script"
+              type="text"
+              value={draft.closingScriptWord}
+              onChange={(e) => updateField('closingScriptWord', e.target.value)}
+              className={INPUT_CLASS}
+            />
+          </div>
+          <div className="sm:col-span-2">
+            <label htmlFor="edit-closing-msg" className={LABEL_CLASS}>
+              Lời cảm ơn kết thiệp
+            </label>
+            <textarea
+              id="edit-closing-msg"
+              rows={2}
+              value={draft.closingMessage}
+              onChange={(e) => updateField('closingMessage', e.target.value)}
+              className={INPUT_CLASS}
+            />
+          </div>
+        </div>
+      </fieldset>
+
+      {/* Feedback Banner */}
+      {saveMessage && (
+        <div
+          role="status"
+          className="flex items-center gap-2 rounded-[10px] border border-champagne/50 bg-champagne-soft/35 px-4 py-3 text-[12.5px] font-medium text-ink"
+        >
+          <Check className="h-4 w-4 shrink-0 text-accent-wine" />
+          <span>{saveMessage}</span>
+        </div>
+      )}
+
+      {/* Sticky Bottom Action Bar */}
+      <div className="sticky bottom-0 z-10 -mx-6 border-t border-ink/10 bg-canvas/95 px-6 py-3.5 backdrop-blur-md">
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <div className="flex flex-wrap items-center gap-2">
+            <button
+              type="button"
+              onClick={handleSaveAll}
+              disabled={isSaving}
+              className="inline-flex cursor-pointer items-center gap-1.5 rounded-full bg-obsidian px-5 py-2.5 text-[12px] font-medium text-white shadow-sm hover:opacity-90 disabled:opacity-60"
+            >
+              <Save className="h-3.5 w-3.5 text-champagne-soft" />
+              <span>{isSaving ? 'Đang lưu...' : 'Lưu toàn bộ lên thiệp'}</span>
+            </button>
+
+            <button
+              type="button"
+              onClick={onPreviewAsGuest}
+              className="inline-flex cursor-pointer items-center gap-1.5 rounded-full border border-ink/20 bg-canvas px-4 py-2.5 text-[12px] font-medium text-ink hover:border-obsidian"
+            >
+              <Eye className="h-3.5 w-3.5 text-champagne" />
+              <span>Xem thiệp ngay</span>
+            </button>
+          </div>
+
+          <div className="flex items-center gap-2">
+            <button
+              type="button"
+              onClick={handleDownloadJson}
+              title="Tải file cấu hình customInvitation.json"
+              className="inline-flex cursor-pointer items-center gap-1 rounded-full border border-ink/15 bg-alabaster px-3 py-2 text-[11px] font-medium text-ink hover:border-champagne"
+            >
+              <Download className="h-3.5 w-3.5 text-champagne" />
+              <span>Tải JSON</span>
+            </button>
+            <button
+              type="button"
+              onClick={handleReset}
+              className="inline-flex cursor-pointer items-center gap-1 rounded-full border border-ink/15 bg-canvas px-3 py-2 text-[11px] font-medium text-muted hover:border-accent-wine hover:text-accent-wine"
+            >
+              <RotateCcw className="h-3 w-3" />
+              <span>Mặc định</span>
+            </button>
+          </div>
+        </div>
+      </div>
+    </div>
+  )
+}

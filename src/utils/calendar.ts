@@ -1,4 +1,7 @@
-import { EVENT_TICKET } from '../data/invitation'
+import {
+  loadInvitationConfig,
+  type InvitationConfig,
+} from '../lib/invitationConfig'
 
 function toIcsUtcTimestamp(date: Date): string {
   const pad = (n: number) => String(n).padStart(2, '0')
@@ -22,12 +25,17 @@ function escapeIcsText(text: string): string {
     .replace(/\r?\n/g, '\\n')
 }
 
-export function buildCeremonyIcsContent(): string {
-  const start = new Date(EVENT_TICKET.startIso)
-  const end = new Date(EVENT_TICKET.endIso)
+export function buildCeremonyIcsContent(
+  config: InvitationConfig = loadInvitationConfig(),
+): string {
+  const start = new Date(config.startIso)
+  const end = new Date(config.endIso)
   const now = new Date()
 
-  const location = `${EVENT_TICKET.venueName}, ${EVENT_TICKET.venueAddress}`
+  const location = `${config.venueName}, ${config.venueAddress}`
+  const summary =
+    config.calendarTitle ||
+    `${config.vietnameseTitle} — ${config.graduateName}`
 
   const lines = [
     'BEGIN:VCALENDAR',
@@ -40,9 +48,9 @@ export function buildCeremonyIcsContent(): string {
     `DTSTAMP:${toIcsUtcTimestamp(now)}`,
     `DTSTART:${toIcsUtcTimestamp(start)}`,
     `DTEND:${toIcsUtcTimestamp(end)}`,
-    `SUMMARY:${escapeIcsText(EVENT_TICKET.calendarTitle)}`,
+    `SUMMARY:${escapeIcsText(summary)}`,
     `LOCATION:${escapeIcsText(location)}`,
-    `DESCRIPTION:${escapeIcsText(EVENT_TICKET.calendarDescription)}`,
+    `DESCRIPTION:${escapeIcsText(config.calendarDescription)}`,
     'END:VEVENT',
     'END:VCALENDAR',
   ]
@@ -50,14 +58,16 @@ export function buildCeremonyIcsContent(): string {
   return `${lines.join('\r\n')}\r\n`
 }
 
-export function downloadCeremonyIcs(): void {
-  const content = buildCeremonyIcsContent()
+export function downloadCeremonyIcs(
+  config: InvitationConfig = loadInvitationConfig(),
+): void {
+  const content = buildCeremonyIcsContent(config)
   const blob = new Blob([content], { type: 'text/calendar;charset=utf-8' })
   const url = URL.createObjectURL(blob)
 
   const link = document.createElement('a')
   link.href = url
-  link.download = EVENT_TICKET.calendarFilename
+  link.download = config.calendarFilename || 'le-tot-nghiep.ics'
   document.body.appendChild(link)
   link.click()
   document.body.removeChild(link)

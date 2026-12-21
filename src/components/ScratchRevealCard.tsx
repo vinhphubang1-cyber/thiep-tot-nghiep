@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useRef, useState, type PointerEvent } from 'react'
 import { AnimatePresence, motion } from 'framer-motion'
 import { RotateCcw, Sparkles } from 'lucide-react'
-import { INVITATION_INFO } from '../data/invitation'
+import { useInvitationConfig } from '../context/InvitationConfigContext'
 import { fireChampagneBurst } from '../utils/confetti'
 import { playFoilScratchTick, playRevealChime } from '../utils/soundEffects'
 
@@ -19,6 +19,7 @@ const CANVAS_H = 196
  * to uncover a personalized secret note.
  */
 export function ScratchRevealCard({ guestName }: ScratchRevealCardProps) {
+  const { config } = useInvitationConfig()
   const canvasRef = useRef<HTMLCanvasElement | null>(null)
   const isScratchingRef = useRef(false)
   const lastPosRef = useRef<{ x: number; y: number } | null>(null)
@@ -76,8 +77,12 @@ export function ScratchRevealCard({ guestName }: ScratchRevealCardProps) {
 
     ctx.fillStyle = 'rgba(26, 27, 30, 0.55)'
     ctx.font = '500 9.5px "Manrope", sans-serif'
-    ctx.fillText('SCRATCH TO REVEAL · 15.08.2027', CANVAS_W / 2, CANVAS_H / 2 + 42)
-  }, [])
+    ctx.fillText(
+      `SCRATCH TO REVEAL · ${config.dateDots}`,
+      CANVAS_W / 2,
+      CANVAS_H / 2 + 42,
+    )
+  }, [config.dateDots])
 
   useEffect(() => {
     if (!isRevealed) {
@@ -204,7 +209,7 @@ export function ScratchRevealCard({ guestName }: ScratchRevealCardProps) {
         transition={{ duration: 0.8, ease: EASE_CINEMA }}
       >
         <p className="font-geo text-[9.5px] font-medium tracking-[0.28em] text-champagne uppercase">
-          SECRET NOTE · BÍ MẬT NHỎ
+          {config.secretNoteEyebrow}
         </p>
         <h2 className="mt-1.5 font-serif text-[26px] leading-snug font-light text-ink">
           Một món quà chữ dành cho{' '}
@@ -229,17 +234,15 @@ export function ScratchRevealCard({ guestName }: ScratchRevealCardProps) {
 
           <span className="inline-flex items-center gap-1.5 font-geo text-[9px] font-medium tracking-[0.24em] text-accent-wine uppercase">
             <Sparkles className="h-3 w-3" strokeWidth={1.7} />
-            <span>HẸN GẶP {INVITATION_INFO.dateDots}</span>
+            <span>HẸN GẶP {config.dateDots}</span>
           </span>
 
           <p className="mt-2.5 max-w-[290px] font-serif text-[16.5px] leading-[1.6] font-light italic text-ink">
-            “Cảm ơn {guestName} đã là một mảnh ghép thật đáng quý trong bốn năm
-            thanh xuân. Hôm đó nhớ giữ một nụ cười thật tươi để tụi mình chụp
-            chung một bức ảnh để đời nhé!”
+            “{config.secretNoteTemplate.replace(/\{ten\}/g, guestName)}”
           </p>
 
           <p className="mt-3 font-geo text-[9.5px] font-medium tracking-[0.2em] text-champagne uppercase">
-            — {INVITATION_INFO.graduateName}
+            — {config.graduateName}
           </p>
         </div>
 

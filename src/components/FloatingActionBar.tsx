@@ -10,6 +10,7 @@ import {
   X,
 } from 'lucide-react'
 import QRCode from 'qrcode'
+import { useInvitationConfig } from '../context/InvitationConfigContext'
 import type { GuestbookWish } from '../data/invitation'
 import { downloadCeremonyIcs } from '../utils/calendar'
 import { fireChampagneBurst } from '../utils/confetti'
@@ -48,6 +49,7 @@ export function FloatingActionBar({
   wishes,
   onOpenRsvp,
 }: FloatingActionBarProps) {
+  const { config } = useInvitationConfig()
   const [showBubbles, setShowBubbles] = useState(true)
   const [hasScrolledPastHero, setHasScrolledPastHero] = useState(false)
   const [activeWishIndex, setActiveWishIndex] = useState(0)
@@ -365,7 +367,7 @@ export function FloatingActionBar({
         {/* Save Calendar (.ics) Button */}
         <button
           type="button"
-          onClick={downloadCeremonyIcs}
+          onClick={() => downloadCeremonyIcs(config)}
           aria-label="Lưu vào lịch"
           title="Lưu vào lịch (.ics)"
           className="flex h-9 w-9 cursor-pointer items-center justify-center rounded-full bg-white/12 text-white/90 transition-colors hover:bg-white/22 active:scale-92"

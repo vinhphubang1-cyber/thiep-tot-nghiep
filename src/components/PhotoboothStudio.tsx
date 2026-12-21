@@ -14,7 +14,7 @@ import {
   Sparkles,
   X,
 } from 'lucide-react'
-import { INVITATION_INFO, LOOKBOOK_GALLERY } from '../data/invitation'
+import { useInvitationConfig } from '../context/InvitationConfigContext'
 import { fireChampagneBurst } from '../utils/confetti'
 import { playCameraShutter, playRevealChime } from '../utils/soundEffects'
 
@@ -93,6 +93,7 @@ function drawCoverImage(
  * - High-resolution 900x2160 PNG 3-Cut Story download
  */
 export function PhotoboothStudio({ guestName }: PhotoboothStudioProps) {
+  const { config } = useInvitationConfig()
   const [photos, setPhotos] = useState<(string | null)[]>([null, null, null])
   const [filterKey, setFilterKey] = useState<FilmFilterKey>('kodak')
   const [stripTheme, setStripTheme] = useState<StripThemeKey>('obsidian')
@@ -265,7 +266,7 @@ export function PhotoboothStudio({ guestName }: PhotoboothStudioProps) {
 
   const handleFillSamplePhotos = () => {
     playCameraShutter()
-    setPhotos(LOOKBOOK_GALLERY.slice(0, 3).map((frame) => frame.src))
+    setPhotos(config.lookbookGallery.slice(0, 3).map((frame) => frame.src))
   }
 
   const handleClearSlot = (idx: number) => {
@@ -352,7 +353,7 @@ export function PhotoboothStudio({ guestName }: PhotoboothStudioProps) {
       ctx.textAlign = 'center'
       ctx.fillStyle = isDark ? '#E8D9BF' : '#B89768'
       ctx.font = '400 84px "Great Vibes", cursive'
-      ctx.fillText('Graduation', width / 2, footerY)
+      ctx.fillText(config.scriptTitle, width / 2, footerY)
 
       ctx.fillStyle = isDark ? '#FFFFFF' : '#1E1F23'
       ctx.font = 'italic 300 32px "Newsreader", Georgia, serif'
@@ -363,7 +364,7 @@ export function PhotoboothStudio({ guestName }: PhotoboothStudioProps) {
         : 'rgba(110, 112, 118, 0.85)'
       ctx.font = '500 20px "Manrope", sans-serif'
       ctx.fillText(
-        `${INVITATION_INFO.dateDots}  ·  ${INVITATION_INFO.university.toUpperCase()}`,
+        `${config.dateDots}  ·  ${config.university.toUpperCase()}`,
         width / 2,
         footerY + 96,
       )
@@ -634,7 +635,7 @@ export function PhotoboothStudio({ guestName }: PhotoboothStudioProps) {
               stripTheme === 'obsidian' ? 'text-champagne-soft' : 'text-champagne'
             }`}
           >
-            Graduation
+            {config.scriptTitle}
           </p>
           <p className="mt-1 font-serif text-[12px] font-light italic">
             {guestName}
@@ -644,7 +645,7 @@ export function PhotoboothStudio({ guestName }: PhotoboothStudioProps) {
               stripTheme === 'obsidian' ? 'text-white/50' : 'text-muted'
             }`}
           >
-            {INVITATION_INFO.dateDots}
+            {config.dateDots}
           </p>
         </div>
       </motion.div>

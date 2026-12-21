@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react'
+import { useEffect, useMemo, useRef, useState } from 'react'
 import {
   AnimatePresence,
   motion,
@@ -6,7 +6,7 @@ import {
   useTransform,
 } from 'framer-motion'
 import { CalendarPlus, MapPin } from 'lucide-react'
-import { EVENT_TICKET } from '../data/invitation'
+import { useInvitationConfig } from '../context/InvitationConfigContext'
 import { downloadCeremonyIcs } from '../utils/calendar'
 
 const EASE_CINEMA = [0.22, 1, 0.36, 1] as const
@@ -49,11 +49,6 @@ function buildMonthGrid(year: number, monthIndex: number): (number | null)[] {
   return cells
 }
 
-const CALENDAR_CELLS = buildMonthGrid(
-  EVENT_TICKET.calendarYear,
-  EVENT_TICKET.calendarMonthIndex,
-)
-
 /** Smooth vertical rolling digit slot for live countdown */
 function AnimatedCountdownValue({ value }: { value: string }) {
   return (
@@ -75,10 +70,16 @@ function AnimatedCountdownValue({ value }: { value: string }) {
 }
 
 export function SaveTheDateSection() {
+  const { config } = useInvitationConfig()
   const [countdown, setCountdown] = useState<CountdownParts>(() =>
-    getCountdownParts(EVENT_TICKET.startIso),
+    getCountdownParts(config.startIso),
   )
   const [selectedSwatchIdx, setSelectedSwatchIdx] = useState<number | null>(null)
+
+  const calendarCells = useMemo(
+    () => buildMonthGrid(config.calendarYear, config.calendarMonthIndex),
+    [config.calendarYear, config.calendarMonthIndex],
+  )
 
   const sectionRef = useRef<HTMLElement | null>(null)
   const timelineRef = useRef<HTMLDivElement | null>(null)
@@ -103,11 +104,12 @@ export function SaveTheDateSection() {
   const locationWatermarkX = useTransform(locationProgress, [0, 1], [22, -22])
 
   useEffect(() => {
+    setCountdown(getCountdownParts(config.startIso))
     const interval = window.setInterval(() => {
-      setCountdown(getCountdownParts(EVENT_TICKET.startIso))
+      setCountdown(getCountdownParts(config.startIso))
     }, 1000)
     return () => window.clearInterval(interval)
-  }, [])
+  }, [config.startIso])
 
   const countdownItems = [
     { label: 'Ngày', value: countdown.days },
@@ -118,8 +120,8 @@ export function SaveTheDateSection() {
 
   const activeTip =
     selectedSwatchIdx !== null
-      ? EVENT_TICKET.dresscodeSwatches[selectedSwatchIdx]?.tip
-      : EVENT_TICKET.dresscodeNote
+      ? config.dresscodeSwatches[selectedSwatchIdx]?.tip
+      : config.dresscodeNote
 
   return (
     <section
@@ -161,13 +163,13 @@ export function SaveTheDateSection() {
         className="card-sheen relative mt-7 rounded-[8px] bg-obsidian px-5 py-7 text-white shadow-[0_20px_44px_-18px_rgba(26,27,30,0.48)]"
       >
         <p className="font-geo text-[10.5px] font-medium tracking-[0.26em] text-champagne-soft/85 uppercase tabular-nums">
-          {EVENT_TICKET.timeDisplay}
+          {config.timeDisplay}
         </p>
         <p className="mt-2.5 font-serif text-[27px] leading-tight font-light tracking-[0.02em] text-white tabular-nums">
-          {EVENT_TICKET.dateDisplay}
+          {config.dateDisplay}
         </p>
         <p className="mt-2 text-[12.5px] font-light text-white/70">
-          {EVENT_TICKET.venueName}
+          {config.venueName}
         </p>
 
         {/* Live 4-part Countdown with smooth vertical digit roll */}
@@ -196,7 +198,7 @@ export function SaveTheDateSection() {
       >
         <div className="flex items-center justify-between px-4 py-3">
           <span className="font-serif text-[19px] font-normal text-ink tabular-nums">
-            {EVENT_TICKET.calendarMonthLabel}
+            {config.calendarMonthLabel}
           </span>
           <span className="font-geo text-[9.5px] font-medium tracking-[0.2em] text-champagne uppercase">
             GRADUATION DAY
@@ -210,10 +212,10 @@ export function SaveTheDateSection() {
           ))}
         </div>
 
-        {/* Days grid with self-drawing organic burgundy brush ring + gentle halo pulse on day 15 */}
+        {/* Days grid with self-drawing organic burgundy brush ring + gentle halo pulse on target day */}
         <div className="grid grid-cols-7 gap-y-1.5 px-2 py-3.5 font-geo text-[12px] text-ink/80">
-          {CALENDAR_CELLS.map((day, idx) => {
-            const isTarget = day === EVENT_TICKET.calendarHighlightDay
+          {calendarCells.map((day, idx) => {
+            const isTarget = day === config.calendarHighlightDay
             return (
               <div
                 key={`cal-${idx}`}
@@ -308,7 +310,7 @@ export function SaveTheDateSection() {
           </div>
 
           <ol className="divide-y divide-ink/8">
-            {EVENT_TICKET.timeline.map((item, idx) => (
+            {config.timeline.map((item, idx) => (
               <motion.li
                 key={item.time}
                 initial={{ opacity: 0, x: 24 }}
@@ -362,11 +364,11 @@ export function SaveTheDateSection() {
           transition={{ duration: 0.7, ease: EASE_CINEMA }}
           className="font-geo text-[9.5px] font-medium tracking-[0.28em] text-muted uppercase"
         >
-          DRESSCODE · {EVENT_TICKET.dresscodeHeading}
+          DRESSCODE · {config.dresscodeHeading}
         </motion.p>
 
         <div className="mt-4 flex items-center justify-center gap-5">
-          {EVENT_TICKET.dresscodeSwatches.map((swatch, idx) => {
+          {config.dresscodeSwatches.map((swatch, idx) => {
             const isSelected = selectedSwatchIdx === idx
             return (
               <motion.button
@@ -450,10 +452,10 @@ export function SaveTheDateSection() {
           ĐỊA ĐIỂM TỔ CHỨC
         </p>
         <p className="relative mt-2 font-serif text-[24px] leading-snug font-normal text-ink">
-          {EVENT_TICKET.venueName}
+          {config.venueName}
         </p>
         <p className="relative mx-auto mt-1 max-w-[300px] text-[12.5px] leading-relaxed font-light text-muted">
-          {EVENT_TICKET.venueAddress}
+          {config.venueAddress}
         </p>
 
         {/* Embedded Google Maps iframe */}
@@ -466,7 +468,7 @@ export function SaveTheDateSection() {
         >
           <iframe
             title="Bản đồ địa điểm Lễ Tốt Nghiệp"
-            src={EVENT_TICKET.googleMapsEmbedUrl}
+            src={config.googleMapsEmbedUrl}
             loading="lazy"
             referrerPolicy="no-referrer-when-downgrade"
             className="h-[210px] w-full border-0"
@@ -476,7 +478,7 @@ export function SaveTheDateSection() {
         {/* Sleek Horizontal Action Buttons */}
         <div className="mt-4 grid grid-cols-2 gap-2.5">
           <motion.a
-            href={EVENT_TICKET.googleMapsUrl}
+            href={config.googleMapsUrl}
             target="_blank"
             rel="noopener noreferrer"
             whileHover={{ y: -1.5 }}
@@ -488,7 +490,7 @@ export function SaveTheDateSection() {
           </motion.a>
           <motion.button
             type="button"
-            onClick={downloadCeremonyIcs}
+            onClick={() => downloadCeremonyIcs(config)}
             whileHover={{ y: -1.5 }}
             whileTap={{ scale: 0.97 }}
             className="inline-flex cursor-pointer items-center justify-center gap-1.5 rounded-full border border-ink/20 bg-canvas px-4 py-2.5 text-[12px] font-medium text-ink transition-colors hover:border-ink hover:bg-obsidian hover:text-white"

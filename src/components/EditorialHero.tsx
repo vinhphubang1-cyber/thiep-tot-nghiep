@@ -1,10 +1,11 @@
 import { useRef } from 'react'
 import { motion, useScroll, useTransform } from 'framer-motion'
-import { INVITATION_INFO } from '../data/invitation'
+import { useInvitationConfig } from '../context/InvitationConfigContext'
 
 const EASE_CINEMA = [0.22, 1, 0.36, 1] as const
 
 export function EditorialHero() {
+  const { config } = useInvitationConfig()
   const heroRef = useRef<HTMLElement | null>(null)
   const { scrollYProgress } = useScroll({
     target: heroRef,
@@ -33,7 +34,7 @@ export function EditorialHero() {
           className="h-full w-full will-change-transform"
         >
           <img
-            src={INVITATION_INFO.heroImage}
+            src={config.heroImage}
             alt="Ảnh bìa lễ tốt nghiệp"
             className="editorial-photo animate-ken-burns h-full w-full object-cover object-center"
           />
@@ -58,9 +59,9 @@ export function EditorialHero() {
           transition={{ duration: 0.9, delay: 0.15, ease: EASE_CINEMA }}
           className="absolute inset-x-0 top-16 flex items-center justify-between px-6 font-geo text-[9.5px] font-medium tracking-[0.24em] text-white/92 uppercase drop-shadow-[0_1px_6px_rgba(0,0,0,0.3)]"
         >
-          <span>{INVITATION_INFO.topLineLeft}</span>
-          <span>{INVITATION_INFO.topLineCenter}</span>
-          <span>{INVITATION_INFO.topLineRight}</span>
+          <span>{config.topLineLeft}</span>
+          <span>{config.topLineCenter}</span>
+          <span>{config.topLineRight}</span>
         </motion.div>
       </div>
 
@@ -75,7 +76,7 @@ export function EditorialHero() {
           transition={{ duration: 0.95, delay: 0.16, ease: EASE_CINEMA }}
           className="font-script text-[62px] leading-[0.8] text-champagne drop-shadow-[0_2px_10px_rgba(255,255,255,0.85)]"
         >
-          {INVITATION_INFO.scriptTitle}
+          {config.scriptTitle}
         </motion.p>
 
         <motion.h1
@@ -84,7 +85,7 @@ export function EditorialHero() {
           transition={{ duration: 1.0, delay: 0.28, ease: EASE_CINEMA }}
           className="mt-2 font-geo text-[24px] leading-snug font-extralight text-ink uppercase sm:text-[26px]"
         >
-          {INVITATION_INFO.vietnameseTitle}
+          {config.vietnameseTitle}
         </motion.h1>
 
         <motion.p
@@ -93,7 +94,7 @@ export function EditorialHero() {
           transition={{ duration: 0.85, delay: 0.42, ease: EASE_CINEMA }}
           className="mt-2.5 font-geo text-[11.5px] font-normal tracking-[0.3em] text-muted tabular-nums"
         >
-          {INVITATION_INFO.dateDots}
+          {config.dateDots}
         </motion.p>
 
         {/* Minimal Kinetic Scroll Cue — dissolves cleanly as soon as guest starts scrolling */}

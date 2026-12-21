@@ -7,13 +7,12 @@ import {
   type PanInfo,
 } from 'framer-motion'
 import { ChevronLeft, ChevronRight, X } from 'lucide-react'
-import { FILM_FRAMES, type FilmFrame } from '../data/invitation'
+import { useInvitationConfig } from '../context/InvitationConfigContext'
+import type { FilmFrame } from '../data/invitation'
 import { playCameraShutter } from '../utils/soundEffects'
 
 const EASE_CINEMA = [0.22, 1, 0.36, 1] as const
 const SPROCKET_COUNT = 26
-const MARQUEE_TEXT =
-  'CLASS OF 2026  ·  GRADUATION MEMORIES  ·  ANALOG 35MM  ·  15.08.2027  ·  '
 
 function ScrollZoomFilmFrame({
   frame,
@@ -98,11 +97,13 @@ function ScrollZoomFilmFrame({
 }
 
 export function KodakFilmStrip() {
+  const { config } = useInvitationConfig()
+  const frames = config.filmFrames
   const [selectedIdx, setSelectedIdx] = useState<number | null>(null)
   const [direction, setDirection] = useState<number>(1)
   const sectionRef = useRef<HTMLElement | null>(null)
   const filmRollRef = useRef<HTMLDivElement | null>(null)
-  const total = FILM_FRAMES.length
+  const total = frames.length
 
   const { scrollYProgress: sectionProgress } = useScroll({
     target: sectionRef,
@@ -150,7 +151,7 @@ export function KodakFilmStrip() {
     return () => window.removeEventListener('keydown', onKeyDown)
   }, [selectedIdx])
 
-  const activeFrame = selectedIdx !== null ? FILM_FRAMES[selectedIdx] : null
+  const activeFrame = selectedIdx !== null ? frames[selectedIdx] : null
 
   return (
     <section
@@ -190,10 +191,10 @@ export function KodakFilmStrip() {
         className="overflow-hidden border-y border-ink/8 bg-alabaster/80 py-2"
       >
         <div className="animate-editorial-marquee font-geo text-[9px] font-medium tracking-[0.28em] whitespace-nowrap text-muted uppercase">
-          <span className="pr-4">{MARQUEE_TEXT}</span>
-          <span className="pr-4">{MARQUEE_TEXT}</span>
-          <span className="pr-4">{MARQUEE_TEXT}</span>
-          <span className="pr-4">{MARQUEE_TEXT}</span>
+          <span className="pr-4">{config.filmMarqueeText}</span>
+          <span className="pr-4">{config.filmMarqueeText}</span>
+          <span className="pr-4">{config.filmMarqueeText}</span>
+          <span className="pr-4">{config.filmMarqueeText}</span>
         </div>
       </div>
 
@@ -272,7 +273,7 @@ export function KodakFilmStrip() {
 
         {/* 3 Stacked Scroll-Zoom Analog Film Frames */}
         <div className="space-y-6 px-8">
-          {FILM_FRAMES.map((frame, idx) => (
+          {frames.map((frame, idx) => (
             <ScrollZoomFilmFrame
               key={frame.id}
               frame={frame}
@@ -289,7 +290,7 @@ export function KodakFilmStrip() {
         {/* Bottom film edge code */}
         <div className="mt-5 flex items-center justify-between px-9 font-geo text-[8.5px] font-medium tracking-[0.24em] text-champagne-soft/65 uppercase">
           <span>SAFETY FILM 5063</span>
-          <span>15 · 08 · 2027</span>
+          <span>{config.dateDots}</span>
         </div>
       </div>
 

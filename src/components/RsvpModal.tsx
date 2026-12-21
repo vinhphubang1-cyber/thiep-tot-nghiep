@@ -10,8 +10,8 @@ import {
   Wand2,
   X,
 } from 'lucide-react'
+import { useInvitationConfig } from '../context/InvitationConfigContext'
 import {
-  EVENT_TICKET,
   GUEST_ROLE_TAGS,
   WISH_SUGGESTIONS,
   type GuestbookWish,
@@ -74,6 +74,7 @@ export function RsvpModal({
   onWishesUpdated,
   onSubmissionSaved,
 }: RsvpModalProps) {
+  const { config } = useInvitationConfig()
   const [savedSubmission, setSavedSubmission] = useState<RsvpSubmission | null>(
     () => loadSavedRsvp(),
   )
@@ -167,7 +168,7 @@ export function RsvpModal({
     if (!savedSubmission || isDownloading) return
     setIsDownloading(true)
     try {
-      await downloadGuestTicketPng(savedSubmission)
+      await downloadGuestTicketPng(savedSubmission, config)
     } finally {
       setIsDownloading(false)
     }
@@ -478,13 +479,14 @@ export function RsvpModal({
                     <div className="flex items-center justify-between border-t border-ink/8 pt-2.5">
                       <span className="text-muted">Thời gian</span>
                       <span className="font-medium text-ink">
-                        {EVENT_TICKET.dateDisplay} · 08:30
+                        {config.dateDisplay} ·{' '}
+                        {config.timeDisplay.split('—')[0]?.trim() || '08:30'}
                       </span>
                     </div>
                     <div className="flex items-center justify-between">
                       <span className="text-muted">Địa điểm</span>
                       <span className="font-medium text-ink">
-                        {EVENT_TICKET.venueName}
+                        {config.venueName}
                       </span>
                     </div>
 

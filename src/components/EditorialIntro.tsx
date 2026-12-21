@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
 import { motion, useInView, useScroll, useTransform } from 'framer-motion'
-import { INVITATION_INFO, MILESTONE_HIGHLIGHTS } from '../data/invitation'
+import { useInvitationConfig } from '../context/InvitationConfigContext'
 
 interface EditorialIntroProps {
   guestName: string
@@ -69,6 +69,7 @@ function AnimatedMilestoneValue({ targetText }: { targetText: string }) {
 }
 
 export function EditorialIntro({ guestName }: EditorialIntroProps) {
+  const { config } = useInvitationConfig()
   const sectionRef = useRef<HTMLElement | null>(null)
   const spreadRef = useRef<HTMLDivElement | null>(null)
 
@@ -131,7 +132,7 @@ export function EditorialIntro({ guestName }: EditorialIntroProps) {
           transition={{ duration: 0.85, delay: 0.16, ease: EASE_CINEMA }}
           className="mx-auto mt-4 max-w-[330px] text-[13.5px] leading-[1.85] font-light text-balance text-muted"
         >
-          {INVITATION_INFO.introQuote}
+          {config.introQuote}
         </motion.p>
 
         {/* Clean editorial graduate lockup */}
@@ -151,13 +152,13 @@ export function EditorialIntro({ guestName }: EditorialIntroProps) {
             transition={{ duration: 0.85, delay: 0.18, ease: EASE_CINEMA }}
           >
             <p className="font-serif text-[26px] leading-snug font-normal tracking-[0.01em] text-ink">
-              {INVITATION_INFO.graduateName}
+              {config.graduateName}
             </p>
             <p className="mt-1 font-geo text-[10px] font-medium tracking-[0.2em] text-muted uppercase">
-              {INVITATION_INFO.degreeLine}
+              {config.degreeLine}
             </p>
             <p className="mt-1 text-[13px] font-normal text-ink/80">
-              {INVITATION_INFO.university}
+              {config.university}
             </p>
           </motion.div>
         </div>
@@ -184,7 +185,7 @@ export function EditorialIntro({ guestName }: EditorialIntroProps) {
             className="aspect-[3/4] w-full overflow-hidden rounded-[6px] bg-alabaster"
           >
             <motion.img
-              src={INVITATION_INFO.spreadLeftImage}
+              src={config.spreadLeftImage}
               alt="Góc thư viện giảng đường ngập nắng"
               initial={{ scale: 1.14 }}
               whileInView={{ scale: 1 }}
@@ -194,8 +195,8 @@ export function EditorialIntro({ guestName }: EditorialIntroProps) {
             />
           </motion.div>
           <figcaption className="flex items-center justify-between pt-0.5 font-geo text-[9px] font-medium tracking-[0.2em] text-muted uppercase">
-            <span>2022 — 2026</span>
-            <span className="text-champagne">CHAPTER 04</span>
+            <span>{config.spreadBadgeLeft}</span>
+            <span className="text-champagne">{config.spreadBadgeRight}</span>
           </figcaption>
         </motion.figure>
 
@@ -215,7 +216,7 @@ export function EditorialIntro({ guestName }: EditorialIntroProps) {
             className="aspect-[3/4] w-full overflow-hidden rounded-[6px] bg-alabaster"
           >
             <motion.img
-              src={INVITATION_INFO.spreadRightImage}
+              src={config.spreadRightImage}
               alt="Sổ tay và ly cà phê trong những buổi học nhóm"
               initial={{ scale: 1.14 }}
               whileInView={{ scale: 1 }}
@@ -225,7 +226,7 @@ export function EditorialIntro({ guestName }: EditorialIntroProps) {
             />
           </motion.div>
           <figcaption className="text-[12.5px] leading-relaxed font-light text-muted">
-            Bốn năm không quá dài, nhưng đủ để nhớ cả đời.
+            {config.spreadCaptionRight}
           </figcaption>
         </motion.figure>
       </div>
@@ -238,7 +239,7 @@ export function EditorialIntro({ guestName }: EditorialIntroProps) {
         transition={{ duration: 0.85, ease: EASE_CINEMA }}
         className="mt-16 grid grid-cols-3 divide-x divide-ink/10 border-y border-ink/10 py-5"
       >
-        {MILESTONE_HIGHLIGHTS.map((item, idx) => (
+        {config.milestones.map((item, idx) => (
           <motion.div
             key={item.label}
             initial={{ opacity: 0, y: 10 }}

@@ -7,7 +7,7 @@ import {
   type PanInfo,
 } from 'framer-motion'
 import { ChevronLeft, ChevronRight, Expand, X } from 'lucide-react'
-import { LOOKBOOK_GALLERY } from '../data/invitation'
+import { useInvitationConfig } from '../context/InvitationConfigContext'
 import { playCameraShutter } from '../utils/soundEffects'
 
 const EASE_CINEMA = [0.22, 1, 0.36, 1] as const
@@ -17,6 +17,8 @@ const EASE_CINEMA = [0.22, 1, 0.36, 1] as const
  * with scroll-linked shutter reveal, watermark drift, and swipeable full-album Lightbox.
  */
 export function EditorialLookbookGallery() {
+  const { config } = useInvitationConfig()
+  const gallery = config.lookbookGallery
   const [selectedIdx, setSelectedIdx] = useState<number | null>(null)
   const [direction, setDirection] = useState(1)
   const sectionRef = useRef<HTMLElement | null>(null)
@@ -28,10 +30,10 @@ export function EditorialLookbookGallery() {
   const watermarkX = useTransform(scrollYProgress, [0, 1], [-24, 24])
   const rightTileY = useTransform(scrollYProgress, [0, 1], [16, -20])
 
-  const total = LOOKBOOK_GALLERY.length
-  const featurePhoto = LOOKBOOK_GALLERY[0]
-  const portraitLeft = LOOKBOOK_GALLERY[1]
-  const portraitRight = LOOKBOOK_GALLERY[2]
+  const total = gallery.length
+  const featurePhoto = gallery[0]
+  const portraitLeft = gallery[1]
+  const portraitRight = gallery[2]
 
   const openPhoto = (idx: number) => {
     setDirection(1)
@@ -70,7 +72,7 @@ export function EditorialLookbookGallery() {
     return () => window.removeEventListener('keydown', onKeyDown)
   }, [selectedIdx])
 
-  const activeItem = selectedIdx !== null ? LOOKBOOK_GALLERY[selectedIdx] : null
+  const activeItem = selectedIdx !== null ? gallery[selectedIdx] : null
 
   return (
     <section

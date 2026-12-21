@@ -7,22 +7,25 @@ import {
   FileSpreadsheet,
   Link2,
   MessageSquare,
+  SlidersHorizontal,
   Users,
   X,
 } from 'lucide-react'
-import { INVITATION_INFO, type GuestbookWish } from '../data/invitation'
+import { useInvitationConfig } from '../context/InvitationConfigContext'
+import type { GuestbookWish } from '../data/invitation'
 import {
   getGoogleSheetsWebhookUrl,
   loadAllRsvps,
   saveGoogleSheetsWebhookUrl,
 } from '../lib/rsvpApi'
+import { HostContentEditor } from './HostContentEditor'
 
 interface HostStudioPanelProps {
   wishes: GuestbookWish[]
   onPreviewAsGuest: () => void
 }
 
-type HostTab = 'links' | 'rsvps' | 'sheets'
+type HostTab = 'editor' | 'links' | 'rsvps' | 'sheets'
 
 const GUEST_LIST_KEY = 'thiep_tot_nghiep_host_guests_v1'
 const SENT_TRACKER_KEY = 'thiep_tot_nghiep_host_sent_v1'
@@ -61,7 +64,8 @@ export function HostStudioPanel({
   wishes,
   onPreviewAsGuest,
 }: HostStudioPanelProps) {
-  const [activeTab, setActiveTab] = useState<HostTab>('links')
+  const { config } = useInvitationConfig()
+  const [activeTab, setActiveTab] = useState<HostTab>('editor')
   const [guestListRaw, setGuestListRaw] = useState<string>(() => {
     if (typeof window === 'undefined') return DEFAULT_GUEST_LIST
     return window.localStorage.getItem(GUEST_LIST_KEY) || DEFAULT_GUEST_LIST
@@ -193,7 +197,7 @@ export function HostStudioPanel({
               HOST STUDIO · CHẾ ĐỘ CHỦ TIỆC
             </p>
             <h1 className="mt-1 font-serif text-[24px] leading-tight font-light">
-              Quản lý thiệp {INVITATION_INFO.vietnameseTitle}
+              Quản lý thiệp {config.vietnameseTitle}
             </h1>
           </div>
           <button
@@ -209,8 +213,20 @@ export function HostStudioPanel({
         {/* Tabs */}
         <nav
           aria-label="Mục quản lý chủ tiệc"
-          className="grid grid-cols-3 border-b border-ink/10 bg-alabaster/70 text-[12px] font-medium"
+          className="grid grid-cols-2 border-b border-ink/10 bg-alabaster/70 text-[12px] font-medium sm:grid-cols-4"
         >
+          <button
+            type="button"
+            onClick={() => setActiveTab('editor')}
+            className={`flex cursor-pointer items-center justify-center gap-1.5 py-3.5 transition-colors ${
+              activeTab === 'editor'
+                ? 'border-b-2 border-obsidian bg-canvas text-ink'
+                : 'text-muted hover:text-ink'
+            }`}
+          >
+            <SlidersHorizontal className="h-3.5 w-3.5 text-champagne" />
+            <span>Sửa nội dung</span>
+          </button>
           <button
             type="button"
             onClick={() => setActiveTab('links')}
@@ -221,7 +237,7 @@ export function HostStudioPanel({
             }`}
           >
             <Link2 className="h-3.5 w-3.5 text-champagne" />
-            <span>Tạo link hàng loạt</span>
+            <span>Tạo link mời</span>
           </button>
           <button
             type="button"
@@ -250,6 +266,11 @@ export function HostStudioPanel({
         </nav>
 
         <div className="p-6">
+          {/* TAB 0: FULL CONTENT & TEXT CUSTOMIZATION EDITOR */}
+          {activeTab === 'editor' && (
+            <HostContentEditor onPreviewAsGuest={onPreviewAsGuest} />
+          )}
+
           {/* TAB 1: BULK PERSONALIZED INVITE LINK GENERATOR */}
           {activeTab === 'links' && (
             <div className="space-y-5">

@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
 import { AnimatePresence, motion } from 'framer-motion'
 import { Music, Pause, Play, VolumeX } from 'lucide-react'
-import { INVITATION_INFO } from '../data/invitation'
+import { useInvitationConfig } from '../context/InvitationConfigContext'
 
 interface MusicToggleProps {
   isPlaying: boolean
@@ -21,6 +21,7 @@ export function MusicToggle({
   onToggle,
   pauseAutoScrollExternal = false,
 }: MusicToggleProps) {
+  const { config } = useInvitationConfig()
   const [showSongToast, setShowSongToast] = useState(true)
   const [isAutoScrolling, setIsAutoScrolling] = useState(false)
   const rafRef = useRef<number | null>(null)
@@ -110,7 +111,7 @@ export function MusicToggle({
               className="pointer-events-none mr-2 rounded-full border border-white/30 bg-obsidian/78 px-3.5 py-1.5 text-[11px] font-light whitespace-nowrap text-white/95 shadow-md backdrop-blur-md"
             >
               <span className="text-champagne-soft">Đang phát</span> ·{' '}
-              {INVITATION_INFO.audioTitle}
+              {config.audioTitle}
             </motion.div>
           )}
         </AnimatePresence>

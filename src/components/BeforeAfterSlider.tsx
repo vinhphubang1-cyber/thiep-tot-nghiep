@@ -1,7 +1,7 @@
 import { useRef, useState, type PointerEvent } from 'react'
 import { motion } from 'framer-motion'
 import { MoveHorizontal } from 'lucide-react'
-import { BEFORE_AFTER_MEMORY } from '../data/invitation'
+import { useInvitationConfig } from '../context/InvitationConfigContext'
 
 const EASE_CINEMA = [0.22, 1, 0.36, 1] as const
 
@@ -10,6 +10,8 @@ const EASE_CINEMA = [0.22, 1, 0.36, 1] as const
  * Guests drag left or right across the 4:3 frame to relive freshman year -> graduation day.
  */
 export function BeforeAfterSlider() {
+  const { config } = useInvitationConfig()
+  const ba = config.beforeAfter
   const [position, setPosition] = useState(50)
   const [isDragging, setIsDragging] = useState(false)
   const containerRef = useRef<HTMLDivElement | null>(null)
@@ -86,8 +88,8 @@ export function BeforeAfterSlider() {
         >
           {/* Base Layer: 2026 Graduation Day (Right Side) */}
           <img
-            src={BEFORE_AFTER_MEMORY.afterSrc}
-            alt={BEFORE_AFTER_MEMORY.afterAlt}
+            src={ba.afterSrc}
+            alt={ba.afterAlt}
             draggable={false}
             className="editorial-photo pointer-events-none absolute inset-0 h-full w-full object-cover object-center"
           />
@@ -98,8 +100,8 @@ export function BeforeAfterSlider() {
             className="pointer-events-none absolute inset-0"
           >
             <img
-              src={BEFORE_AFTER_MEMORY.beforeSrc}
-              alt={BEFORE_AFTER_MEMORY.beforeAlt}
+              src={ba.beforeSrc}
+              alt={ba.beforeAlt}
               draggable={false}
               className="editorial-photo h-full w-full object-cover object-center"
             />
@@ -107,10 +109,10 @@ export function BeforeAfterSlider() {
 
           {/* Subtle Corner Year Badges */}
           <span className="pointer-events-none absolute top-3 left-3 rounded-full border border-white/35 bg-obsidian/65 px-2.5 py-1 font-geo text-[9px] font-medium tracking-[0.2em] text-white uppercase backdrop-blur-sm">
-            {BEFORE_AFTER_MEMORY.beforeLabel}
+            {ba.beforeLabel}
           </span>
           <span className="pointer-events-none absolute top-3 right-3 rounded-full border border-champagne-soft/45 bg-obsidian/72 px-2.5 py-1 font-geo text-[9px] font-medium tracking-[0.2em] text-champagne-soft uppercase backdrop-blur-sm">
-            {BEFORE_AFTER_MEMORY.afterLabel}
+            {ba.afterLabel}
           </span>
 
           {/* Vertical Champagne Hairline Divider + Tactile Circular Handle */}
@@ -134,7 +136,7 @@ export function BeforeAfterSlider() {
             className="pointer-events-none absolute inset-x-0 bottom-0 h-14 bg-gradient-to-t from-black/55 to-transparent"
           />
           <p className="pointer-events-none absolute inset-x-4 bottom-2.5 text-center text-[11.5px] font-light text-white/95 drop-shadow">
-            {BEFORE_AFTER_MEMORY.caption}
+            {ba.caption}
           </p>
         </div>
 

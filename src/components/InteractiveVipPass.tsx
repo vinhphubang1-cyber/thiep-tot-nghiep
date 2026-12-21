@@ -7,7 +7,7 @@ import {
 } from 'framer-motion'
 import { Download, PenTool, Sparkles } from 'lucide-react'
 import QRCode from 'qrcode'
-import { EVENT_TICKET, INVITATION_INFO } from '../data/invitation'
+import { useInvitationConfig } from '../context/InvitationConfigContext'
 import type { RsvpSubmission } from '../lib/rsvpApi'
 import { downloadGuestTicketPng } from '../utils/ticketCanvas'
 
@@ -28,6 +28,7 @@ export function InteractiveVipPass({
   savedRsvp,
   onOpenRsvp,
 }: InteractiveVipPassProps) {
+  const { config } = useInvitationConfig()
   const cardRef = useRef<HTMLDivElement | null>(null)
   const [qrDataUrl, setQrDataUrl] = useState('')
   const [isDownloading, setIsDownloading] = useState(false)
@@ -110,7 +111,7 @@ export function InteractiveVipPass({
         wish: '',
         submittedAt: new Date().toISOString(),
       }
-      await downloadGuestTicketPng(payload)
+      await downloadGuestTicketPng(payload, config)
     } finally {
       setIsDownloading(false)
     }
@@ -197,10 +198,10 @@ export function InteractiveVipPass({
               {/* Script Lockup */}
               <div className="mt-4">
                 <p className="font-script text-[44px] leading-[0.86] text-champagne-soft">
-                  {INVITATION_INFO.scriptTitle}
+                  {config.scriptTitle}
                 </p>
                 <p className="mt-2.5 font-geo text-[10px] font-light tracking-[0.32em] text-white/70 uppercase">
-                  {INVITATION_INFO.vietnameseTitle}
+                  {config.vietnameseTitle}
                 </p>
               </div>
 
@@ -223,10 +224,10 @@ export function InteractiveVipPass({
               <div className="mt-5 flex items-end justify-between gap-3 border-t border-white/12 pt-4">
                 <div className="min-w-0 space-y-1">
                   <p className="font-geo text-[10.5px] font-medium tracking-[0.18em] text-champagne-soft tabular-nums">
-                    {INVITATION_INFO.dateDots} · 08:30
+                    {config.dateDots} · {config.timeDisplay.split('—')[0]?.trim() || '08:30'}
                   </p>
                   <p className="truncate text-[12px] font-light text-white/75">
-                    {EVENT_TICKET.venueName}
+                    {config.venueName}
                   </p>
                   {savedRsvp?.signatureDataUrl ? (
                     <div className="pt-1.5">

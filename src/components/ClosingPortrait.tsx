@@ -1,9 +1,8 @@
 import { useRef, useState } from 'react'
 import { motion, useScroll, useTransform } from 'framer-motion'
+import { useInvitationConfig } from '../context/InvitationConfigContext'
 import {
-  CLOSING_SECTION,
   COMMUNITY_REACTIONS,
-  INVITATION_INFO,
   type GuestbookWish,
 } from '../data/invitation'
 import { incrementReactionCount, loadReactionCounts } from '../lib/rsvpApi'
@@ -17,6 +16,7 @@ interface ClosingPortraitProps {
 const EASE_CINEMA = [0.22, 1, 0.36, 1] as const
 
 export function ClosingPortrait({ wishes, onOpenRsvp }: ClosingPortraitProps) {
+  const { config } = useInvitationConfig()
   const [reactionCounts, setReactionCounts] = useState<Record<string, number>>(
     () => loadReactionCounts(),
   )
@@ -165,7 +165,7 @@ export function ClosingPortrait({ wishes, onOpenRsvp }: ClosingPortraitProps) {
             className="h-full w-full will-change-transform"
           >
             <img
-              src={INVITATION_INFO.closingImage}
+              src={config.closingImage}
               alt="Ảnh tốt nghiệp dưới ánh nắng hoàng hôn"
               className="editorial-photo animate-ken-burns h-full w-full object-cover object-center"
             />
@@ -192,7 +192,7 @@ export function ClosingPortrait({ wishes, onOpenRsvp }: ClosingPortraitProps) {
               transition={{ duration: 0.95, ease: EASE_CINEMA }}
               className="font-script text-[62px] leading-[0.82] text-champagne-soft drop-shadow-[0_2px_16px_rgba(0,0,0,0.4)]"
             >
-              {CLOSING_SECTION.scriptWord}
+              {config.closingScriptWord}
             </motion.p>
             <motion.p
               initial={{ opacity: 0, y: 16 }}
@@ -201,7 +201,7 @@ export function ClosingPortrait({ wishes, onOpenRsvp }: ClosingPortraitProps) {
               transition={{ duration: 0.85, delay: 0.14, ease: EASE_CINEMA }}
               className="mx-auto mt-3 max-w-[310px] text-[13px] leading-[1.75] font-light text-balance text-white/85"
             >
-              {CLOSING_SECTION.message}
+              {config.closingMessage}
             </motion.p>
             <motion.div
               initial={{ opacity: 0, y: 14 }}
@@ -210,10 +210,10 @@ export function ClosingPortrait({ wishes, onOpenRsvp }: ClosingPortraitProps) {
               transition={{ duration: 0.85, delay: 0.26, ease: EASE_CINEMA }}
             >
               <p className="mt-4 font-serif text-[21px] font-light tracking-[0.03em] text-white">
-                {INVITATION_INFO.graduateName}
+                {config.graduateName}
               </p>
               <p className="mt-1 font-geo text-[9.5px] tracking-[0.26em] text-white/55 uppercase">
-                {INVITATION_INFO.dateDots}
+                {config.dateDots}
               </p>
             </motion.div>
           </div>
