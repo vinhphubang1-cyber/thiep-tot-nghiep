@@ -2,6 +2,7 @@ import { useRef, useState, type FormEvent } from 'react'
 import { motion } from 'framer-motion'
 import { ArrowRight, Music } from 'lucide-react'
 import { INVITATION_INFO } from '../data/invitation'
+import { playPaperSlide } from '../utils/soundEffects'
 
 interface IntroCurtainProps {
   initialUrlName: string
@@ -33,8 +34,9 @@ export function IntroCurtain({
       return
     }
 
-    // Trigger guest name sync + background audio synchronously on user gesture
+    // Trigger guest name sync + background audio + subtle hardcover slide sound synchronously on user gesture
     onPrepareEnter(trimmedName)
+    playPaperSlide()
     setIsSplitting(true)
 
     window.setTimeout(() => {

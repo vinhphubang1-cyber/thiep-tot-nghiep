@@ -1,17 +1,20 @@
-import { useMemo, useState } from 'react'
+import { useEffect, useMemo, useState } from 'react'
 import { AmbientBokeh } from './components/AmbientBokeh'
 import { ClosingPortrait } from './components/ClosingPortrait'
 import { DesktopQrCard } from './components/DesktopQrCard'
 import { EditorialHero } from './components/EditorialHero'
 import { EditorialIntro } from './components/EditorialIntro'
+import { EditorialLookbookGallery } from './components/EditorialLookbookGallery'
 import { FloatingActionBar } from './components/FloatingActionBar'
 import { InteractiveVipPass } from './components/InteractiveVipPass'
 import { IntroCurtain } from './components/IntroCurtain'
 import { KodakFilmStrip } from './components/KodakFilmStrip'
 import { MusicToggle } from './components/MusicToggle'
+import { PhotoboothStudio } from './components/PhotoboothStudio'
 import { ReadingProgress } from './components/ReadingProgress'
 import { RsvpModal } from './components/RsvpModal'
 import { SaveTheDateSection } from './components/SaveTheDateSection'
+import { ScratchRevealCard } from './components/ScratchRevealCard'
 import {
   getRawGuestNameFromUrl,
   INVITATION_INFO,
@@ -23,6 +26,7 @@ import {
   loadSavedRsvp,
   type RsvpSubmission,
 } from './lib/rsvpApi'
+import { setFoleyEnabled } from './utils/soundEffects'
 
 function App() {
   const initialUrlName = useMemo(() => getRawGuestNameFromUrl(), [])
@@ -39,8 +43,16 @@ function App() {
   )
   const { isPlaying, startAudio, toggleAudio } = useBackgroundAudio()
 
+  // Sync studio micro-sounds cleanly with the master sound toggle once inside
+  useEffect(() => {
+    if (hasEntered) {
+      setFoleyEnabled(isPlaying)
+    }
+  }, [hasEntered, isPlaying])
+
   const handlePrepareEnter = (enteredName: string) => {
     setGuestName(enteredName)
+    setFoleyEnabled(true)
     startAudio()
   }
 
@@ -63,8 +75,11 @@ function App() {
       <main className="artboard-shadow relative mx-auto w-full max-w-[430px] overflow-hidden bg-canvas text-ink sm:rounded-[6px]">
         <EditorialHero />
         <EditorialIntro guestName={guestName} />
+        <ScratchRevealCard guestName={guestName} />
         <KodakFilmStrip />
+        <EditorialLookbookGallery />
         <SaveTheDateSection />
+        <PhotoboothStudio guestName={guestName} />
         <InteractiveVipPass
           guestName={guestName}
           savedRsvp={savedRsvp}

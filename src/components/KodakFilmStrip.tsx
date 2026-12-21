@@ -8,6 +8,7 @@ import {
 } from 'framer-motion'
 import { ChevronLeft, ChevronRight, X } from 'lucide-react'
 import { FILM_FRAMES, type FilmFrame } from '../data/invitation'
+import { playCameraShutter } from '../utils/soundEffects'
 
 const EASE_CINEMA = [0.22, 1, 0.36, 1] as const
 const SPROCKET_COUNT = 26
@@ -118,11 +119,13 @@ export function KodakFilmStrip() {
   const goPrev = () => {
     setDirection(-1)
     setSelectedIdx((prev) => (prev === null ? null : (prev - 1 + total) % total))
+    playCameraShutter()
   }
 
   const goNext = () => {
     setDirection(1)
     setSelectedIdx((prev) => (prev === null ? null : (prev + 1) % total))
+    playCameraShutter()
   }
 
   const handleDragEnd = (
@@ -277,6 +280,7 @@ export function KodakFilmStrip() {
               onSelect={() => {
                 setDirection(1)
                 setSelectedIdx(idx)
+                playCameraShutter()
               }}
             />
           ))}

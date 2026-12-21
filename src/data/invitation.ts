@@ -43,11 +43,51 @@ export const INVITATION_INFO = {
     'Bốn năm thanh xuân gói gọn trong một buổi sáng thật đẹp — sự hiện diện của bạn sẽ làm khoảnh khắc trưởng thành này thêm trọn vẹn.',
   heroImage: '/assets/hero-photo.jpg',
   spreadLeftImage: '/assets/editorial-library.jpg',
-  spreadRightImage: '/assets/memory-1.jpg',
-  closingImage: '/assets/memory-3.jpg',
+  spreadRightImage: '/assets/gallery-1.jpg',
+  closingImage: '/assets/gallery-5.jpg',
   audioSrc: '/audio/bgm.mp3',
   audioTitle: 'Acoustic Memory',
 } as const
+
+export interface LookbookPhoto {
+  id: string
+  src: string
+  alt: string
+  caption: string
+}
+
+export const LOOKBOOK_GALLERY: LookbookPhoto[] = [
+  {
+    id: 'lookbook-1',
+    src: '/assets/gallery-2.jpg',
+    alt: 'Nhóm bạn khoác áo lễ phục tốt nghiệp sải bước dưới nắng sân trường',
+    caption: 'Cùng nhau bước qua cánh cổng giảng đường dưới nắng mai',
+  },
+  {
+    id: 'lookbook-2',
+    src: '/assets/gallery-3.jpg',
+    alt: 'Chiếc mũ cử nhân đặt trên chồng sách cạnh ô cửa thư viện đầy nắng',
+    caption: 'Góc lặng bình yên của bốn năm đèn sách',
+  },
+  {
+    id: 'lookbook-3',
+    src: '/assets/gallery-4.jpg',
+    alt: 'Bó hoa hồng kem tinh tế bên tà áo tốt nghiệp dưới ánh nắng chiều',
+    caption: 'Gói gọn hương sắc một ngày trưởng thành',
+  },
+  {
+    id: 'lookbook-4',
+    src: '/assets/gallery-1.jpg',
+    alt: 'Cuộn bằng tốt nghiệp thắt ruy băng champagne bên máy ảnh film 35mm',
+    caption: 'Tấm bằng nhỏ ghi dấu cả một hành trình lớn',
+  },
+  {
+    id: 'lookbook-5',
+    src: '/assets/gallery-5.jpg',
+    alt: 'Tung mũ cử nhân trong ánh hoàng hôn vàng rực',
+    caption: 'Khép lại chương cũ, mở ra bầu trời mới',
+  },
+]
 
 export const MILESTONE_HIGHLIGHTS = [
   { value: '1.460', label: 'Ngày trưởng thành' },
