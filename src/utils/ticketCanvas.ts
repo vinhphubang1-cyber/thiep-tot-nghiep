@@ -182,6 +182,24 @@ export async function downloadGuestTicketPng(
     38,
   )
 
+  // Optional Guest Handwritten Signature Stamp above Footer
+  if (submission.signatureDataUrl) {
+    const sigImg = await new Promise<HTMLImageElement | null>((resolve) => {
+      const img = new Image()
+      img.onload = () => resolve(img)
+      img.onerror = () => resolve(null)
+      img.src = submission.signatureDataUrl!
+    })
+    if (sigImg) {
+      const sigY = cardY + cardH - 350
+      ctx.fillStyle = '#B89768'
+      ctx.font = '500 18px "Manrope", sans-serif'
+      ctx.textAlign = 'left'
+      ctx.fillText('GUEST SIGNATURE', padX, sigY)
+      ctx.drawImage(sigImg, padX, sigY + 12, 300, 90)
+    }
+  }
+
   // 4. Footer Band inside Card
   const footerY = cardY + cardH - 210
   ctx.fillStyle = '#F8F6F3'

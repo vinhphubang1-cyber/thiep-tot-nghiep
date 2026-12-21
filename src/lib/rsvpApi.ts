@@ -12,6 +12,7 @@ export interface RsvpSubmission {
   status: AttendanceStatus
   guestsCount: number
   wish: string
+  signatureDataUrl?: string
   submittedAt: string
 }
 
@@ -20,6 +21,7 @@ export interface SubmitRsvpInput {
   status: AttendanceStatus
   guestsCount: number
   wish: string
+  signatureDataUrl?: string
   existingTicketCode?: string
 }
 
@@ -83,6 +85,7 @@ export async function submitRsvp(input: SubmitRsvpInput): Promise<{
 }> {
   const cleanedName = input.guestName.trim()
   const cleanedWish = input.wish.trim()
+  const cleanedSignature = input.signatureDataUrl?.trim() || undefined
   const nowIso = new Date().toISOString()
 
   const ticketCode = input.existingTicketCode || allocateTicketCode()
@@ -94,12 +97,13 @@ export async function submitRsvp(input: SubmitRsvpInput): Promise<{
     status: input.status,
     guestsCount: input.status === 'attending' ? Math.max(1, input.guestsCount) : 0,
     wish: cleanedWish,
+    signatureDataUrl: cleanedSignature,
     submittedAt: nowIso,
   }
 
   window.localStorage.setItem(STORAGE_KEYS.rsvp, JSON.stringify(submission))
 
-  if (cleanedWish) {
+  if (cleanedWish || cleanedSignature) {
     const existingStored =
       safeParseJson<GuestbookWish[]>(
         window.localStorage.getItem(STORAGE_KEYS.wishes),
@@ -108,7 +112,10 @@ export async function submitRsvp(input: SubmitRsvpInput): Promise<{
     const newWish: GuestbookWish = {
       id: `wish-${Date.now()}`,
       author: cleanedName,
-      message: cleanedWish,
+      message:
+        cleanedWish ||
+        'Chúc mừng ngày tốt nghiệp thật rực rỡ và đáng nhớ!',
+      signatureDataUrl: cleanedSignature,
       createdAt: nowIso,
     }
 

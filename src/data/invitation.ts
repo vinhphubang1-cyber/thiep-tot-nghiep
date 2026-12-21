@@ -23,6 +23,7 @@ export interface GuestbookWish {
   author: string
   message: string
   createdAt: string
+  signatureDataUrl?: string
 }
 
 export const INVITATION_INFO = {

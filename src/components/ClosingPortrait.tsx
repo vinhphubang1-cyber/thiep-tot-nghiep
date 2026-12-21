@@ -63,9 +63,18 @@ export function ClosingPortrait({ wishes, onOpenRsvp }: ClosingPortraitProps) {
               <p className="text-[13px] leading-[1.7] font-light text-ink/85">
                 “{wish.message}”
               </p>
-              <p className="mt-4 text-right font-serif text-[16px] font-light italic text-champagne">
-                — {wish.author}
-              </p>
+              <div className="mt-4 flex flex-col items-end">
+                {wish.signatureDataUrl && (
+                  <img
+                    src={wish.signatureDataUrl}
+                    alt={`Chữ ký tay của ${wish.author}`}
+                    className="mb-1 h-10 max-w-[160px] object-contain object-right opacity-90"
+                  />
+                )}
+                <p className="text-right font-serif text-[16px] font-light italic text-champagne">
+                  — {wish.author}
+                </p>
+              </div>
             </motion.article>
           ))}
         </div>

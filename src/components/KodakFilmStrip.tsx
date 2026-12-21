@@ -67,11 +67,20 @@ function ScrollZoomFilmFrame({
           transition={{ duration: 0.95, ease: EASE_CINEMA }}
           className="h-full w-full"
         >
+          {/* Darkroom silver-halide exposure reveal: warm overexposed blur -> crisp 35mm color */}
           <motion.img
             src={frame.src}
             alt={frame.alt}
             style={{ scale: imgScale, y: imgY }}
-            className="editorial-photo h-full w-full object-cover object-center will-change-transform"
+            initial={{
+              filter: 'brightness(1.36) contrast(0.84) sepia(0.32) blur(3.5px)',
+            }}
+            whileInView={{
+              filter: 'brightness(1) contrast(1.02) sepia(0) blur(0px)',
+            }}
+            viewport={{ once: true, amount: 0.3 }}
+            transition={{ duration: 1.2, ease: EASE_CINEMA }}
+            className="h-full w-full object-cover object-center will-change-transform"
           />
         </motion.div>
 
@@ -185,11 +194,47 @@ export function KodakFilmStrip() {
         </div>
       </div>
 
-      {/* Authentic Dark KODAK PORTRA 400 Film Strip with Scroll-Tracking Sprockets */}
+      {/* Authentic Dark KODAK PORTRA 400 Film Strip with Scroll-Tracking Sprockets & 35mm Light Leak */}
       <div
         ref={filmRollRef}
         className="relative w-full overflow-hidden bg-obsidian py-7 text-white"
       >
+        {/* Organic 35mm Warm Amber/Champagne Analog Light Leak drifting along film edge */}
+        <motion.div
+          aria-hidden="true"
+          animate={{
+            opacity: [0.16, 0.32, 0.14, 0.26, 0.16],
+            y: ['0%', '14%', '-6%', '8%', '0%'],
+          }}
+          transition={{
+            duration: 13,
+            repeat: Infinity,
+            ease: 'easeInOut',
+          }}
+          className="pointer-events-none absolute -top-10 -right-12 h-72 w-56 rounded-full blur-[44px]"
+          style={{
+            background:
+              'radial-gradient(circle, rgba(212,146,74,0.45) 0%, rgba(184,151,104,0.22) 48%, rgba(184,151,104,0) 100%)',
+          }}
+        />
+        <motion.div
+          aria-hidden="true"
+          animate={{
+            opacity: [0.12, 0.24, 0.1, 0.22, 0.12],
+            y: ['0%', '-12%', '6%', '0%'],
+          }}
+          transition={{
+            duration: 16,
+            delay: 2.5,
+            repeat: Infinity,
+            ease: 'easeInOut',
+          }}
+          className="pointer-events-none absolute -bottom-10 -left-14 h-64 w-52 rounded-full blur-[46px]"
+          style={{
+            background:
+              'radial-gradient(circle, rgba(168,84,66,0.36) 0%, rgba(184,151,104,0.16) 55%, rgba(184,151,104,0) 100%)',
+          }}
+        />
         {/* Left & Right Perforated Film Sprocket Rails gliding subtly with scroll */}
         <motion.div
           aria-hidden="true"

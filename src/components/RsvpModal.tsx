@@ -12,14 +12,17 @@ import {
   type AttendanceStatus,
   type RsvpSubmission,
 } from '../lib/rsvpApi'
+import { fireRsvpCelebration } from '../utils/confetti'
 import { playQuietPress } from '../utils/soundEffects'
 import { downloadGuestTicketPng } from '../utils/ticketCanvas'
+import { SignaturePad } from './SignaturePad'
 
 interface RsvpModalProps {
   isOpen: boolean
   initialGuestName: string
   onClose: () => void
   onWishesUpdated: (wishes: GuestbookWish[]) => void
+  onSubmissionSaved: (submission: RsvpSubmission) => void
 }
 
 const EASE_CINEMA = [0.22, 1, 0.36, 1] as const
@@ -29,6 +32,7 @@ export function RsvpModal({
   initialGuestName,
   onClose,
   onWishesUpdated,
+  onSubmissionSaved,
 }: RsvpModalProps) {
   const [savedSubmission, setSavedSubmission] = useState<RsvpSubmission | null>(
     () => loadSavedRsvp(),
@@ -44,6 +48,7 @@ export function RsvpModal({
       setGuestName(initialGuestName)
     }
   }, [initialGuestName, savedSubmission])
+
   const [status, setStatus] = useState<AttendanceStatus>(
     () => savedSubmission?.status ?? 'attending',
   )
@@ -51,6 +56,9 @@ export function RsvpModal({
     () => Math.max(1, savedSubmission?.guestsCount ?? 1),
   )
   const [wish, setWish] = useState<string>(() => savedSubmission?.wish ?? '')
+  const [signatureDataUrl, setSignatureDataUrl] = useState<string>(
+    () => savedSubmission?.signatureDataUrl ?? '',
+  )
   const [suggestionIdx, setSuggestionIdx] = useState<number>(0)
   const [nameError, setNameError] = useState<string>('')
   const [isSubmitting, setIsSubmitting] = useState(false)
@@ -77,13 +85,16 @@ export function RsvpModal({
         status,
         guestsCount,
         wish,
+        signatureDataUrl,
         existingTicketCode: savedSubmission?.ticketCode,
       })
 
       setSavedSubmission(submission)
       setIsEditing(false)
       onWishesUpdated(wishes)
+      onSubmissionSaved(submission)
       playQuietPress()
+      fireRsvpCelebration()
     } finally {
       setIsSubmitting(false)
     }
@@ -105,6 +116,7 @@ export function RsvpModal({
       setStatus(savedSubmission.status)
       setGuestsCount(Math.max(1, savedSubmission.guestsCount || 1))
       setWish('')
+      setSignatureDataUrl(savedSubmission.signatureDataUrl ?? '')
     }
     setIsEditing(true)
   }
@@ -131,13 +143,13 @@ export function RsvpModal({
             exit={{ y: 36, opacity: 0 }}
             transition={{ duration: 0.35, ease: EASE_CINEMA }}
             onClick={(e) => e.stopPropagation()}
-            className="relative max-h-[90dvh] w-full max-w-[430px] overflow-y-auto rounded-t-[18px] bg-canvas px-6 pt-6 pb-8 shadow-2xl sm:rounded-[14px]"
+            className="relative max-h-[92dvh] w-full max-w-[430px] overflow-y-auto rounded-t-[18px] bg-canvas px-6 pt-6 pb-8 shadow-2xl sm:rounded-[14px]"
           >
-            {/* Top drag handle + close button */}
+            {/* Top header + close button */}
             <div className="mb-5 flex items-center justify-between">
               <div>
                 <p className="font-geo text-[9.5px] font-medium tracking-[0.26em] text-champagne uppercase">
-                  RSVP · PHẢN HỒI
+                  RSVP · PHẢN HỒI & LƯU BÚT
                 </p>
                 <h3 className="mt-0.5 font-serif text-[25px] leading-tight font-light text-ink">
                   {showTicket ? 'Vé mời của bạn' : 'Xác nhận tham dự'}
@@ -267,7 +279,7 @@ export function RsvpModal({
                   </div>
                   <textarea
                     id="modal-guest-wish"
-                    rows={3}
+                    rows={2}
                     value={wish}
                     onChange={(e) => setWish(e.target.value)}
                     placeholder="Gửi vài dòng lời chúc để hiển thị lên thiệp..."
@@ -275,19 +287,25 @@ export function RsvpModal({
                   />
                 </div>
 
+                {/* Live Handwritten Graduation Yearbook Signature Pad */}
+                <SignaturePad
+                  value={signatureDataUrl}
+                  onChange={setSignatureDataUrl}
+                />
+
                 <button
                   type="submit"
                   disabled={isSubmitting}
-                  className="mt-2 w-full cursor-pointer rounded-full bg-obsidian px-5 py-3.5 font-geo text-[11px] font-medium tracking-[0.2em] text-white uppercase transition-opacity hover:opacity-90 disabled:opacity-60"
+                  className="cta-sheen mt-2 w-full cursor-pointer rounded-full bg-obsidian px-5 py-3.5 font-geo text-[11px] font-medium tracking-[0.2em] text-white uppercase transition-opacity hover:opacity-95 disabled:opacity-60"
                 >
-                  {isSubmitting ? 'Đang gửi...' : 'Gửi xác nhận'}
+                  {isSubmitting ? 'Đang gửi...' : 'Gửi xác nhận & lưu bút'}
                 </button>
               </form>
             ) : (
               /* Modern Editorial Personalized Pass Card */
               <div className="text-left">
                 <div className="overflow-hidden rounded-[12px] border border-ink/10 bg-alabaster">
-                  <div className="bg-obsidian px-5 py-4 text-white">
+                  <div className="card-sheen bg-obsidian px-5 py-4 text-white">
                     <div className="flex items-center justify-between">
                       <span className="font-geo text-[9.5px] tracking-[0.22em] text-champagne-soft uppercase">
                         PERSONAL PASS
@@ -323,6 +341,17 @@ export function RsvpModal({
                         {EVENT_TICKET.venueName}
                       </span>
                     </div>
+
+                    {savedSubmission.signatureDataUrl && (
+                      <div className="flex items-center justify-between border-t border-ink/8 pt-2.5">
+                        <span className="text-muted">Chữ ký lưu bút</span>
+                        <img
+                          src={savedSubmission.signatureDataUrl}
+                          alt={`Chữ ký tay của ${savedSubmission.guestName}`}
+                          className="h-9 max-w-[140px] object-contain object-right"
+                        />
+                      </div>
+                    )}
                   </div>
                 </div>
 
@@ -331,7 +360,7 @@ export function RsvpModal({
                     type="button"
                     onClick={handleDownloadTicket}
                     disabled={isDownloading}
-                    className="inline-flex w-full cursor-pointer items-center justify-center gap-2 rounded-full bg-obsidian px-5 py-3.5 font-geo text-[11px] font-medium tracking-[0.18em] text-white uppercase transition-opacity hover:opacity-90 disabled:opacity-60"
+                    className="cta-sheen inline-flex w-full cursor-pointer items-center justify-center gap-2 rounded-full bg-obsidian px-5 py-3.5 font-geo text-[11px] font-medium tracking-[0.18em] text-white uppercase transition-opacity hover:opacity-95 disabled:opacity-60"
                   >
                     <Download className="h-4 w-4" strokeWidth={1.7} />
                     <span>
@@ -346,7 +375,7 @@ export function RsvpModal({
                     onClick={handleEdit}
                     className="cursor-pointer text-[12.5px] font-normal text-muted underline underline-offset-4 transition-colors hover:text-ink"
                   >
-                    Chỉnh sửa phản hồi
+                    Chỉnh sửa phản hồi & ký lại
                   </button>
                 </div>
               </div>
