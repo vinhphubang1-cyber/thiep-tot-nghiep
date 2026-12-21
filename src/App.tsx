@@ -65,7 +65,10 @@ function App() {
   if (isHostMode) {
     return (
       <HostStudioPanel
-        wishes={wishes}
+        onDataChanged={({ visibleWishes, activeRsvp }) => {
+          setWishes(visibleWishes)
+          setSavedRsvp(activeRsvp)
+        }}
         onPreviewAsGuest={() => setIsHostMode(false)}
       />
     )

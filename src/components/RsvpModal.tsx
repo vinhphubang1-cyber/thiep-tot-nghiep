@@ -85,6 +85,16 @@ export function RsvpModal({
   )
 
   useEffect(() => {
+    if (!isOpen) return
+    const latest = loadSavedRsvp()
+    setSavedSubmission(latest)
+    if (!latest) {
+      setIsEditing(true)
+      if (initialGuestName) setGuestName(initialGuestName)
+    }
+  }, [isOpen, initialGuestName])
+
+  useEffect(() => {
     if (!savedSubmission && initialGuestName) {
       setGuestName(initialGuestName)
     }

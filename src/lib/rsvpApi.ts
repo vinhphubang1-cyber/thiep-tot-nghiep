@@ -34,6 +34,8 @@ const STORAGE_KEYS = {
   rsvp: 'thiep_tot_nghiep_rsvp_v1',
   rsvpList: 'thiep_tot_nghiep_rsvp_list_v1',
   wishes: 'thiep_tot_nghiep_wishes_v1',
+  hiddenWishes: 'thiep_tot_nghiep_hidden_wishes_v1',
+  deletedWishes: 'thiep_tot_nghiep_deleted_wishes_v1',
   ticketSeq: 'thiep_tot_nghiep_ticket_seq_v1',
   reactions: 'thiep_tot_nghiep_reactions_v1',
   webhookOverride: 'thiep_tot_nghiep_sheets_webhook_v1',
@@ -51,6 +53,21 @@ function safeParseJson<T>(raw: string | null): T | null {
     return JSON.parse(raw) as T
   } catch {
     return null
+  }
+}
+
+function loadIdSet(key: string): Set<string> {
+  if (typeof window === 'undefined') return new Set()
+  const arr = safeParseJson<string[]>(window.localStorage.getItem(key)) ?? []
+  return new Set(arr)
+}
+
+function saveIdSet(key: string, set: Set<string>): void {
+  if (typeof window === 'undefined') return
+  try {
+    window.localStorage.setItem(key, JSON.stringify(Array.from(set)))
+  } catch {
+    // Ignore storage quota errors
   }
 }
 
@@ -98,19 +115,139 @@ export function loadAllRsvps(): RsvpSubmission[] {
   return single ? [single] : []
 }
 
-export function loadGuestbookWishes(): GuestbookWish[] {
+export function deleteRsvpById(rsvpId: string): {
+  rsvps: RsvpSubmission[]
+  activeRsvp: RsvpSubmission | null
+} {
+  const remaining = loadAllRsvps().filter((item) => item.id !== rsvpId)
+  try {
+    window.localStorage.setItem(STORAGE_KEYS.rsvpList, JSON.stringify(remaining))
+    const currentSingle = loadSavedRsvp()
+    if (currentSingle && currentSingle.id === rsvpId) {
+      if (remaining[0]) {
+        window.localStorage.setItem(
+          STORAGE_KEYS.rsvp,
+          JSON.stringify(remaining[0]),
+        )
+      } else {
+        window.localStorage.removeItem(STORAGE_KEYS.rsvp)
+      }
+    }
+  } catch {
+    // Ignore storage error
+  }
+  return {
+    rsvps: remaining,
+    activeRsvp: loadSavedRsvp(),
+  }
+}
+
+export function clearAllRsvps(): {
+  rsvps: RsvpSubmission[]
+  activeRsvp: RsvpSubmission | null
+} {
+  try {
+    window.localStorage.removeItem(STORAGE_KEYS.rsvpList)
+    window.localStorage.removeItem(STORAGE_KEYS.rsvp)
+  } catch {
+    // Ignore storage error
+  }
+  return { rsvps: [], activeRsvp: null }
+}
+
+export function loadGuestbookWishes(options?: {
+  includeHidden?: boolean
+}): GuestbookWish[] {
+  const includeHidden = options?.includeHidden ?? false
   if (typeof window === 'undefined') return DEFAULT_GUESTBOOK_WISHES
 
   const stored =
     safeParseJson<GuestbookWish[]>(
       window.localStorage.getItem(STORAGE_KEYS.wishes),
     ) ?? []
+  const hiddenIds = loadIdSet(STORAGE_KEYS.hiddenWishes)
+  const deletedIds = loadIdSet(STORAGE_KEYS.deletedWishes)
 
   const seenIds = new Set(stored.map((item) => item.id))
-  return [
+  const combined = [
     ...stored,
     ...DEFAULT_GUESTBOOK_WISHES.filter((seed) => !seenIds.has(seed.id)),
   ]
+
+  return combined
+    .filter((item) => !deletedIds.has(item.id))
+    .map((item) => ({
+      ...item,
+      hidden: hiddenIds.has(item.id),
+    }))
+    .filter((item) => includeHidden || !item.hidden)
+}
+
+export function toggleWishHidden(wishId: string): {
+  visibleWishes: GuestbookWish[]
+  allWishes: GuestbookWish[]
+} {
+  const hiddenIds = loadIdSet(STORAGE_KEYS.hiddenWishes)
+  if (hiddenIds.has(wishId)) {
+    hiddenIds.delete(wishId)
+  } else {
+    hiddenIds.add(wishId)
+  }
+  saveIdSet(STORAGE_KEYS.hiddenWishes, hiddenIds)
+
+  return {
+    visibleWishes: loadGuestbookWishes({ includeHidden: false }),
+    allWishes: loadGuestbookWishes({ includeHidden: true }),
+  }
+}
+
+export function deleteWishById(wishId: string): {
+  visibleWishes: GuestbookWish[]
+  allWishes: GuestbookWish[]
+} {
+  // Remove from custom stored wishes if present
+  const existingStored =
+    safeParseJson<GuestbookWish[]>(
+      window.localStorage.getItem(STORAGE_KEYS.wishes),
+    ) ?? []
+  const filteredStored = existingStored.filter((item) => item.id !== wishId)
+  try {
+    window.localStorage.setItem(
+      STORAGE_KEYS.wishes,
+      JSON.stringify(filteredStored),
+    )
+  } catch {
+    // Ignore storage error
+  }
+
+  // Also record in deletedIds so seed wishes stay deleted too
+  const deletedIds = loadIdSet(STORAGE_KEYS.deletedWishes)
+  deletedIds.add(wishId)
+  saveIdSet(STORAGE_KEYS.deletedWishes, deletedIds)
+
+  const hiddenIds = loadIdSet(STORAGE_KEYS.hiddenWishes)
+  if (hiddenIds.delete(wishId)) {
+    saveIdSet(STORAGE_KEYS.hiddenWishes, hiddenIds)
+  }
+
+  return {
+    visibleWishes: loadGuestbookWishes({ includeHidden: false }),
+    allWishes: loadGuestbookWishes({ includeHidden: true }),
+  }
+}
+
+export function hideAllSeedWishes(): {
+  visibleWishes: GuestbookWish[]
+  allWishes: GuestbookWish[]
+} {
+  const hiddenIds = loadIdSet(STORAGE_KEYS.hiddenWishes)
+  DEFAULT_GUESTBOOK_WISHES.forEach((seed) => hiddenIds.add(seed.id))
+  saveIdSet(STORAGE_KEYS.hiddenWishes, hiddenIds)
+
+  return {
+    visibleWishes: loadGuestbookWishes({ includeHidden: false }),
+    allWishes: loadGuestbookWishes({ includeHidden: true }),
+  }
 }
 
 export function loadReactionCounts(): Record<string, number> {
@@ -128,7 +265,11 @@ export function loadReactionCounts(): Record<string, number> {
   const merged: Record<string, number> = { ...defaults }
   COMMUNITY_REACTIONS.forEach((item) => {
     const val = stored[item.id]
-    if (typeof val === 'number' && Number.isFinite(val) && val >= item.baseCount) {
+    if (
+      typeof val === 'number' &&
+      Number.isFinite(val) &&
+      val >= item.baseCount
+    ) {
       merged[item.id] = val
     }
   })
@@ -186,7 +327,6 @@ export async function submitRsvp(input: SubmitRsvpInput): Promise<{
       JSON.stringify([submission, ...existingList]),
     )
   } catch {
-    // Fallback cleanly without photo if storage quota is tight
     const compactSubmission = { ...submission, photoDataUrl: undefined }
     window.localStorage.setItem(
       STORAGE_KEYS.rsvp,

@@ -4,24 +4,37 @@ import {
   Copy,
   Download,
   ExternalLink,
+  Eye,
+  EyeOff,
   FileSpreadsheet,
   Link2,
   MessageSquare,
   SlidersHorizontal,
+  Trash2,
   Users,
   X,
 } from 'lucide-react'
 import { useInvitationConfig } from '../context/InvitationConfigContext'
 import type { GuestbookWish } from '../data/invitation'
 import {
+  clearAllRsvps,
+  deleteRsvpById,
+  deleteWishById,
   getGoogleSheetsWebhookUrl,
+  hideAllSeedWishes,
   loadAllRsvps,
+  loadGuestbookWishes,
   saveGoogleSheetsWebhookUrl,
+  toggleWishHidden,
+  type RsvpSubmission,
 } from '../lib/rsvpApi'
 import { HostContentEditor } from './HostContentEditor'
 
 interface HostStudioPanelProps {
-  wishes: GuestbookWish[]
+  onDataChanged: (payload: {
+    visibleWishes: GuestbookWish[]
+    activeRsvp: RsvpSubmission | null
+  }) => void
   onPreviewAsGuest: () => void
 }
 
@@ -61,11 +74,15 @@ const APPS_SCRIPT_SNIPPET = `function doPost(e) {
  * - 1-click Google Sheets Apps Script & Free Hosting guide
  */
 export function HostStudioPanel({
-  wishes,
+  onDataChanged,
   onPreviewAsGuest,
 }: HostStudioPanelProps) {
   const { config } = useInvitationConfig()
   const [activeTab, setActiveTab] = useState<HostTab>('editor')
+  const [rsvps, setRsvps] = useState<RsvpSubmission[]>(() => loadAllRsvps())
+  const [allWishes, setAllWishes] = useState<GuestbookWish[]>(() =>
+    loadGuestbookWishes({ includeHidden: true }),
+  )
   const [guestListRaw, setGuestListRaw] = useState<string>(() => {
     if (typeof window === 'undefined') return DEFAULT_GUEST_LIST
     return window.localStorage.getItem(GUEST_LIST_KEY) || DEFAULT_GUEST_LIST
@@ -87,7 +104,55 @@ export function HostStudioPanel({
   )
   const [webhookSaved, setWebhookSaved] = useState(false)
 
-  const allRsvps = useMemo(() => loadAllRsvps(), [])
+  const visibleWishesCount = allWishes.filter((w) => !w.hidden).length
+  const hasVisibleSeeds = allWishes.some(
+    (w) => w.id.startsWith('wish-seed-') && !w.hidden,
+  )
+
+  const handleDeleteRsvp = (id: string) => {
+    const { rsvps: nextRsvps, activeRsvp } = deleteRsvpById(id)
+    setRsvps(nextRsvps)
+    onDataChanged({
+      visibleWishes: loadGuestbookWishes({ includeHidden: false }),
+      activeRsvp,
+    })
+  }
+
+  const handleClearAllRsvps = () => {
+    const { rsvps: nextRsvps, activeRsvp } = clearAllRsvps()
+    setRsvps(nextRsvps)
+    onDataChanged({
+      visibleWishes: loadGuestbookWishes({ includeHidden: false }),
+      activeRsvp,
+    })
+  }
+
+  const handleToggleWishHidden = (wishId: string) => {
+    const { visibleWishes, allWishes: nextAll } = toggleWishHidden(wishId)
+    setAllWishes(nextAll)
+    onDataChanged({
+      visibleWishes,
+      activeRsvp: rsvps[0] ?? null,
+    })
+  }
+
+  const handleDeleteWish = (wishId: string) => {
+    const { visibleWishes, allWishes: nextAll } = deleteWishById(wishId)
+    setAllWishes(nextAll)
+    onDataChanged({
+      visibleWishes,
+      activeRsvp: rsvps[0] ?? null,
+    })
+  }
+
+  const handleHideAllSeeds = () => {
+    const { visibleWishes, allWishes: nextAll } = hideAllSeedWishes()
+    setAllWishes(nextAll)
+    onDataChanged({
+      visibleWishes,
+      activeRsvp: rsvps[0] ?? null,
+    })
+  }
 
   const guestNames = useMemo(
     () =>
@@ -154,7 +219,7 @@ export function HostStudioPanel({
       'Lời chúc',
       'Thời gian',
     ]
-    const rows = allRsvps.map((r) => [
+    const rows = rsvps.map((r) => [
       r.ticketCode,
       r.guestName,
       r.status === 'attending' ? 'Tham dự' : 'Gửi lời chúc từ xa',
@@ -181,8 +246,8 @@ export function HostStudioPanel({
     window.setTimeout(() => URL.revokeObjectURL(url), 800)
   }
 
-  const attendingCount = allRsvps.filter((r) => r.status === 'attending').length
-  const totalHeadcount = allRsvps.reduce(
+  const attendingCount = rsvps.filter((r) => r.status === 'attending').length
+  const totalHeadcount = rsvps.reduce(
     (sum, r) => sum + (r.status === 'attending' ? r.guestsCount : 0),
     0,
   )
@@ -408,9 +473,9 @@ export function HostStudioPanel({
             </div>
           )}
 
-          {/* TAB 2: RSVP & GUESTBOOK SUMMARY */}
+          {/* TAB 2: RSVP & GUESTBOOK MODERATION DASHBOARD */}
           {activeTab === 'rsvps' && (
-            <div className="space-y-5">
+            <div className="space-y-6">
               <div className="grid grid-cols-3 gap-3 text-center">
                 <div className="rounded-[10px] border border-ink/8 bg-alabaster p-3.5">
                   <p className="font-geo text-[24px] font-light text-ink tabular-nums">
@@ -426,74 +491,223 @@ export function HostStudioPanel({
                 </div>
                 <div className="rounded-[10px] border border-ink/8 bg-alabaster p-3.5">
                   <p className="font-geo text-[24px] font-light text-ink tabular-nums">
-                    {wishes.length}
+                    {visibleWishesCount}
                   </p>
-                  <p className="mt-1 text-[11px] text-muted">Lời chúc lưu bút</p>
+                  <p className="mt-1 text-[11px] text-muted">
+                    Lời chúc đang hiện
+                  </p>
                 </div>
               </div>
 
-              <div className="flex items-center justify-between">
-                <p className="text-[13px] font-medium text-ink">
-                  Phản hồi đã lưu trên thiết bị này
-                </p>
-                <button
-                  type="button"
-                  onClick={handleExportCsv}
-                  disabled={allRsvps.length === 0}
-                  className="inline-flex cursor-pointer items-center gap-1.5 rounded-full bg-obsidian px-3.5 py-2 text-[11px] font-medium text-white hover:opacity-90 disabled:opacity-40"
-                >
-                  <Download className="h-3.5 w-3.5 text-champagne-soft" />
-                  <span>Xuất Excel (.CSV)</span>
-                </button>
+              {/* SUBSECTION A: RSVP SUBMISSIONS */}
+              <div className="space-y-3">
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <p className="text-[13px] font-medium text-ink">
+                    Phiếu xác nhận tham dự ({rsvps.length})
+                  </p>
+                  <div className="flex items-center gap-2">
+                    {rsvps.length > 0 && (
+                      <button
+                        type="button"
+                        onClick={handleClearAllRsvps}
+                        className="inline-flex cursor-pointer items-center gap-1 rounded-full border border-ink/15 bg-canvas px-3 py-1.5 text-[11px] font-medium text-muted transition-colors hover:border-accent-wine hover:text-accent-wine"
+                      >
+                        <Trash2 className="h-3 w-3" />
+                        <span>Xóa hết</span>
+                      </button>
+                    )}
+                    <button
+                      type="button"
+                      onClick={handleExportCsv}
+                      disabled={rsvps.length === 0}
+                      className="inline-flex cursor-pointer items-center gap-1.5 rounded-full bg-obsidian px-3.5 py-1.5 text-[11px] font-medium text-white hover:opacity-90 disabled:opacity-40"
+                    >
+                      <Download className="h-3.5 w-3.5 text-champagne-soft" />
+                      <span>Xuất Excel (.CSV)</span>
+                    </button>
+                  </div>
+                </div>
+
+                {rsvps.length === 0 ? (
+                  <p className="rounded-[10px] border border-dashed border-ink/15 bg-alabaster/50 py-6 text-center text-[12.5px] font-light text-muted">
+                    Chưa có phiếu RSVP nào trên thiết bị này.
+                  </p>
+                ) : (
+                  <ul className="space-y-2.5">
+                    {rsvps.map((rsvp) => (
+                      <li
+                        key={rsvp.id}
+                        className="rounded-[10px] border border-ink/10 bg-alabaster/40 p-4"
+                      >
+                        <div className="flex flex-wrap items-center justify-between gap-2">
+                          <div>
+                            <span className="font-serif text-[18px] italic text-ink">
+                              {rsvp.guestName}
+                            </span>
+                            {rsvp.roleTag && (
+                              <span className="ml-2 rounded-full bg-canvas px-2 py-0.5 text-[10px] font-medium text-champagne">
+                                {rsvp.roleTag}
+                              </span>
+                            )}
+                          </div>
+                          <div className="flex items-center gap-2.5">
+                            <span className="font-geo text-[11px] font-medium text-accent-wine">
+                              {rsvp.ticketCode} ·{' '}
+                              {rsvp.status === 'attending'
+                                ? `${rsvp.guestsCount} người`
+                                : 'Từ xa'}
+                            </span>
+                            <button
+                              type="button"
+                              onClick={() => handleDeleteRsvp(rsvp.id)}
+                              aria-label={`Xóa phiếu RSVP của ${rsvp.guestName}`}
+                              className="inline-flex cursor-pointer items-center gap-1 rounded-full border border-ink/12 bg-canvas px-2.5 py-1 text-[10.5px] font-medium text-muted transition-colors hover:border-accent-wine hover:text-accent-wine"
+                            >
+                              <Trash2 className="h-3 w-3" />
+                              <span>Xóa</span>
+                            </button>
+                          </div>
+                        </div>
+                        {rsvp.wish && (
+                          <p className="mt-2 text-[12.5px] font-light text-muted">
+                            “{rsvp.wish}”
+                          </p>
+                        )}
+                        {rsvp.signatureDataUrl && (
+                          <img
+                            src={rsvp.signatureDataUrl}
+                            alt={`Chữ ký ${rsvp.guestName}`}
+                            className="mt-2 h-8 object-contain"
+                          />
+                        )}
+                      </li>
+                    ))}
+                  </ul>
+                )}
               </div>
 
-              {allRsvps.length === 0 ? (
-                <p className="rounded-[10px] border border-dashed border-ink/15 bg-alabaster/50 py-8 text-center text-[13px] font-light text-muted">
-                  Chưa có phiếu RSVP nào trên trình duyệt này. Khi nối Google
-                  Sheets, toàn bộ phản hồi từ bạn bè sẽ đổ trực tiếp về trang
-                  tính của bạn.
-                </p>
-              ) : (
-                <ul className="space-y-2.5">
-                  {allRsvps.map((rsvp) => (
-                    <li
-                      key={rsvp.id}
-                      className="rounded-[10px] border border-ink/10 bg-alabaster/40 p-4"
+              {/* SUBSECTION B: GUESTBOOK WISHES MODERATION (HIDE / SHOW / DELETE) */}
+              <div className="space-y-3 border-t border-ink/10 pt-5">
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <div>
+                    <p className="text-[13px] font-medium text-ink">
+                      Quản lý Tường Lưu Bút ({allWishes.length} lời chúc)
+                    </p>
+                    <p className="text-[11.5px] font-light text-muted">
+                      Ẩn tạm hoặc xóa vĩnh viễn bất kỳ lời chúc nào khỏi trang
+                      thiệp công khai
+                    </p>
+                  </div>
+                  {hasVisibleSeeds && (
+                    <button
+                      type="button"
+                      onClick={handleHideAllSeeds}
+                      className="inline-flex cursor-pointer items-center gap-1 rounded-full border border-champagne/40 bg-alabaster px-3 py-1.5 text-[11px] font-medium text-champagne transition-colors hover:border-champagne hover:text-ink"
                     >
-                      <div className="flex items-center justify-between gap-2">
-                        <div>
-                          <span className="font-serif text-[18px] italic text-ink">
-                            {rsvp.guestName}
-                          </span>
-                          {rsvp.roleTag && (
-                            <span className="ml-2 rounded-full bg-canvas px-2 py-0.5 text-[10px] font-medium text-champagne">
-                              {rsvp.roleTag}
-                            </span>
+                      <EyeOff className="h-3 w-3" />
+                      <span>Ẩn 3 lời chúc mẫu</span>
+                    </button>
+                  )}
+                </div>
+
+                {allWishes.length === 0 ? (
+                  <p className="rounded-[10px] border border-dashed border-ink/15 bg-alabaster/50 py-6 text-center text-[12.5px] font-light text-muted">
+                    Tường Lưu Bút hiện chưa có lời chúc nào.
+                  </p>
+                ) : (
+                  <ul className="space-y-2.5">
+                    {allWishes.map((wish) => {
+                      const isSeed = wish.id.startsWith('wish-seed-')
+                      return (
+                        <li
+                          key={wish.id}
+                          className={`rounded-[10px] border p-4 transition-colors ${
+                            wish.hidden
+                              ? 'border-dashed border-ink/15 bg-alabaster/30 opacity-65'
+                              : 'border-ink/10 bg-canvas'
+                          }`}
+                        >
+                          <div className="flex flex-wrap items-start justify-between gap-2">
+                            <div className="flex flex-wrap items-center gap-1.5">
+                              <span className="font-serif text-[17px] italic text-ink">
+                                {wish.author}
+                              </span>
+                              {wish.roleTag && (
+                                <span className="rounded-full bg-alabaster px-2 py-0.5 text-[10px] font-medium text-champagne">
+                                  {wish.roleTag}
+                                </span>
+                              )}
+                              {isSeed && (
+                                <span className="rounded-full border border-ink/10 bg-alabaster px-2 py-0.5 text-[9.5px] font-medium text-muted">
+                                  Mẫu sẵn
+                                </span>
+                              )}
+                              {wish.hidden && (
+                                <span className="rounded-full bg-accent-wine/10 px-2 py-0.5 text-[9.5px] font-medium text-accent-wine">
+                                  Đang ẩn khỏi thiệp
+                                </span>
+                              )}
+                            </div>
+
+                            <div className="flex items-center gap-1.5">
+                              <button
+                                type="button"
+                                onClick={() => handleToggleWishHidden(wish.id)}
+                                className="inline-flex cursor-pointer items-center gap-1 rounded-full border border-ink/15 bg-canvas px-2.5 py-1 text-[11px] font-medium text-ink transition-colors hover:border-obsidian"
+                              >
+                                {wish.hidden ? (
+                                  <>
+                                    <Eye className="h-3 w-3 text-champagne" />
+                                    <span>Hiện lại</span>
+                                  </>
+                                ) : (
+                                  <>
+                                    <EyeOff className="h-3 w-3 text-muted" />
+                                    <span>Ẩn</span>
+                                  </>
+                                )}
+                              </button>
+
+                              <button
+                                type="button"
+                                onClick={() => handleDeleteWish(wish.id)}
+                                aria-label={`Xóa lời chúc của ${wish.author}`}
+                                className="inline-flex cursor-pointer items-center gap-1 rounded-full border border-ink/15 bg-canvas px-2.5 py-1 text-[11px] font-medium text-muted transition-colors hover:border-accent-wine hover:text-accent-wine"
+                              >
+                                <Trash2 className="h-3 w-3" />
+                                <span>Xóa</span>
+                              </button>
+                            </div>
+                          </div>
+
+                          <p className="mt-2 text-[12.5px] leading-relaxed font-light text-ink/85">
+                            “{wish.message}”
+                          </p>
+
+                          {(wish.photoDataUrl || wish.signatureDataUrl) && (
+                            <div className="mt-2.5 flex items-center gap-3">
+                              {wish.photoDataUrl && (
+                                <img
+                                  src={wish.photoDataUrl}
+                                  alt={`Ảnh đính kèm từ ${wish.author}`}
+                                  className="h-12 w-12 rounded-[6px] object-cover"
+                                />
+                              )}
+                              {wish.signatureDataUrl && (
+                                <img
+                                  src={wish.signatureDataUrl}
+                                  alt={`Chữ ký ${wish.author}`}
+                                  className="h-8 object-contain"
+                                />
+                              )}
+                            </div>
                           )}
-                        </div>
-                        <span className="font-geo text-[11px] font-medium text-accent-wine">
-                          {rsvp.ticketCode} ·{' '}
-                          {rsvp.status === 'attending'
-                            ? `${rsvp.guestsCount} người`
-                            : 'Từ xa'}
-                        </span>
-                      </div>
-                      {rsvp.wish && (
-                        <p className="mt-2 text-[12.5px] font-light text-muted">
-                          “{rsvp.wish}”
-                        </p>
-                      )}
-                      {rsvp.signatureDataUrl && (
-                        <img
-                          src={rsvp.signatureDataUrl}
-                          alt={`Chữ ký ${rsvp.guestName}`}
-                          className="mt-2 h-8 object-contain"
-                        />
-                      )}
-                    </li>
-                  ))}
-                </ul>
-              )}
+                        </li>
+                      )
+                    })}
+                  </ul>
+                )}
+              </div>
             </div>
           )}
 
