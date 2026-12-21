@@ -84,10 +84,10 @@ export function ClosingPortrait({ wishes, onOpenRsvp }: ClosingPortraitProps) {
             transition={{ duration: 0.9, ease: EASE_CINEMA }}
             className="absolute inset-x-0 bottom-0 px-7 pb-24 text-center text-white"
           >
-            <p className="font-serif text-[40px] leading-none tracking-[0.06em] text-champagne-soft drop-shadow-[0_2px_16px_rgba(0,0,0,0.4)]">
+            <p className="font-script text-[62px] leading-[0.82] text-champagne-soft drop-shadow-[0_2px_16px_rgba(0,0,0,0.4)]">
               {CLOSING_SECTION.scriptWord}
             </p>
-            <p className="mx-auto mt-4 max-w-[310px] text-[13px] leading-[1.75] font-light text-balance text-white/85">
+            <p className="mx-auto mt-3 max-w-[310px] text-[13px] leading-[1.75] font-light text-balance text-white/85">
               {CLOSING_SECTION.message}
             </p>
             <p className="mt-4 font-serif text-[20px] tracking-[0.04em] text-white">

@@ -61,11 +61,11 @@ export function IntroCurtain({ guestName, onEnter }: IntroCurtainProps) {
         transition={{ duration: 0.9, delay: 0.12, ease: EASE_CINEMA }}
         className="relative z-10 px-7 text-center"
       >
-        <p className="font-geo text-[10.5px] font-medium tracking-[0.34em] text-champagne-soft uppercase">
+        <p className="font-script text-[62px] leading-[0.85] text-champagne-soft drop-shadow-[0_4px_20px_rgba(0,0,0,0.35)]">
           {INVITATION_INFO.scriptTitle}
         </p>
 
-        <h1 className="mt-3.5 font-serif text-[34px] leading-[1.2] tracking-[0.12em] text-white uppercase">
+        <h1 className="mt-3 font-serif text-[32px] leading-[1.2] tracking-[0.14em] text-white uppercase">
           {INVITATION_INFO.vietnameseTitle}
         </h1>
 

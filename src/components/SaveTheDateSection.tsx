@@ -95,10 +95,10 @@ export function SaveTheDateSection() {
         transition={{ duration: 0.8, ease: EASE_CINEMA }}
         className="relative"
       >
-        <p className="font-geo text-[9.5px] font-medium tracking-[0.3em] text-champagne uppercase">
+        <p className="font-geo text-[9.5px] font-medium tracking-[0.3em] text-muted uppercase">
           THÔNG TIN BUỔI LỄ
         </p>
-        <h2 className="mt-2 font-serif text-[29px] leading-tight text-ink">
+        <h2 className="mt-1 font-script text-[50px] leading-none text-champagne">
           Save the Date
         </h2>
       </motion.header>

@@ -84,7 +84,7 @@ export async function downloadGuestTicketPng(
   ctx.restore()
 
   // Dark Obsidian Editorial Top Header Band inside Card
-  const headerH = 420
+  const headerH = 440
   ctx.fillStyle = '#1A1B1E'
   ctx.fillRect(cardX, cardY, cardW, headerH)
 
@@ -100,15 +100,20 @@ export async function downloadGuestTicketPng(
   ctx.textAlign = 'right'
   ctx.fillText(submission.ticketCode, cardX + cardW - 76, cardY + 96)
 
-  // Crisp Vogue Prata Title
+  // Flowing Champagne Calligraphy "Graduation"
   ctx.textAlign = 'left'
-  ctx.fillStyle = '#FFFFFF'
-  ctx.font = '400 72px "Prata", Georgia, serif'
-  ctx.fillText('LỄ TỐT NGHIỆP', padX, cardY + 242)
-
   ctx.fillStyle = '#E8D9BF'
-  ctx.font = '400 24px "Manrope", sans-serif'
-  ctx.fillText(INVITATION_INFO.dateDots, padX, cardY + 314)
+  ctx.font = '400 112px "Great Vibes", cursive'
+  ctx.fillText('Graduation', padX, cardY + 242)
+
+  // Crisp Vogue Prata Title
+  ctx.fillStyle = '#FFFFFF'
+  ctx.font = '400 50px "Prata", Georgia, serif'
+  ctx.fillText('LỄ TỐT NGHIỆP', padX, cardY + 324)
+
+  ctx.fillStyle = 'rgba(255, 255, 255, 0.65)'
+  ctx.font = '400 22px "Manrope", sans-serif'
+  ctx.fillText(INVITATION_INFO.dateDots, padX, cardY + 378)
 
   // 3. White Body: Guest Name & Details
   const bodyY = cardY + headerH + 92

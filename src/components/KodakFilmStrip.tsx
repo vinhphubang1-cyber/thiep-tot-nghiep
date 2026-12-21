@@ -28,11 +28,11 @@ export function KodakFilmStrip() {
         >
           MEMORIES
         </span>
-        <p className="relative font-geo text-[9.5px] font-medium tracking-[0.3em] text-champagne uppercase">
+        <p className="relative font-geo text-[9.5px] font-medium tracking-[0.3em] text-muted uppercase">
           ANALOG LOOKBOOK
         </p>
-        <h2 className="relative mt-2 font-serif text-[28px] leading-tight text-ink">
-          Thước phim kỷ niệm
+        <h2 className="relative mt-1 font-script text-[50px] leading-none text-champagne">
+          Our Story
         </h2>
         <p className="relative mt-1.5 text-[13px] font-light text-muted">
           Bốn năm thanh xuân lưu lại trên từng khung hình

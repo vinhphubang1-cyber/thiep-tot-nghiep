@@ -3,7 +3,7 @@
 Tài liệu này định nghĩa bộ quy chuẩn thiết kế hiện đại, sắc nét và thời thượng theo tinh thần ấn phẩm tạp chí thời trang (*Vogue / Harper's Bazaar / CineLove*).
 
 ## 1. Phong Cách Chủ Đạo
-- **Tinh thần:** Hiện đại, tươi sáng, sắc lẹm như tạp chí thời trang & nhiếp ảnh. Tuyệt đối tránh cảm giác giấy cũ, hoài cổ nặng nề hay hoạt hình.
+- **Tinh thần:** Hiện đại, tươi sáng, sắc nét như tạp chí thời trang & nhiếp ảnh. Tuyệt đối tránh cảm giác giấy cũ, hoài cổ nặng nề hay hoạt hình.
 - **Khung điện thoại chuẩn (Mobile Artboard):** `max-w-[430px] mx-auto` trên nền ngoài sáng trung tính `#EFECE8`.
 - **Nền thiệp chính:** Trắng tinh khôi `#FFFFFF` kết hợp các mảng tương phản mềm `#F8F6F3` và điểm nhấn đen nhám hiện đại `#1A1B1E` (dải phim Kodak 400, thẻ ngày giờ).
 
@@ -16,10 +16,11 @@ Tài liệu này định nghĩa bộ quy chuẩn thiết kế hiện đại, s�
 - **Điểm nhấn dấu ngày / xác nhận:** `#8C3B3A` (Muted Editorial Rose-Wine)
 - **Mảng tương phản đậm:** `#1A1B1E` (Analog Film Obsidian)
 
-## 3. Typography (Đúng 2 Google Fonts Tiếng Việt — Sắc Nét, Không AI Slop)
-- **Editorial Didone Serif (`Prata`):** Tiêu đề lớn, tên riêng, tháng lịch và chữ nền mờ cỡ đại (*watermark*) — nét đứng sắc nét chuẩn tạp chí thời trang, **số thẳng hàng đều tăm tắp** (không dùng in nghiêng giả trên `Prata`).
-- **Modern Geometric Sans (`Manrope`):** Toàn bộ nội dung tiếng Việt, nhãn in hoa tracking rộng, đồng hồ đếm ngược, mốc số liệu, ngày tháng và nút bấm — sạch sẽ, sắc gọn, dùng `lining-nums tabular-nums`.
-- **Nghiêm cấm:** Cấm `Cormorant Garamond` (lỗi số nhảy dòng *oldstyle* và quá phổ thông kiểu AI slop), cấm `Great Vibes` sến súa.
+## 3. Typography (3 Lớp Cân Bằng Chuẩn Tạp Chí & CineLove)
+- **Calligraphy nét uốn lượn (`Great Vibes`):** Chỉ dùng làm điểm nhấn mềm mại cho các cụm từ tiếng Anh ngắn (`Graduation`, `Our Story`, `Save the Date`, `Thank you`) để giữ nét bay bổng chuẩn CineLove mà không bị lỗi dấu tiếng Việt.
+- **Editorial Didone Serif (`Prata`):** Tiêu đề lớn tiếng Việt, tên riêng, ngày tháng, tháng lịch và chữ nền mờ cỡ đại (*watermark*) — nét đứng sắc nét chuẩn tạp chí thời trang, **số thẳng hàng đều tăm tắp** (không dùng in nghiêng giả trên `Prata`).
+- **Modern Geometric Sans (`Manrope`):** Toàn bộ nội dung tiếng Việt, nhãn in hoa tracking rộng, đồng hồ đếm ngược, mốc số liệu và nút bấm — sạch sẽ, sắc gọn, dùng `lining-nums tabular-nums`.
+- **Nghiêm cấm:** Cấm `Cormorant Garamond` (lỗi số nhảy dòng *oldstyle* không đều).
 
 ## 4. Các Thủ Pháp Thiết Kế Bắt Buộc
 - **Ảnh tràn viền tan mượt vào nền trắng (*Gradient Photo-to-White Bleed*):** Không đóng khung viền thô cứng cho ảnh Hero và ảnh kết.

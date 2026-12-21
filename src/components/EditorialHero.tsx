@@ -45,22 +45,22 @@ export function EditorialHero() {
         </motion.div>
       </div>
 
-      {/* Overlapping Vogue Didone typography positioned cleanly above the floating bar */}
+      {/* Overlapping 3-tier Calligraphy + Prata + Manrope typography above the floating bar */}
       <motion.div
         initial={{ opacity: 0, y: 16 }}
         animate={{ opacity: 1, y: 0 }}
         transition={{ duration: 0.95, delay: 0.22, ease: EASE_CINEMA }}
-        className="relative -mt-12 px-6 text-center"
+        className="relative -mt-16 px-6 text-center"
       >
-        <p className="font-geo text-[10.5px] font-medium tracking-[0.34em] text-champagne uppercase">
-          {INVITATION_INFO.scriptTitle} · 2027
+        <p className="font-script text-[62px] leading-[0.8] text-champagne drop-shadow-[0_2px_10px_rgba(255,255,255,0.85)]">
+          {INVITATION_INFO.scriptTitle}
         </p>
 
-        <h1 className="mt-2.5 font-serif text-[32px] leading-[1.2] tracking-[0.12em] text-ink uppercase sm:text-[34px]">
+        <h1 className="mt-2 font-serif text-[32px] leading-[1.2] tracking-[0.12em] text-ink uppercase sm:text-[34px]">
           {INVITATION_INFO.vietnameseTitle}
         </h1>
 
-        <p className="mt-3 font-geo text-[12px] font-normal tracking-[0.3em] text-muted tabular-nums">
+        <p className="mt-2.5 font-geo text-[12px] font-normal tracking-[0.3em] text-muted tabular-nums">
           {INVITATION_INFO.dateDots}
         </p>
       </motion.div>
