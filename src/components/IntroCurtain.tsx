@@ -54,18 +54,18 @@ export function IntroCurtain({ guestName, onEnter }: IntroCurtainProps) {
         </button>
       </header>
 
-      {/* Center Dramatic Magazine Title Lockup */}
+      {/* Center Dramatic Vogue/Harper's Title Lockup */}
       <motion.div
         initial={{ opacity: 0, y: 18 }}
         animate={{ opacity: 1, y: 0 }}
         transition={{ duration: 0.9, delay: 0.12, ease: EASE_CINEMA }}
         className="relative z-10 px-7 text-center"
       >
-        <p className="font-script text-[62px] leading-[0.85] text-champagne-soft drop-shadow-[0_4px_20px_rgba(0,0,0,0.35)]">
+        <p className="font-geo text-[10.5px] font-medium tracking-[0.34em] text-champagne-soft uppercase">
           {INVITATION_INFO.scriptTitle}
         </p>
 
-        <h1 className="mt-3 font-serif text-[34px] leading-tight font-light tracking-[0.18em] text-white uppercase">
+        <h1 className="mt-3.5 font-serif text-[34px] leading-[1.2] tracking-[0.12em] text-white uppercase">
           {INVITATION_INFO.vietnameseTitle}
         </h1>
 
@@ -74,7 +74,7 @@ export function IntroCurtain({ guestName, onEnter }: IntroCurtainProps) {
         <p className="font-geo text-[10px] tracking-[0.26em] text-white/65 uppercase">
           Trân trọng kính mời
         </p>
-        <p className="mt-2 font-serif text-[30px] leading-snug font-normal italic text-white">
+        <p className="mt-2.5 font-serif text-[28px] leading-snug text-white">
           {guestName}
         </p>
       </motion.div>

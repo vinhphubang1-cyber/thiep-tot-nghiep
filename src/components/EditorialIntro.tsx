@@ -13,10 +13,10 @@ export function EditorialIntro({ guestName }: EditorialIntroProps) {
       aria-label="Lời mời và hành trình tốt nghiệp"
       className="relative overflow-hidden bg-canvas px-6 pt-12 pb-20 text-center"
     >
-      {/* Oversized faint serif background watermark (Signature CineLove depth) */}
+      {/* Oversized faint Prata watermark */}
       <span
         aria-hidden="true"
-        className="pointer-events-none absolute top-4 left-1/2 -translate-x-1/2 font-serif text-[74px] leading-none font-light tracking-[0.14em] whitespace-nowrap text-ink/[0.045] uppercase select-none"
+        className="pointer-events-none absolute top-5 left-1/2 -translate-x-1/2 font-serif text-[62px] leading-none tracking-[0.14em] whitespace-nowrap text-ink/[0.04] uppercase select-none"
       >
         GRADUATION
       </span>
@@ -33,7 +33,7 @@ export function EditorialIntro({ guestName }: EditorialIntroProps) {
           Trân trọng kính mời
         </p>
 
-        <h2 className="mt-2.5 font-serif text-[32px] leading-snug font-medium italic text-ink">
+        <h2 className="mt-2.5 font-serif text-[30px] leading-snug text-ink">
           {guestName}
         </h2>
 
@@ -47,7 +47,7 @@ export function EditorialIntro({ guestName }: EditorialIntroProps) {
             aria-hidden="true"
             className="mb-4 h-[1px] w-10 bg-champagne/60"
           />
-          <p className="font-serif text-[27px] leading-snug font-semibold tracking-[0.04em] text-ink">
+          <p className="font-serif text-[25px] leading-snug tracking-[0.02em] text-ink">
             {INVITATION_INFO.graduateName}
           </p>
           <p className="mt-1 font-geo text-[10px] font-medium tracking-[0.2em] text-muted uppercase">
@@ -95,13 +95,13 @@ export function EditorialIntro({ guestName }: EditorialIntroProps) {
               className="editorial-photo h-full w-full object-cover object-center transition-transform duration-700 hover:scale-[1.03]"
             />
           </div>
-          <figcaption className="font-serif text-[14.5px] leading-snug italic text-muted">
+          <figcaption className="text-[12.5px] leading-relaxed font-light text-muted">
             Bốn năm không quá dài, nhưng đủ để nhớ cả đời.
           </figcaption>
         </motion.figure>
       </div>
 
-      {/* Sleek 3-part Editorial Milestone Hairline Strip */}
+      {/* Sleek 3-part Editorial Milestone Hairline Strip — razor-straight Manrope lining numerals */}
       <motion.div
         initial={{ opacity: 0, y: 14 }}
         whileInView={{ opacity: 1, y: 0 }}
@@ -111,10 +111,10 @@ export function EditorialIntro({ guestName }: EditorialIntroProps) {
       >
         {MILESTONE_HIGHLIGHTS.map((item) => (
           <div key={item.label} className="px-2 text-center">
-            <p className="font-serif text-[28px] leading-none font-medium text-ink">
+            <p className="font-geo text-[24px] leading-none font-light tracking-[-0.02em] text-ink tabular-nums">
               {item.value}
             </p>
-            <p className="mt-1.5 font-sans text-[11px] font-light text-muted">
+            <p className="mt-2 font-sans text-[11px] font-normal text-muted">
               {item.label}
             </p>
           </div>

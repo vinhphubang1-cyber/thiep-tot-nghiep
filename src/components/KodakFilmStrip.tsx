@@ -24,18 +24,18 @@ export function KodakFilmStrip() {
       >
         <span
           aria-hidden="true"
-          className="pointer-events-none absolute -top-4 left-1/2 -translate-x-1/2 font-serif text-[62px] leading-none font-light tracking-[0.14em] text-ink/[0.04] uppercase select-none"
+          className="pointer-events-none absolute -top-3 left-1/2 -translate-x-1/2 font-serif text-[52px] leading-none tracking-[0.14em] text-ink/[0.04] uppercase select-none"
         >
           MEMORIES
         </span>
-        <p className="relative font-geo text-[9.5px] font-medium tracking-[0.3em] text-muted uppercase">
+        <p className="relative font-geo text-[9.5px] font-medium tracking-[0.3em] text-champagne uppercase">
           ANALOG LOOKBOOK
         </p>
-        <h2 className="relative mt-1 font-script text-[48px] leading-none text-champagne">
-          Our Story
+        <h2 className="relative mt-2 font-serif text-[28px] leading-tight text-ink">
+          Thước phim kỷ niệm
         </h2>
-        <p className="relative mt-1 text-[13px] font-light text-muted">
-          Bốn năm thanh xuân lưu lại trên từng thước phim
+        <p className="relative mt-1.5 text-[13px] font-light text-muted">
+          Bốn năm thanh xuân lưu lại trên từng khung hình
         </p>
       </motion.header>
 
@@ -107,7 +107,7 @@ export function KodakFilmStrip() {
                   aria-hidden="true"
                   className="pointer-events-none absolute inset-x-0 bottom-0 h-16 bg-gradient-to-t from-black/70 via-black/25 to-transparent"
                 />
-                <span className="pointer-events-none absolute inset-x-3 bottom-2.5 text-center font-serif text-[14.5px] leading-snug italic text-white/95 drop-shadow-[0_1px_4px_rgba(0,0,0,0.6)]">
+                <span className="pointer-events-none absolute inset-x-3 bottom-2.5 text-center font-sans text-[12.5px] leading-snug font-light text-white/95 drop-shadow-[0_1px_4px_rgba(0,0,0,0.65)]">
                   {frame.caption}
                 </span>
               </button>
@@ -157,7 +157,7 @@ export function KodakFilmStrip() {
                 alt={selectedFrame.alt}
                 className="w-full rounded-[4px] object-cover shadow-2xl"
               />
-              <p className="mt-3.5 text-center font-serif text-[17px] italic text-white/90">
+              <p className="mt-3.5 text-center font-sans text-[14px] font-light text-white/90">
                 {selectedFrame.caption}
               </p>
             </motion.div>

@@ -11,23 +11,24 @@
   --color-champagne-soft: #E8D9BF;
   --color-accent-wine: #8C3B3A;
 
-  --font-script: "Great Vibes", cursive;
-  --font-serif: "Cormorant Garamond", Georgia, serif;
-  --font-geo: "Montserrat", "Be Vietnam Pro", sans-serif;
-  --font-sans: "Be Vietnam Pro", system-ui, -apple-system, sans-serif;
+  --font-serif: "Prata", Georgia, serif;
+  --font-geo: "Manrope", system-ui, -apple-system, sans-serif;
+  --font-sans: "Manrope", system-ui, -apple-system, sans-serif;
 }
 
 @layer base {
   html {
     scroll-behavior: smooth;
     background-color: #EFECE8;
+    font-variant-numeric: lining-nums;
   }
 
   body {
     margin: 0;
     background-color: #EFECE8;
     color: #1E1F23;
-    font-family: "Be Vietnam Pro", system-ui, -apple-system, sans-serif;
+    font-family: "Manrope", system-ui, -apple-system, sans-serif;
+    font-variant-numeric: lining-nums;
     -webkit-font-smoothing: antialiased;
     -moz-osx-font-smoothing: grayscale;
     overflow-x: hidden;

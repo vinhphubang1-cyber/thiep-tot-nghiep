@@ -79,10 +79,10 @@ export function SaveTheDateSection() {
       aria-label="Thông tin buổi lễ, lịch và bản đồ"
       className="relative overflow-hidden bg-canvas px-6 pt-8 pb-20 text-center"
     >
-      {/* Oversized faint watermark */}
+      {/* Oversized faint Prata watermark */}
       <span
         aria-hidden="true"
-        className="pointer-events-none absolute top-3 left-1/2 -translate-x-1/2 font-serif text-[58px] leading-none font-light tracking-[0.14em] whitespace-nowrap text-ink/[0.04] uppercase select-none"
+        className="pointer-events-none absolute top-4 left-1/2 -translate-x-1/2 font-serif text-[48px] leading-none tracking-[0.14em] whitespace-nowrap text-ink/[0.04] uppercase select-none"
       >
         SAVE THE DATE
       </span>
@@ -95,15 +95,15 @@ export function SaveTheDateSection() {
         transition={{ duration: 0.8, ease: EASE_CINEMA }}
         className="relative"
       >
-        <p className="font-geo text-[9.5px] font-medium tracking-[0.3em] text-muted uppercase">
+        <p className="font-geo text-[9.5px] font-medium tracking-[0.3em] text-champagne uppercase">
           THÔNG TIN BUỔI LỄ
         </p>
-        <h2 className="mt-1 font-script text-[48px] leading-none text-champagne">
+        <h2 className="mt-2 font-serif text-[29px] leading-tight text-ink">
           Save the Date
         </h2>
       </motion.header>
 
-      {/* Sleek Dark Slate Time & Live Countdown Card (Signature CineLove contrast block) */}
+      {/* Sleek Dark Slate Time & Live Countdown Card — straight lining Prata date + crisp Manrope digits */}
       <motion.div
         initial={{ opacity: 0, y: 16 }}
         whileInView={{ opacity: 1, y: 0 }}
@@ -111,27 +111,27 @@ export function SaveTheDateSection() {
         transition={{ duration: 0.85, ease: EASE_CINEMA }}
         className="relative mt-7 overflow-hidden rounded-[8px] bg-obsidian px-5 py-7 text-white shadow-[0_18px_40px_-18px_rgba(26,27,30,0.45)]"
       >
-        <p className="font-geo text-[10px] font-medium tracking-[0.26em] text-champagne-soft/85 uppercase">
+        <p className="font-geo text-[10.5px] font-medium tracking-[0.26em] text-champagne-soft/85 uppercase tabular-nums">
           {EVENT_TICKET.timeDisplay}
         </p>
-        <p className="mt-2 font-serif text-[30px] leading-tight font-normal tracking-[0.04em] text-white">
+        <p className="mt-2.5 font-serif text-[26px] leading-tight tracking-[0.02em] text-white tabular-nums">
           {EVENT_TICKET.dateDisplay}
         </p>
-        <p className="mt-1.5 text-[12.5px] font-light text-white/70">
+        <p className="mt-2 text-[12.5px] font-light text-white/70">
           {EVENT_TICKET.venueName}
         </p>
 
-        {/* Live 4-part Hairline Countdown inside Dark Slate Card */}
+        {/* Live 4-part Hairline Countdown with razor-straight geometric Manrope digits */}
         <div
           aria-label="Đếm ngược đến ngày tốt nghiệp"
           className="mt-6 grid grid-cols-4 divide-x divide-white/15 border-t border-white/15 pt-5"
         >
           {countdownItems.map((item) => (
             <div key={item.label} className="px-1 text-center">
-              <p className="font-serif text-[27px] leading-none font-normal text-white tabular-nums">
+              <p className="font-geo text-[26px] leading-none font-light tracking-[-0.02em] text-white tabular-nums">
                 {item.value}
               </p>
-              <p className="mt-1.5 font-geo text-[9px] tracking-[0.18em] text-white/55 uppercase">
+              <p className="mt-2 font-geo text-[9px] font-medium tracking-[0.18em] text-white/55 uppercase">
                 {item.label}
               </p>
             </div>
@@ -139,7 +139,7 @@ export function SaveTheDateSection() {
         </div>
       </motion.div>
 
-      {/* Modern Marked Editorial Calendar (CineLove Template #61 Signature) */}
+      {/* Modern Marked Editorial Calendar */}
       <motion.div
         initial={{ opacity: 0, y: 16 }}
         whileInView={{ opacity: 1, y: 0 }}
@@ -148,7 +148,7 @@ export function SaveTheDateSection() {
         className="mt-8 overflow-hidden rounded-[8px] border border-ink/10 bg-canvas"
       >
         <div className="flex items-center justify-between px-4 py-3">
-          <span className="font-serif text-[20px] font-medium text-ink">
+          <span className="font-serif text-[18px] text-ink tabular-nums">
             {EVENT_TICKET.calendarMonthLabel}
           </span>
           <span className="font-geo text-[9.5px] font-medium tracking-[0.2em] text-champagne uppercase">
@@ -293,7 +293,7 @@ export function SaveTheDateSection() {
       >
         <span
           aria-hidden="true"
-          className="pointer-events-none absolute -top-2 left-1/2 -translate-x-1/2 font-serif text-[56px] leading-none font-light tracking-[0.14em] text-ink/[0.04] uppercase select-none"
+          className="pointer-events-none absolute -top-2 left-1/2 -translate-x-1/2 font-serif text-[48px] leading-none tracking-[0.14em] text-ink/[0.04] uppercase select-none"
         >
           LOCATION
         </span>
@@ -301,7 +301,7 @@ export function SaveTheDateSection() {
         <p className="relative font-geo text-[9.5px] font-medium tracking-[0.28em] text-champagne uppercase">
           ĐỊA ĐIỂM TỔ CHỨC
         </p>
-        <p className="relative mt-2 font-serif text-[25px] leading-snug font-medium text-ink">
+        <p className="relative mt-2 font-serif text-[23px] leading-snug text-ink">
           {EVENT_TICKET.venueName}
         </p>
         <p className="relative mx-auto mt-1 max-w-[300px] text-[12.5px] leading-relaxed font-light text-muted">

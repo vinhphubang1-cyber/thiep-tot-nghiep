@@ -56,7 +56,7 @@ export async function downloadGuestTicketPng(
     }
   }
 
-  // Sleek 9:16 Instagram Story Editorial Pass (1080 x 1920)
+  // Sleek 9:16 Instagram Story Editorial Pass (1080 x 1920) — Prata + Manrope
   const width = 1080
   const height = 1920
   const canvas = document.createElement('canvas')
@@ -84,7 +84,7 @@ export async function downloadGuestTicketPng(
   ctx.restore()
 
   // Dark Obsidian Editorial Top Header Band inside Card
-  const headerH = 440
+  const headerH = 420
   ctx.fillStyle = '#1A1B1E'
   ctx.fillRect(cardX, cardY, cardW, headerH)
 
@@ -92,7 +92,7 @@ export async function downloadGuestTicketPng(
   const innerW = cardW - 152
 
   ctx.fillStyle = '#E8D9BF'
-  ctx.font = '500 22px "Montserrat", sans-serif'
+  ctx.font = '500 22px "Manrope", sans-serif'
   ctx.textAlign = 'left'
   ctx.fillText('GRADUATION INVITATION PASS', padX, cardY + 96)
 
@@ -100,37 +100,32 @@ export async function downloadGuestTicketPng(
   ctx.textAlign = 'right'
   ctx.fillText(submission.ticketCode, cardX + cardW - 76, cardY + 96)
 
-  // Champagne Calligraphy "Graduation"
+  // Crisp Vogue Prata Title
   ctx.textAlign = 'left'
-  ctx.fillStyle = '#E8D9BF'
-  ctx.font = '400 112px "Great Vibes", cursive'
-  ctx.fillText('Graduation', padX, cardY + 242)
-
-  // Tall Editorial Serif Title
   ctx.fillStyle = '#FFFFFF'
-  ctx.font = '400 54px "Cormorant Garamond", Georgia, serif'
-  ctx.fillText('LỄ TỐT NGHIỆP', padX, cardY + 324)
+  ctx.font = '400 72px "Prata", Georgia, serif'
+  ctx.fillText('LỄ TỐT NGHIỆP', padX, cardY + 242)
 
-  ctx.fillStyle = 'rgba(255, 255, 255, 0.6)'
-  ctx.font = '400 22px "Montserrat", sans-serif'
-  ctx.fillText(INVITATION_INFO.dateDots, padX, cardY + 378)
+  ctx.fillStyle = '#E8D9BF'
+  ctx.font = '400 24px "Manrope", sans-serif'
+  ctx.fillText(INVITATION_INFO.dateDots, padX, cardY + 314)
 
   // 3. White Body: Guest Name & Details
   const bodyY = cardY + headerH + 92
 
   ctx.fillStyle = '#B89768'
-  ctx.font = '500 22px "Montserrat", sans-serif'
+  ctx.font = '500 21px "Manrope", sans-serif'
   ctx.fillText('PERSONAL INVITATION FOR', padX, bodyY)
 
   ctx.fillStyle = '#1E1F23'
-  ctx.font = 'italic 500 72px "Cormorant Garamond", Georgia, serif'
+  ctx.font = '400 66px "Prata", Georgia, serif'
   const afterGuestY = drawWrappedText(
     ctx,
     submission.guestName,
     padX,
     bodyY + 86,
     innerW,
-    82,
+    80,
   )
 
   const statusText =
@@ -139,7 +134,7 @@ export async function downloadGuestTicketPng(
       : 'Đã gửi lời chúc từ xa'
 
   ctx.fillStyle = '#8C3B3A'
-  ctx.font = '500 26px "Be Vietnam Pro", sans-serif'
+  ctx.font = '500 26px "Manrope", sans-serif'
   ctx.fillText(statusText, padX, afterGuestY + 22)
 
   // Hairline divider
@@ -152,11 +147,11 @@ export async function downloadGuestTicketPng(
   ctx.stroke()
 
   ctx.fillStyle = '#6E7076'
-  ctx.font = '500 22px "Montserrat", sans-serif'
+  ctx.font = '500 21px "Manrope", sans-serif'
   ctx.fillText('DATE & TIME', padX, infoY + 16)
 
   ctx.fillStyle = '#1E1F23'
-  ctx.font = '500 40px "Cormorant Garamond", Georgia, serif'
+  ctx.font = '400 36px "Prata", Georgia, serif'
   ctx.fillText(
     `${EVENT_TICKET.dateDisplay} · ${EVENT_TICKET.timeDisplay}`,
     padX,
@@ -164,15 +159,15 @@ export async function downloadGuestTicketPng(
   )
 
   ctx.fillStyle = '#6E7076'
-  ctx.font = '500 22px "Montserrat", sans-serif'
+  ctx.font = '500 21px "Manrope", sans-serif'
   ctx.fillText('LOCATION', padX, infoY + 156)
 
   ctx.fillStyle = '#1E1F23'
-  ctx.font = '600 40px "Cormorant Garamond", Georgia, serif'
+  ctx.font = '400 36px "Prata", Georgia, serif'
   ctx.fillText(EVENT_TICKET.venueName, padX, infoY + 208)
 
   ctx.fillStyle = '#6E7076'
-  ctx.font = '300 26px "Be Vietnam Pro", sans-serif'
+  ctx.font = '300 25px "Manrope", sans-serif'
   drawWrappedText(
     ctx,
     EVENT_TICKET.venueAddress,
@@ -188,15 +183,15 @@ export async function downloadGuestTicketPng(
   ctx.fillRect(cardX, footerY, cardW, 210)
 
   ctx.fillStyle = '#6E7076'
-  ctx.font = '500 20px "Montserrat", sans-serif'
+  ctx.font = '500 20px "Manrope", sans-serif'
   ctx.fillText('GRADUATE', padX, footerY + 72)
 
   ctx.fillStyle = '#1E1F23'
-  ctx.font = '600 42px "Cormorant Garamond", Georgia, serif'
+  ctx.font = '400 38px "Prata", Georgia, serif'
   ctx.fillText(INVITATION_INFO.graduateName, padX, footerY + 124)
 
   ctx.fillStyle = '#6E7076'
-  ctx.font = '300 24px "Be Vietnam Pro", sans-serif'
+  ctx.font = '300 23px "Manrope", sans-serif'
   ctx.fillText(INVITATION_INFO.university, padX, footerY + 166)
 
   // 3 circular Dresscode dots on bottom-right

@@ -1,9 +1,9 @@
 # Quy Tắc Thiết Kế — Thiệp Mời Lễ Tốt Nghiệp (Modern Editorial — Cảm Hứng CineLove)
 
-Tài liệu này định nghĩa bộ quy chuẩn thiết kế hiện đại, sắc nét và thời thượng theo tinh thần các mẫu thiệp biên tập tạp chí trên **CineLove** (*Editorial Magazine & Analog Film Lookbook*).
+Tài liệu này định nghĩa bộ quy chuẩn thiết kế hiện đại, sắc nét và thời thượng theo tinh thần ấn phẩm tạp chí thời trang (*Vogue / Harper's Bazaar / CineLove*).
 
 ## 1. Phong Cách Chủ Đạo
-- **Tinh thần:** Hiện đại, tươi sáng, sang trọng như ấn phẩm tạp chí thời trang & nhiếp ảnh (*Vogue / Kinfolk / CineLove*). Tuyệt đối tránh cảm giác giấy cũ, hoài cổ nặng nề hay hoạt hình.
+- **Tinh thần:** Hiện đại, tươi sáng, sắc lẹm như tạp chí thời trang & nhiếp ảnh. Tuyệt đối tránh cảm giác giấy cũ, hoài cổ nặng nề hay hoạt hình.
 - **Khung điện thoại chuẩn (Mobile Artboard):** `max-w-[430px] mx-auto` trên nền ngoài sáng trung tính `#EFECE8`.
 - **Nền thiệp chính:** Trắng tinh khôi `#FFFFFF` kết hợp các mảng tương phản mềm `#F8F6F3` và điểm nhấn đen nhám hiện đại `#1A1B1E` (dải phim Kodak 400, thẻ ngày giờ).
 
@@ -16,14 +16,14 @@ Tài liệu này định nghĩa bộ quy chuẩn thiết kế hiện đại, s�
 - **Điểm nhấn dấu ngày / xác nhận:** `#8C3B3A` (Muted Editorial Rose-Wine)
 - **Mảng tương phản đậm:** `#1A1B1E` (Analog Film Obsidian)
 
-## 3. Typography (3 Lớp Biên Tập Chuẩn Tạp Chí)
-- **Calligraphy nhấn tiếng Anh:** `Great Vibes` — chỉ dùng cho các từ nhấn ngắn tiếng Anh (`Graduation`, `Memories`, `Save the Date`, `Thank you`) để giữ nét mềm mại mà không lỗi dấu tiếng Việt.
-- **Editorial Serif tiếng Việt:** `Cormorant Garamond` — thanh mảnh, cao ráo cho tiêu đề tiếng Việt, tên riêng, câu chúc và chữ nền mờ cỡ đại (*watermark*).
-- **Geometric Sans & Body tiếng Việt:** `Montserrat` (nhãn in hoa tracking rộng, ngày tháng, lịch, đếm ngược) & `Be Vietnam Pro` (đoạn văn tiếng Việt mượt mà).
+## 3. Typography (Đúng 2 Google Fonts Tiếng Việt — Sắc Nét, Không AI Slop)
+- **Editorial Didone Serif (`Prata`):** Tiêu đề lớn, tên riêng, tháng lịch và chữ nền mờ cỡ đại (*watermark*) — nét đứng sắc nét chuẩn tạp chí thời trang, **số thẳng hàng đều tăm tắp** (không dùng in nghiêng giả trên `Prata`).
+- **Modern Geometric Sans (`Manrope`):** Toàn bộ nội dung tiếng Việt, nhãn in hoa tracking rộng, đồng hồ đếm ngược, mốc số liệu, ngày tháng và nút bấm — sạch sẽ, sắc gọn, dùng `lining-nums tabular-nums`.
+- **Nghiêm cấm:** Cấm `Cormorant Garamond` (lỗi số nhảy dòng *oldstyle* và quá phổ thông kiểu AI slop), cấm `Great Vibes` sến súa.
 
 ## 4. Các Thủ Pháp Thiết Kế Bắt Buộc
 - **Ảnh tràn viền tan mượt vào nền trắng (*Gradient Photo-to-White Bleed*):** Không đóng khung viền thô cứng cho ảnh Hero và ảnh kết.
-- **Chữ nền mờ cỡ đại (*Oversized Watermark*):** Đặt các từ tiếng Anh cỡ lớn độ mờ 5–8% phía sau tiêu đề để tạo chiều sâu.
+- **Chữ nền mờ cỡ đại (*Oversized Watermark*):** Đặt các từ tiếng Anh cỡ lớn độ mờ 4–6% phía sau tiêu đề để tạo chiều sâu.
 - **Dải phim Analog KODAK 400:** Khung đen nhám có lỗ kéo phim 2 bên và số khung hình cho bộ ảnh kỷ niệm.
 - **Tờ lịch tháng khoanh ngày + Bản đồ nhúng trực tiếp:** Hiển thị lịch tháng 08/2027 khoanh tròn ngày `15` và khung Google Maps nhúng trực tiếp.
 - **Thanh tương tác kính mờ nổi cạnh dưới (*Floating Glassmorphic Bar*):** Mở modal RSVP/Lời chúc, xuất ảnh vé mời Story `.png`, thả hiệu ứng chúc mừng và lưu lịch `.ics` ngay một chạm mà không phá vỡ bố cục tạp chí.

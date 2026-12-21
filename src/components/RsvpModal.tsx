@@ -122,7 +122,7 @@ export function RsvpModal({
                 <p className="font-geo text-[9.5px] font-medium tracking-[0.26em] text-champagne uppercase">
                   RSVP · PHẢN HỒI
                 </p>
-                <h3 className="mt-0.5 font-serif text-[26px] leading-tight font-medium text-ink">
+                <h3 className="mt-0.5 font-serif text-[24px] leading-tight text-ink">
                   {showTicket ? 'Vé mời của bạn' : 'Xác nhận tham dự'}
                 </h3>
               </div>
@@ -269,7 +269,7 @@ export function RsvpModal({
                         {savedSubmission.ticketCode}
                       </span>
                     </div>
-                    <p className="mt-2 font-serif text-[28px] leading-tight font-normal italic text-white">
+                    <p className="mt-2 font-serif text-[26px] leading-tight text-white">
                       {savedSubmission.guestName}
                     </p>
                   </div>
