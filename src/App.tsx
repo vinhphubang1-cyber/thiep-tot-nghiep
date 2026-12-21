@@ -1,11 +1,13 @@
 import { useEffect, useMemo, useState } from 'react'
 import { AmbientBokeh } from './components/AmbientBokeh'
+import { BeforeAfterSlider } from './components/BeforeAfterSlider'
 import { ClosingPortrait } from './components/ClosingPortrait'
 import { DesktopQrCard } from './components/DesktopQrCard'
 import { EditorialHero } from './components/EditorialHero'
 import { EditorialIntro } from './components/EditorialIntro'
 import { EditorialLookbookGallery } from './components/EditorialLookbookGallery'
 import { FloatingActionBar } from './components/FloatingActionBar'
+import { HostStudioPanel } from './components/HostStudioPanel'
 import { InteractiveVipPass } from './components/InteractiveVipPass'
 import { IntroCurtain } from './components/IntroCurtain'
 import { KodakFilmStrip } from './components/KodakFilmStrip'
@@ -28,8 +30,17 @@ import {
 } from './lib/rsvpApi'
 import { setFoleyEnabled } from './utils/soundEffects'
 
+function isHostQueryEnabled(): boolean {
+  if (typeof window === 'undefined') return false
+  const val = new URLSearchParams(window.location.search).get('host')
+  return val === '1' || val === 'true'
+}
+
 function App() {
   const initialUrlName = useMemo(() => getRawGuestNameFromUrl(), [])
+  const [isHostMode, setIsHostMode] = useState<boolean>(() =>
+    isHostQueryEnabled(),
+  )
   const [guestName, setGuestName] = useState<string>(
     () => initialUrlName || INVITATION_INFO.defaultGuestName,
   )
@@ -49,6 +60,15 @@ function App() {
       setFoleyEnabled(isPlaying)
     }
   }, [hasEntered, isPlaying])
+
+  if (isHostMode) {
+    return (
+      <HostStudioPanel
+        wishes={wishes}
+        onPreviewAsGuest={() => setIsHostMode(false)}
+      />
+    )
+  }
 
   const handlePrepareEnter = (enteredName: string) => {
     setGuestName(enteredName)
@@ -77,6 +97,7 @@ function App() {
         <EditorialIntro guestName={guestName} />
         <ScratchRevealCard guestName={guestName} />
         <KodakFilmStrip />
+        <BeforeAfterSlider />
         <EditorialLookbookGallery />
         <SaveTheDateSection />
         <PhotoboothStudio guestName={guestName} />
@@ -110,7 +131,7 @@ function App() {
         </>
       )}
 
-      {/* Modern Bottom-Sheet RSVP, Handwritten Signature Pad & Story Pass Modal */}
+      {/* Modern Bottom-Sheet RSVP, Role Tag, Photo Attachment & Signature Modal */}
       <RsvpModal
         isOpen={isRsvpOpen}
         initialGuestName={guestName}

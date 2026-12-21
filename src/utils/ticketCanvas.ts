@@ -138,9 +138,16 @@ export async function downloadGuestTicketPng(
       ? `Đã xác nhận tham dự · ${submission.guestsCount} người`
       : 'Đã gửi lời chúc từ xa'
 
+  const roleLineY = submission.roleTag ? afterGuestY + 14 : afterGuestY
+  if (submission.roleTag) {
+    ctx.fillStyle = '#B89768'
+    ctx.font = '500 22px "Manrope", sans-serif'
+    ctx.fillText(submission.roleTag.toUpperCase(), padX, afterGuestY + 8)
+  }
+
   ctx.fillStyle = '#8C3B3A'
   ctx.font = '500 26px "Manrope", sans-serif'
-  ctx.fillText(statusText, padX, afterGuestY + 22)
+  ctx.fillText(statusText, padX, roleLineY + 32)
 
   // Hairline divider
   const infoY = Math.max(afterGuestY + 116, bodyY + 260)

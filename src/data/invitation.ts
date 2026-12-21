@@ -23,7 +23,15 @@ export interface GuestbookWish {
   author: string
   message: string
   createdAt: string
+  roleTag?: string
+  photoDataUrl?: string
   signatureDataUrl?: string
+}
+
+export interface CommunityReaction {
+  id: string
+  label: string
+  baseCount: number
 }
 
 export const INVITATION_INFO = {
@@ -178,10 +186,37 @@ export const EVENT_TICKET = {
   ] satisfies DresscodeSwatch[],
 } as const
 
+export const BEFORE_AFTER_MEMORY = {
+  beforeSrc: '/assets/freshman-2022.jpg',
+  beforeAlt: 'Khoảnh khắc sinh viên năm nhất 2022 đầy bỡ ngỡ bước vào giảng đường',
+  beforeLabel: '2022 · NĂM NHẤT',
+  afterSrc: '/assets/gallery-2.jpg',
+  afterAlt: 'Ngày khoác áo lễ phục tốt nghiệp 2026 dưới nắng sân trường',
+  afterLabel: '2026 · TỐT NGHIỆP',
+  caption: 'Vẫn khung sân trường ấy, chỉ khác là tụi mình đã trưởng thành hơn rất nhiều.',
+} as const
+
+export const GUEST_ROLE_TAGS: string[] = [
+  'Cạ cứng chạy deadline',
+  'Bạn cùng lớp / khoa',
+  'Gia đình thân yêu',
+  'Hội anh em thân thiết',
+  'Tiền bối / Hậu bối',
+  'Fan cứng từ năm nhất',
+]
+
+export const COMMUNITY_REACTIONS: CommunityReaction[] = [
+  { id: 'proud', label: 'Tự hào quá!', baseCount: 24 },
+  { id: 'photos', label: 'Hẹn chụp 100 tấm', baseCount: 19 },
+  { id: 'clap', label: 'Vỗ tay to nhất', baseCount: 16 },
+  { id: 'celebrate', label: 'Đi rửa bằng thôi!', baseCount: 21 },
+]
+
 export const DEFAULT_GUESTBOOK_WISHES: GuestbookWish[] = [
   {
     id: 'wish-seed-1',
     author: 'Hải Đăng',
+    roleTag: 'Cạ cứng chạy deadline',
     message:
       'Chúc mừng bạn mình khép lại 4 năm thật rực rỡ! Hôm đó qua sớm giữ góc chụp vài tấm để đời nha.',
     createdAt: '2027-08-01T09:00:00+07:00',
@@ -189,6 +224,7 @@ export const DEFAULT_GUESTBOOK_WISHES: GuestbookWish[] = [
   {
     id: 'wish-seed-2',
     author: 'Thảo My',
+    roleTag: 'Bạn cùng lớp / khoa',
     message:
       'Chặng đường mới thật vững vàng và tỏa sáng nhé tân cử nhân. Hẹn gặp nhau sáng hôm ấy!',
     createdAt: '2027-08-02T14:20:00+07:00',
@@ -196,6 +232,7 @@ export const DEFAULT_GUESTBOOK_WISHES: GuestbookWish[] = [
   {
     id: 'wish-seed-3',
     author: 'Tuấn Kiệt',
+    roleTag: 'Hội anh em thân thiết',
     message:
       'Cảm ơn vì đã đồng hành qua bao mùa đồ án. Chắc chắn có mặt vỗ tay to nhất hội trường!',
     createdAt: '2027-08-03T18:45:00+07:00',

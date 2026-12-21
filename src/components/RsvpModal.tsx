@@ -1,8 +1,18 @@
-import { useEffect, useState, type FormEvent } from 'react'
+import { useEffect, useRef, useState, type ChangeEvent, type FormEvent } from 'react'
 import { AnimatePresence, motion } from 'framer-motion'
-import { Check, Download, Minus, Plus, Wand2, X } from 'lucide-react'
+import {
+  Check,
+  Download,
+  ImagePlus,
+  Minus,
+  Plus,
+  Trash2,
+  Wand2,
+  X,
+} from 'lucide-react'
 import {
   EVENT_TICKET,
+  GUEST_ROLE_TAGS,
   WISH_SUGGESTIONS,
   type GuestbookWish,
 } from '../data/invitation'
@@ -13,7 +23,7 @@ import {
   type RsvpSubmission,
 } from '../lib/rsvpApi'
 import { fireRsvpCelebration } from '../utils/confetti'
-import { playQuietPress } from '../utils/soundEffects'
+import { playCameraShutter, playQuietPress } from '../utils/soundEffects'
 import { downloadGuestTicketPng } from '../utils/ticketCanvas'
 import { SignaturePad } from './SignaturePad'
 
@@ -26,6 +36,36 @@ interface RsvpModalProps {
 }
 
 const EASE_CINEMA = [0.22, 1, 0.36, 1] as const
+
+/** Downscales uploaded guest photo cleanly to <=520px JPEG so storage stays light & fast */
+function compressImageFile(file: File): Promise<string> {
+  return new Promise((resolve, reject) => {
+    const reader = new FileReader()
+    reader.onerror = () => reject(new Error('Read error'))
+    reader.onload = () => {
+      const img = new Image()
+      img.onerror = () => reject(new Error('Image load error'))
+      img.onload = () => {
+        const maxSide = 520
+        const scale = Math.min(1, maxSide / Math.max(img.width, img.height))
+        const w = Math.max(1, Math.round(img.width * scale))
+        const h = Math.max(1, Math.round(img.height * scale))
+        const canvas = document.createElement('canvas')
+        canvas.width = w
+        canvas.height = h
+        const ctx = canvas.getContext('2d')
+        if (!ctx) {
+          resolve(typeof reader.result === 'string' ? reader.result : '')
+          return
+        }
+        ctx.drawImage(img, 0, 0, w, h)
+        resolve(canvas.toDataURL('image/jpeg', 0.78))
+      }
+      img.src = typeof reader.result === 'string' ? reader.result : ''
+    }
+    reader.readAsDataURL(file)
+  })
+}
 
 export function RsvpModal({
   isOpen,
@@ -55,7 +95,13 @@ export function RsvpModal({
   const [guestsCount, setGuestsCount] = useState<number>(
     () => Math.max(1, savedSubmission?.guestsCount ?? 1),
   )
+  const [roleTag, setRoleTag] = useState<string>(
+    () => savedSubmission?.roleTag ?? GUEST_ROLE_TAGS[0],
+  )
   const [wish, setWish] = useState<string>(() => savedSubmission?.wish ?? '')
+  const [photoDataUrl, setPhotoDataUrl] = useState<string>(
+    () => savedSubmission?.photoDataUrl ?? '',
+  )
   const [signatureDataUrl, setSignatureDataUrl] = useState<string>(
     () => savedSubmission?.signatureDataUrl ?? '',
   )
@@ -63,11 +109,26 @@ export function RsvpModal({
   const [nameError, setNameError] = useState<string>('')
   const [isSubmitting, setIsSubmitting] = useState(false)
   const [isDownloading, setIsDownloading] = useState(false)
+  const photoInputRef = useRef<HTMLInputElement | null>(null)
 
   const handleSuggestWish = () => {
     const nextMessage = WISH_SUGGESTIONS[suggestionIdx % WISH_SUGGESTIONS.length]
     setWish(nextMessage)
     setSuggestionIdx((prev) => (prev + 1) % WISH_SUGGESTIONS.length)
+  }
+
+  const handlePhotoSelect = async (event: ChangeEvent<HTMLInputElement>) => {
+    const file = event.target.files?.[0]
+    if (!file) return
+    try {
+      const compressed = await compressImageFile(file)
+      setPhotoDataUrl(compressed)
+      playCameraShutter()
+    } catch {
+      // Ignore invalid image files cleanly
+    } finally {
+      event.target.value = ''
+    }
   }
 
   const handleSubmit = async (event: FormEvent) => {
@@ -85,6 +146,8 @@ export function RsvpModal({
         status,
         guestsCount,
         wish,
+        roleTag,
+        photoDataUrl,
         signatureDataUrl,
         existingTicketCode: savedSubmission?.ticketCode,
       })
@@ -115,7 +178,9 @@ export function RsvpModal({
       setGuestName(savedSubmission.guestName)
       setStatus(savedSubmission.status)
       setGuestsCount(Math.max(1, savedSubmission.guestsCount || 1))
+      setRoleTag(savedSubmission.roleTag ?? GUEST_ROLE_TAGS[0])
       setWish('')
+      setPhotoDataUrl(savedSubmission.photoDataUrl ?? '')
       setSignatureDataUrl(savedSubmission.signatureDataUrl ?? '')
     }
     setIsEditing(true)
@@ -190,6 +255,33 @@ export function RsvpModal({
                       {nameError}
                     </p>
                   )}
+                </div>
+
+                {/* Expressive Role Tag Selector */}
+                <div>
+                  <span className="block text-[12px] font-medium text-muted">
+                    Vai trò của bạn trong thanh xuân của mình
+                  </span>
+                  <div className="mt-2 flex flex-wrap gap-1.5">
+                    {GUEST_ROLE_TAGS.map((tag) => {
+                      const active = roleTag === tag
+                      return (
+                        <button
+                          key={tag}
+                          type="button"
+                          onClick={() => setRoleTag(tag)}
+                          aria-pressed={active}
+                          className={`cursor-pointer rounded-full px-3 py-1 text-[11.5px] font-medium transition-colors ${
+                            active
+                              ? 'bg-obsidian text-champagne-soft'
+                              : 'border border-ink/12 bg-alabaster/80 text-muted hover:border-champagne hover:text-ink'
+                          }`}
+                        >
+                          {tag}
+                        </button>
+                      )
+                    })}
+                  </div>
                 </div>
 
                 <div>
@@ -287,6 +379,55 @@ export function RsvpModal({
                   />
                 </div>
 
+                {/* Optional Throwback Photo Attachment for Guestbook Memory Wall */}
+                <div>
+                  <span className="block text-[12px] font-medium text-muted">
+                    Đính kèm 1 tấm ảnh kỷ niệm chung{' '}
+                    <span className="font-light">(tùy chọn)</span>
+                  </span>
+                  <input
+                    ref={photoInputRef}
+                    type="file"
+                    accept="image/*"
+                    onChange={handlePhotoSelect}
+                    className="hidden"
+                  />
+                  {photoDataUrl ? (
+                    <div className="mt-1.5 flex items-center gap-3 rounded-[8px] border border-ink/12 bg-alabaster/70 p-2">
+                      <img
+                        src={photoDataUrl}
+                        alt="Ảnh kỷ niệm đính kèm"
+                        className="h-14 w-14 rounded-[6px] object-cover"
+                      />
+                      <div className="min-w-0 flex-1">
+                        <p className="text-[12px] font-medium text-ink">
+                          Đã chọn ảnh kỷ niệm
+                        </p>
+                        <p className="text-[11px] font-light text-muted">
+                          Ảnh sẽ hiển thị trên Tường Lưu Bút
+                        </p>
+                      </div>
+                      <button
+                        type="button"
+                        onClick={() => setPhotoDataUrl('')}
+                        aria-label="Xóa ảnh đính kèm"
+                        className="flex h-8 w-8 cursor-pointer items-center justify-center rounded-full text-muted hover:bg-canvas hover:text-accent-wine"
+                      >
+                        <Trash2 className="h-3.5 w-3.5" />
+                      </button>
+                    </div>
+                  ) : (
+                    <button
+                      type="button"
+                      onClick={() => photoInputRef.current?.click()}
+                      className="mt-1.5 flex w-full cursor-pointer items-center justify-center gap-2 rounded-[8px] border border-dashed border-ink/20 bg-alabaster/50 py-2.5 text-[12px] font-medium text-muted transition-colors hover:border-champagne hover:text-ink"
+                    >
+                      <ImagePlus className="h-3.5 w-3.5 text-champagne" />
+                      <span>Tải lên ảnh chụp cùng nhau để treo lên lưu bút</span>
+                    </button>
+                  )}
+                </div>
+
                 {/* Live Handwritten Graduation Yearbook Signature Pad */}
                 <SignaturePad
                   value={signatureDataUrl}
@@ -317,6 +458,11 @@ export function RsvpModal({
                     <p className="mt-2 font-serif text-[27px] leading-tight font-light italic text-white">
                       {savedSubmission.guestName}
                     </p>
+                    {savedSubmission.roleTag && (
+                      <p className="mt-1 font-geo text-[10px] tracking-[0.18em] text-champagne-soft/85 uppercase">
+                        {savedSubmission.roleTag}
+                      </p>
+                    )}
                   </div>
 
                   <div className="space-y-2.5 px-5 py-4 text-[13px]">

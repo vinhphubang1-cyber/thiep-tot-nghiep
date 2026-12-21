@@ -1,10 +1,13 @@
-import { useRef } from 'react'
+import { useRef, useState } from 'react'
 import { motion, useScroll, useTransform } from 'framer-motion'
 import {
   CLOSING_SECTION,
+  COMMUNITY_REACTIONS,
   INVITATION_INFO,
   type GuestbookWish,
 } from '../data/invitation'
+import { incrementReactionCount, loadReactionCounts } from '../lib/rsvpApi'
+import { playQuietPress } from '../utils/soundEffects'
 
 interface ClosingPortraitProps {
   wishes: GuestbookWish[]
@@ -14,6 +17,11 @@ interface ClosingPortraitProps {
 const EASE_CINEMA = [0.22, 1, 0.36, 1] as const
 
 export function ClosingPortrait({ wishes, onOpenRsvp }: ClosingPortraitProps) {
+  const [reactionCounts, setReactionCounts] = useState<Record<string, number>>(
+    () => loadReactionCounts(),
+  )
+  const [tappedIds, setTappedIds] = useState<Record<string, boolean>>({})
+
   const footerRef = useRef<HTMLElement | null>(null)
   const { scrollYProgress: footerProgress } = useScroll({
     target: footerRef,
@@ -24,11 +32,17 @@ export function ClosingPortrait({ wishes, onOpenRsvp }: ClosingPortraitProps) {
   const portraitY = useTransform(footerProgress, [0, 1], [-30, 14])
   const portraitScale = useTransform(footerProgress, [0, 1], [1.14, 1.02])
 
+  const handleTapReaction = (id: string) => {
+    setReactionCounts(incrementReactionCount(id))
+    setTappedIds((prev) => ({ ...prev, [id]: true }))
+    playQuietPress()
+  }
+
   return (
     <div className="bg-canvas">
-      {/* Sleek Modern Guestbook Section on Soft Alabaster */}
+      {/* Sleek Modern Guestbook + Community Reactions on Soft Alabaster */}
       <section
-        aria-label="Lời chúc từ bạn bè"
+        aria-label="Lời chúc và cảm xúc từ bạn bè"
         className="bg-alabaster px-6 py-14 text-center"
       >
         <motion.div
@@ -38,31 +52,80 @@ export function ClosingPortrait({ wishes, onOpenRsvp }: ClosingPortraitProps) {
           transition={{ duration: 0.8, ease: EASE_CINEMA }}
         >
           <p className="font-geo text-[9.5px] font-medium tracking-[0.28em] text-champagne uppercase">
-            GUESTBOOK · LỜI CHÚC
+            GUESTBOOK · LỜI CHÚC & CẢM XÚC
           </p>
           <h2 className="mt-1.5 font-serif text-[28px] font-light text-ink">
             Đôi lời gửi gắm
           </h2>
         </motion.div>
 
+        {/* Expressive Live Community Reaction Wall */}
+        <div
+          aria-label="Thả nhanh cảm xúc chúc mừng"
+          className="mt-5 flex flex-wrap items-center justify-center gap-2"
+        >
+          {COMMUNITY_REACTIONS.map((item) => {
+            const count = reactionCounts[item.id] ?? item.baseCount
+            const tapped = Boolean(tappedIds[item.id])
+            return (
+              <motion.button
+                key={item.id}
+                type="button"
+                whileTap={{ scale: 0.92 }}
+                onClick={() => handleTapReaction(item.id)}
+                className={`inline-flex cursor-pointer items-center gap-1.5 rounded-full border px-3 py-1.5 text-[11.5px] font-medium transition-all ${
+                  tapped
+                    ? 'border-obsidian bg-obsidian text-champagne-soft shadow-sm'
+                    : 'border-ink/12 bg-canvas text-ink/85 hover:border-champagne'
+                }`}
+              >
+                <span>{item.label}</span>
+                <span
+                  className={`font-geo text-[10.5px] tabular-nums ${
+                    tapped ? 'text-white/80' : 'text-champagne'
+                  }`}
+                >
+                  {count}
+                </span>
+              </motion.button>
+            )
+          })}
+        </div>
+
+        {/* Horizontal Editorial Guestbook Wall (with Optional Throwback Photos + Role Tags + Real Signatures) */}
         <div className="no-scrollbar mt-6 flex snap-x snap-mandatory gap-3.5 overflow-x-auto pb-2 text-left">
-          {wishes.map((wish, idx) => (
+          {wishes.map((wish) => (
             <motion.article
               key={wish.id}
-              initial={{ opacity: 0, y: 20, scale: 0.96 }}
-              whileInView={{ opacity: 1, y: 0, scale: 1 }}
-              viewport={{ once: true, amount: 0.25 }}
-              transition={{
-                duration: 0.72,
-                delay: Math.min(idx * 0.1, 0.35),
-                ease: EASE_CINEMA,
-              }}
+              layout
+              initial={{ opacity: 0, y: 12 }}
+              animate={{ opacity: 1, y: 0 }}
+              transition={{ duration: 0.45, ease: EASE_CINEMA }}
               whileHover={{ y: -3 }}
-              className="flex w-[268px] shrink-0 snap-center flex-col justify-between rounded-[8px] border border-ink/6 bg-canvas p-5 shadow-[0_10px_26px_-14px_rgba(26,27,30,0.14)] transition-shadow hover:shadow-[0_16px_30px_-14px_rgba(26,27,30,0.2)]"
+              className="flex w-[274px] shrink-0 snap-center flex-col justify-between rounded-[10px] border border-ink/6 bg-canvas p-4 shadow-[0_10px_26px_-14px_rgba(26,27,30,0.14)] transition-shadow hover:shadow-[0_16px_30px_-14px_rgba(26,27,30,0.2)]"
             >
-              <p className="text-[13px] leading-[1.7] font-light text-ink/85">
-                “{wish.message}”
-              </p>
+              <div>
+                {wish.photoDataUrl && (
+                  <div className="mb-3 aspect-[4/3] w-full overflow-hidden rounded-[6px] bg-alabaster">
+                    <img
+                      src={wish.photoDataUrl}
+                      alt={`Ảnh kỷ niệm từ ${wish.author}`}
+                      className="h-full w-full object-cover object-center"
+                    />
+                  </div>
+                )}
+
+                {wish.roleTag && (
+                  <span className="mb-2 inline-block rounded-full bg-alabaster px-2.5 py-0.5 font-geo text-[9.5px] font-medium tracking-[0.12em] text-champagne uppercase">
+                    {wish.roleTag}
+                  </span>
+                )}
+
+                <p className="text-[13px] leading-[1.7] font-light text-ink/85">
+                  “{wish.message}”
+                </p>
+              </div>
+
               <div className="mt-4 flex flex-col items-end">
                 {wish.signatureDataUrl && (
                   <img
@@ -86,7 +149,7 @@ export function ClosingPortrait({ wishes, onOpenRsvp }: ClosingPortraitProps) {
           whileTap={{ scale: 0.96 }}
           className="cta-sheen mt-6 inline-flex cursor-pointer items-center justify-center rounded-full bg-obsidian px-7 py-3 font-geo text-[10.5px] font-medium tracking-[0.2em] text-white uppercase shadow-[0_12px_26px_-10px_rgba(26,27,30,0.45)] transition-opacity hover:opacity-95"
         >
-          Xác nhận tham dự & Gửi lời chúc
+          Gửi lời chúc, ảnh & ký lưu bút
         </motion.button>
       </section>
 

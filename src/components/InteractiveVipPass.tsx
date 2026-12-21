@@ -204,7 +204,7 @@ export function InteractiveVipPass({
                 </p>
               </div>
 
-              {/* Personalized Guest Name */}
+              {/* Personalized Guest Name & Role Badge */}
               <div className="mt-5 border-t border-white/12 pt-4">
                 <p className="font-geo text-[8.5px] font-medium tracking-[0.26em] text-champagne-soft/70 uppercase">
                   PERSONAL INVITATION FOR
@@ -212,6 +212,11 @@ export function InteractiveVipPass({
                 <p className="mt-1 font-serif text-[29px] leading-tight font-light italic text-white">
                   {displayName}
                 </p>
+                {savedRsvp?.roleTag && (
+                  <p className="mt-1 font-geo text-[9.5px] font-medium tracking-[0.2em] text-champagne-soft uppercase">
+                    {savedRsvp.roleTag}
+                  </p>
+                )}
               </div>
 
               {/* Bottom Info + Scannable Gold-on-Obsidian QR + Optional Signature */}
