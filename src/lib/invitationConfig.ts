@@ -18,6 +18,35 @@ export interface MilestoneItem {
   label: string
 }
 
+export interface AchievementItem {
+  year: string
+  title: string
+  detail: string
+}
+
+export const DEFAULT_ACHIEVEMENTS: AchievementItem[] = [
+  {
+    year: '2026 · TỐT NGHIỆP',
+    title: 'Cử nhân Loại Giỏi',
+    detail: 'GPA 3.72/4.0 · Khóa luận đạt 9.4/10',
+  },
+  {
+    year: '2025 · GIẢI THƯỞNG',
+    title: 'Giải Nhất NCKH cấp Trường',
+    detail: 'Đề tài ứng dụng sáng tạo xuất sắc',
+  },
+  {
+    year: '2024 · HỌC BỔNG',
+    title: 'Học bổng Khuyến khích',
+    detail: '6 học kỳ liên tiếp sinh viên tiêu biểu',
+  },
+  {
+    year: '2023 · HOẠT ĐỘNG',
+    title: 'Trưởng ban Chuyên môn CLB',
+    detail: 'Tổ chức 8 workshop & dự án sinh viên',
+  },
+]
+
 export interface InvitationConfig {
   topLineLeft: string
   topLineCenter: string
@@ -35,6 +64,13 @@ export interface InvitationConfig {
   spreadBadgeRight: string
   spreadCaptionRight: string
   milestones: MilestoneItem[]
+
+  achievementsScriptTitle: string
+  achievementsTitle: string
+  achievementsSubtitle: string
+  achievementsQuote: string
+  achievementsCutoutImage: string
+  achievements: AchievementItem[]
 
   secretNoteEyebrow: string
   secretNoteTemplate: string
@@ -101,6 +137,15 @@ export const DEFAULT_INVITATION_CONFIG: InvitationConfig = {
   spreadCaptionRight: 'Bốn năm không quá dài, nhưng đủ để nhớ cả đời.',
   milestones: MILESTONE_HIGHLIGHTS.map((m) => ({ ...m })),
 
+  achievementsScriptTitle: 'Highlights',
+  achievementsTitle: 'Dấu ấn bốn năm',
+  achievementsSubtitle:
+    'Những cột mốc nhỏ gói trọn cả một hành trình trưởng thành rực rỡ.',
+  achievementsQuote:
+    'Bốn năm không chỉ là tấm bằng, mà là phiên bản vững vàng hơn của chính mình.',
+  achievementsCutoutImage: '/assets/stickers/graduate-cutout-sample.png',
+  achievements: DEFAULT_ACHIEVEMENTS.map((a) => ({ ...a })),
+
   secretNoteEyebrow: 'SECRET NOTE · BÍ MẬT NHỎ',
   secretNoteTemplate:
     'Cảm ơn {ten} đã là một mảnh ghép thật đáng quý trong bốn năm thanh xuân. Hôm đó nhớ giữ một nụ cười thật tươi để tụi mình chụp chung một bức ảnh để đời nhé!',
@@ -158,6 +203,12 @@ export function mergeInvitationConfig(
       Array.isArray(override.milestones) && override.milestones.length > 0
         ? override.milestones
         : base.milestones,
+    achievements:
+      Array.isArray(override.achievements) && override.achievements.length > 0
+        ? override.achievements
+        : base.achievements,
+    achievementsCutoutImage:
+      override.achievementsCutoutImage?.trim() || base.achievementsCutoutImage,
     filmFrames:
       Array.isArray(override.filmFrames) && override.filmFrames.length > 0
         ? override.filmFrames

@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useMemo, useState } from 'react'
+import { AchievementsSpread } from './components/AchievementsSpread'
 import { AmbientBokeh } from './components/AmbientBokeh'
 import { BeforeAfterSlider } from './components/BeforeAfterSlider'
 import { ClosingPortrait } from './components/ClosingPortrait'
@@ -144,6 +145,7 @@ function App() {
       <main className="artboard-shadow relative mx-auto w-full max-w-[430px] overflow-hidden bg-canvas text-ink sm:rounded-[6px]">
         <EditorialHero />
         <EditorialIntro guestName={guestName} />
+        <AchievementsSpread />
         <ScratchRevealCard guestName={guestName} />
         <KodakFilmStrip />
         <BeforeAfterSlider />

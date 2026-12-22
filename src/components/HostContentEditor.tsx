@@ -1,7 +1,8 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState, type ChangeEvent } from 'react'
 import {
   Check,
   Eye,
+  ImagePlus,
   MapPin,
   Plus,
   RotateCcw,
@@ -27,6 +28,44 @@ const INPUT_CLASS =
   'mt-1 w-full rounded-[8px] border border-ink/15 bg-alabaster/70 px-3 py-2 text-[13px] text-ink focus:border-champagne focus:bg-canvas focus:outline-none'
 const LABEL_CLASS = 'block text-[11.5px] font-medium text-muted'
 
+/** Resizes uploaded transparent cutout portrait preserving full alpha transparency */
+function compressCutoutPortrait(file: File): Promise<string> {
+  return new Promise((resolve, reject) => {
+    const reader = new FileReader()
+    reader.onerror = () => reject(new Error('Read error'))
+    reader.onload = () => {
+      const img = new Image()
+      img.onerror = () => reject(new Error('Image load error'))
+      img.onload = () => {
+        const maxW = 480
+        const maxH = 760
+        const scale = Math.min(1, maxW / img.width, maxH / img.height)
+        const w = Math.max(1, Math.round(img.width * scale))
+        const h = Math.max(1, Math.round(img.height * scale))
+        const canvas = document.createElement('canvas')
+        canvas.width = w
+        canvas.height = h
+        const ctx = canvas.getContext('2d')
+        if (!ctx) {
+          resolve(typeof reader.result === 'string' ? reader.result : '')
+          return
+        }
+        ctx.clearRect(0, 0, w, h)
+        ctx.drawImage(img, 0, 0, w, h)
+        // Prefer transparent WebP for ultra-light crisp storage; falls back to PNG if unsupported
+        const webp = canvas.toDataURL('image/webp', 0.88)
+        if (webp.startsWith('data:image/webp')) {
+          resolve(webp)
+        } else {
+          resolve(canvas.toDataURL('image/png'))
+        }
+      }
+      img.src = typeof reader.result === 'string' ? reader.result : ''
+    }
+    reader.readAsDataURL(file)
+  })
+}
+
 export function HostContentEditor({
   hostToken,
   onConfigSaved,
@@ -40,6 +79,23 @@ export function HostContentEditor({
   const [isSaving, setIsSaving] = useState(false)
   const [saveMessage, setSaveMessage] = useState('')
   const [saveError, setSaveError] = useState('')
+  const cutoutInputRef = useRef<HTMLInputElement | null>(null)
+
+  const handleCutoutUpload = async (event: ChangeEvent<HTMLInputElement>) => {
+    const file = event.target.files?.[0]
+    if (!file) return
+    try {
+      const compressed = await compressCutoutPortrait(file)
+      updateField('achievementsCutoutImage', compressed)
+      setSaveMessage(
+        'Đã tải ảnh tách nền mới! Nhớ bấm "Lưu toàn bộ lên thiệp" bên dưới nhé.',
+      )
+    } catch {
+      setSaveError('Không đọc được ảnh này. Hãy chọn file ảnh .PNG hoặc .WebP hợp lệ nhé.')
+    } finally {
+      event.target.value = ''
+    }
+  }
 
   useEffect(() => {
     setDraft(config)
@@ -434,10 +490,221 @@ export function HostContentEditor({
         </div>
       </fieldset>
 
-      {/* SECTION 4: LỊCH TRÌNH (TIMELINE) & TRANG PHỤC (DRESSCODE) */}
+      {/* SECTION 3B: THÀNH TÍCH 4 NĂM & ẢNH CHÂN DUNG TÁCH NỀN */}
       <fieldset className="space-y-3 rounded-[10px] border border-ink/10 bg-canvas p-4">
         <legend className="px-2 font-geo text-[10px] font-semibold tracking-[0.22em] text-champagne uppercase">
-          4. Lịch trình buổi lễ & Dresscode
+          4. Thành tích 4 năm & Ảnh tách nền
+        </legend>
+
+        <div className="flex flex-wrap items-center gap-4 rounded-[10px] border border-ink/10 bg-alabaster/60 p-3">
+          <div
+            className="flex h-28 w-20 shrink-0 items-end justify-center overflow-hidden rounded-[8px] border border-ink/10 bg-canvas p-1"
+            style={{
+              backgroundImage:
+                'linear-gradient(45deg, #f0ede8 25%, transparent 25%), linear-gradient(-45deg, #f0ede8 25%, transparent 25%), linear-gradient(45deg, transparent 75%, #f0ede8 75%), linear-gradient(-45deg, transparent 75%, #f0ede8 75%)',
+              backgroundSize: '12px 12px',
+              backgroundPosition: '0 0, 0 6px, 6px -6px, -6px 0px',
+            }}
+          >
+            <img
+              src={draft.achievementsCutoutImage}
+              alt="Ảnh chân dung tách nền"
+              className="max-h-full w-auto object-contain"
+            />
+          </div>
+
+          <div className="min-w-[180px] flex-1 space-y-2">
+            <p className="text-[12px] font-medium text-ink">
+              Ảnh người đã tách nền (.PNG)
+            </p>
+            <p className="text-[11px] leading-relaxed font-light text-muted">
+              Tách nền ảnh của bạn (trên iPhone nhấn giữ người → Lưu ảnh, hoặc
+              dùng Remove.bg) rồi tải lên đây để đặt nổi cạnh mục thành tích.
+            </p>
+            <div className="flex flex-wrap gap-2">
+              <input
+                ref={cutoutInputRef}
+                type="file"
+                accept="image/png,image/webp,image/*"
+                onChange={handleCutoutUpload}
+                className="hidden"
+              />
+              <button
+                type="button"
+                onClick={() => cutoutInputRef.current?.click()}
+                className="inline-flex cursor-pointer items-center gap-1.5 rounded-full bg-obsidian px-3.5 py-1.5 text-[11px] font-medium text-white hover:opacity-90"
+              >
+                <ImagePlus className="h-3.5 w-3.5 text-champagne-soft" />
+                <span>Tải ảnh tách nền của bạn</span>
+              </button>
+              {draft.achievementsCutoutImage !==
+                DEFAULT_INVITATION_CONFIG.achievementsCutoutImage && (
+                <button
+                  type="button"
+                  onClick={() =>
+                    updateField(
+                      'achievementsCutoutImage',
+                      DEFAULT_INVITATION_CONFIG.achievementsCutoutImage,
+                    )
+                  }
+                  className="inline-flex cursor-pointer items-center gap-1 rounded-full border border-ink/15 bg-canvas px-3 py-1.5 text-[11px] font-medium text-muted hover:text-ink"
+                >
+                  <RotateCcw className="h-3 w-3" />
+                  <span>Dùng ảnh mẫu</span>
+                </button>
+              )}
+            </div>
+          </div>
+        </div>
+
+        <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+          <div>
+            <label htmlFor="edit-ach-script" className={LABEL_CLASS}>
+              Chữ uốn lượn tiếng Anh
+            </label>
+            <input
+              id="edit-ach-script"
+              type="text"
+              value={draft.achievementsScriptTitle}
+              onChange={(e) =>
+                updateField('achievementsScriptTitle', e.target.value)
+              }
+              className={INPUT_CLASS}
+            />
+          </div>
+          <div>
+            <label htmlFor="edit-ach-title" className={LABEL_CLASS}>
+              Tiêu đề mục thành tích
+            </label>
+            <input
+              id="edit-ach-title"
+              type="text"
+              value={draft.achievementsTitle}
+              onChange={(e) => updateField('achievementsTitle', e.target.value)}
+              className={INPUT_CLASS}
+            />
+          </div>
+          <div className="sm:col-span-2">
+            <label htmlFor="edit-ach-subtitle" className={LABEL_CLASS}>
+              Mô tả ngắn đầu mục
+            </label>
+            <input
+              id="edit-ach-subtitle"
+              type="text"
+              value={draft.achievementsSubtitle}
+              onChange={(e) =>
+                updateField('achievementsSubtitle', e.target.value)
+              }
+              className={INPUT_CLASS}
+            />
+          </div>
+        </div>
+
+        <div className="space-y-2">
+          <span className={LABEL_CLASS}>Danh sách thành tích tiêu biểu</span>
+          {draft.achievements.map((item, idx) => (
+            <div
+              key={`ach-edit-${idx}`}
+              className="grid grid-cols-[1fr_auto] items-start gap-2 rounded-[8px] border border-ink/8 bg-alabaster/50 p-2.5"
+            >
+              <div className="space-y-1.5">
+                <div className="grid grid-cols-1 gap-1.5 sm:grid-cols-2">
+                  <input
+                    type="text"
+                    aria-label={`Năm hoặc nhãn thành tích ${idx + 1}`}
+                    value={item.year}
+                    placeholder="VD: 2026 · TỐT NGHIỆP"
+                    onChange={(e) => {
+                      const next = draft.achievements.map((a, i) =>
+                        i === idx ? { ...a, year: e.target.value } : a,
+                      )
+                      updateField('achievements', next)
+                    }}
+                    className="rounded border border-ink/12 bg-canvas px-2 py-1 font-geo text-[11px] font-medium text-champagne"
+                  />
+                  <input
+                    type="text"
+                    aria-label={`Tên thành tích ${idx + 1}`}
+                    value={item.title}
+                    placeholder="Tên thành tích nổi bật..."
+                    onChange={(e) => {
+                      const next = draft.achievements.map((a, i) =>
+                        i === idx ? { ...a, title: e.target.value } : a,
+                      )
+                      updateField('achievements', next)
+                    }}
+                    className="rounded border border-ink/12 bg-canvas px-2 py-1 text-[12.5px] font-medium text-ink"
+                  />
+                </div>
+                <input
+                  type="text"
+                  aria-label={`Mô tả thành tích ${idx + 1}`}
+                  value={item.detail}
+                  placeholder="Ghi chú ngắn gọn..."
+                  onChange={(e) => {
+                    const next = draft.achievements.map((a, i) =>
+                      i === idx ? { ...a, detail: e.target.value } : a,
+                    )
+                    updateField('achievements', next)
+                  }}
+                  className="w-full rounded border border-ink/12 bg-canvas px-2 py-1 text-[11.5px] text-muted"
+                />
+              </div>
+              {draft.achievements.length > 1 && (
+                <button
+                  type="button"
+                  onClick={() =>
+                    updateField(
+                      'achievements',
+                      draft.achievements.filter((_, i) => i !== idx),
+                    )
+                  }
+                  aria-label="Xóa thành tích"
+                  className="mt-1 cursor-pointer p-1 text-muted hover:text-accent-wine"
+                >
+                  <Trash2 className="h-3.5 w-3.5" />
+                </button>
+              )}
+            </div>
+          ))}
+
+          <button
+            type="button"
+            onClick={() =>
+              updateField('achievements', [
+                ...draft.achievements,
+                {
+                  year: '2026 · DẤU ẤN',
+                  title: 'Thành tích mới',
+                  detail: 'Mô tả ngắn gọn kỷ niệm hoặc giải thưởng...',
+                },
+              ])
+            }
+            className="inline-flex cursor-pointer items-center gap-1 rounded-full border border-dashed border-ink/25 px-3 py-1 text-[11.5px] font-medium text-muted hover:border-champagne hover:text-ink"
+          >
+            <Plus className="h-3 w-3" />
+            <span>Thêm thành tích</span>
+          </button>
+        </div>
+
+        <div>
+          <label htmlFor="edit-ach-quote" className={LABEL_CLASS}>
+            Câu châm ngôn ngắn cuối mục
+          </label>
+          <input
+            id="edit-ach-quote"
+            type="text"
+            value={draft.achievementsQuote}
+            onChange={(e) => updateField('achievementsQuote', e.target.value)}
+            className={INPUT_CLASS}
+          />
+        </div>
+      </fieldset>
+
+      {/* SECTION 5: LỊCH TRÌNH (TIMELINE) & TRANG PHỤC (DRESSCODE) */}
+      <fieldset className="space-y-3 rounded-[10px] border border-ink/10 bg-canvas p-4">
+        <legend className="px-2 font-geo text-[10px] font-semibold tracking-[0.22em] text-champagne uppercase">
+          5. Lịch trình buổi lễ & Dresscode
         </legend>
 
         <div className="space-y-2.5">
@@ -579,10 +846,10 @@ export function HostContentEditor({
         </div>
       </fieldset>
 
-      {/* SECTION 5: CHÚ THÍCH ẢNH & LỜI CẢM ƠN CUỐI THIỆP */}
+      {/* SECTION 6: CHÚ THÍCH ẢNH & LỜI CẢM ƠN CUỐI THIỆP */}
       <fieldset className="space-y-3 rounded-[10px] border border-ink/10 bg-canvas p-4">
         <legend className="px-2 font-geo text-[10px] font-semibold tracking-[0.22em] text-champagne uppercase">
-          5. Chú thích ảnh & Lời cảm ơn cuối thiệp
+          6. Chú thích ảnh & Lời cảm ơn cuối thiệp
         </legend>
 
         <div>
