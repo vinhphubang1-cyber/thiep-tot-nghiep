@@ -1,3 +1,5 @@
+import { getInviteContextFromUrl } from '../utils/inviteLink'
+
 export interface FilmFrame {
   id: string
   frameCode: string
@@ -257,10 +259,7 @@ export const WISH_SUGGESTIONS: string[] = [
 ]
 
 export function getRawGuestNameFromUrl(): string {
-  if (typeof window === 'undefined') {
-    return ''
-  }
-  return new URLSearchParams(window.location.search).get('to')?.trim() ?? ''
+  return getInviteContextFromUrl().guestName
 }
 
 export function getGuestNameFromUrl(): string {

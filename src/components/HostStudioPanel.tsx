@@ -39,6 +39,11 @@ import {
   type RsvpSubmission,
 } from '../lib/rsvpApi'
 import { isSupabaseConfigured } from '../lib/supabaseClient'
+import {
+  buildPersonalizedInviteUrl,
+  deriveStableInviteCode,
+  generateInviteCode,
+} from '../utils/inviteLink'
 import { HostContentEditor } from './HostContentEditor'
 
 interface HostStudioPanelProps {
@@ -85,6 +90,7 @@ export function HostStudioPanel({
   const [newPin, setNewPin] = useState('')
   const [pinChangeNotice, setPinChangeNotice] = useState('')
   const [pinChangeError, setPinChangeError] = useState('')
+  const [draftSessionSalt] = useState(() => generateInviteCode())
 
   const loadDashboard = useCallback(async (token: string) => {
     if (!token) return
@@ -156,6 +162,16 @@ export function HostStudioPanel({
     return map
   }, [guestLinks])
 
+  const savedCodeMap = useMemo(() => {
+    const map: Record<string, string> = {}
+    guestLinks.forEach((g) => {
+      if (g.id && !g.id.startsWith('tmp-')) {
+        map[g.guestName] = deriveStableInviteCode(g.id)
+      }
+    })
+    return map
+  }, [guestLinks])
+
   const guestNames = useMemo(
     () =>
       guestListRaw
@@ -170,10 +186,14 @@ export function HostStudioPanel({
       ? `${window.location.origin}${window.location.pathname}`
       : 'https://thiep-tot-nghiep.vercel.app/'
 
+  const getGuestCode = (name: string) => {
+    const saved = savedCodeMap[name]
+    if (saved) return saved
+    return deriveStableInviteCode(`${draftSessionSalt}:${name}`)
+  }
+
   const makeGuestUrl = (name: string) => {
-    const url = new URL(baseUrl)
-    url.searchParams.set('to', name)
-    return url.toString()
+    return buildPersonalizedInviteUrl(baseUrl, name, getGuestCode(name))
   }
 
   const handleSaveGuestLinks = async () => {
@@ -588,6 +608,7 @@ export function HostStudioPanel({
 
                 <ul className="divide-y divide-ink/8 rounded-[10px] border border-ink/10 bg-alabaster/40">
                   {guestNames.map((name) => {
+                    const guestCode = getGuestCode(name)
                     const guestUrl = makeGuestUrl(name)
                     const zaloText = messageTemplate
                       .replace(/\{ten\}/g, name)
@@ -606,13 +627,18 @@ export function HostStudioPanel({
                             onChange={() => void handleToggleSent(name)}
                             className="h-4 w-4 accent-obsidian"
                           />
-                          <span
-                            className={`text-[13.5px] font-medium ${
-                              isSent ? 'text-muted line-through' : 'text-ink'
-                            }`}
-                          >
-                            {name}
-                          </span>
+                          <div className="flex flex-wrap items-center gap-1.5">
+                            <span
+                              className={`text-[13.5px] font-medium ${
+                                isSent ? 'text-muted line-through' : 'text-ink'
+                              }`}
+                            >
+                              {name}
+                            </span>
+                            <span className="rounded bg-canvas px-1.5 py-0.5 font-geo text-[10px] font-medium tracking-[0.06em] text-muted border border-ink/10">
+                              -{guestCode}
+                            </span>
+                          </div>
                         </label>
 
                         <div className="flex flex-wrap items-center gap-1.5">

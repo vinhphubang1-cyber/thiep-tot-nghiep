@@ -18,9 +18,14 @@ import {
 } from '../lib/rsvpApi'
 import { downloadCeremonyIcs } from '../utils/calendar'
 import { fireChampagneBurst } from '../utils/confetti'
+import {
+  buildPersonalizedInviteUrl,
+  generateInviteCode,
+} from '../utils/inviteLink'
 
 interface FloatingActionBarProps {
   guestName: string
+  inviteCode?: string
   wishes: GuestbookWish[]
   onOpenRsvp: () => void
 }
@@ -42,6 +47,7 @@ const BASE_CHEERS = 48
  */
 export function FloatingActionBar({
   guestName,
+  inviteCode,
   wishes,
   onOpenRsvp,
 }: FloatingActionBarProps) {
@@ -64,6 +70,9 @@ export function FloatingActionBar({
   }, [])
   const [isShareOpen, setIsShareOpen] = useState(false)
   const [shareTargetName, setShareTargetName] = useState(guestName)
+  const [customShareCode, setCustomShareCode] = useState(() =>
+    generateInviteCode(),
+  )
   const [shareQrUrl, setShareQrUrl] = useState('')
   const [copied, setCopied] = useState(false)
 
@@ -73,6 +82,11 @@ export function FloatingActionBar({
   useEffect(() => {
     setShareTargetName(guestName)
   }, [guestName])
+
+  const activeShareCode =
+    shareTargetName.trim() === guestName.trim() && inviteCode?.trim()
+      ? inviteCode.trim()
+      : customShareCode
 
   useEffect(() => {
     const onScroll = () => {
@@ -97,12 +111,8 @@ export function FloatingActionBar({
 
   const buildPersonalizedUrl = (name: string): string => {
     if (typeof window === 'undefined') return ''
-    const url = new URL(window.location.origin + window.location.pathname)
-    const trimmed = name.trim()
-    if (trimmed) {
-      url.searchParams.set('to', trimmed)
-    }
-    return url.toString()
+    const base = window.location.origin + window.location.pathname
+    return buildPersonalizedInviteUrl(base, name, activeShareCode)
   }
 
   const personalizedShareUrl = buildPersonalizedUrl(shareTargetName)
@@ -381,7 +391,14 @@ export function FloatingActionBar({
         {/* Personalized Share Link & QR Generator Toggle */}
         <button
           type="button"
-          onClick={() => setIsShareOpen((prev) => !prev)}
+          onClick={() =>
+            setIsShareOpen((prev) => {
+              if (!prev) {
+                setCustomShareCode(generateInviteCode())
+              }
+              return !prev
+            })
+          }
           aria-expanded={isShareOpen}
           aria-label="Tạo link mời cá nhân hóa"
           title="Tạo link mời theo tên"

@@ -20,7 +20,6 @@ import { ScratchRevealCard } from './components/ScratchRevealCard'
 import { useInvitationConfig } from './context/InvitationConfigContext'
 import {
   DEFAULT_GUESTBOOK_WISHES,
-  getRawGuestNameFromUrl,
   type GuestbookWish,
 } from './data/invitation'
 import { useBackgroundAudio } from './hooks/useBackgroundAudio'
@@ -29,6 +28,7 @@ import {
   loadMySavedRsvp,
   type RsvpSubmission,
 } from './lib/rsvpApi'
+import { getInviteContextFromUrl } from './utils/inviteLink'
 import { setFoleyEnabled } from './utils/soundEffects'
 
 function isHostQueryEnabled(): boolean {
@@ -39,7 +39,9 @@ function isHostQueryEnabled(): boolean {
 
 function App() {
   const { config, refreshConfig } = useInvitationConfig()
-  const initialUrlName = useMemo(() => getRawGuestNameFromUrl(), [])
+  const inviteContext = useMemo(() => getInviteContextFromUrl(), [])
+  const initialUrlName = inviteContext.guestName
+  const initialUrlCode = inviteContext.inviteCode
   const [isHostMode, setIsHostMode] = useState<boolean>(() =>
     isHostQueryEnabled(),
   )
@@ -123,6 +125,7 @@ function App() {
         <PhotoboothStudio guestName={guestName} />
         <InteractiveVipPass
           guestName={guestName}
+          inviteCode={initialUrlCode}
           savedRsvp={
             initialUrlName &&
             savedRsvp &&
@@ -150,10 +153,11 @@ function App() {
           />
           <FloatingActionBar
             guestName={guestName}
+            inviteCode={initialUrlCode}
             wishes={wishes}
             onOpenRsvp={() => setIsRsvpOpen(true)}
           />
-          <DesktopQrCard guestName={guestName} />
+          <DesktopQrCard guestName={guestName} inviteCode={initialUrlCode} />
         </>
       )}
 
