@@ -4,6 +4,7 @@ import {
   Check,
   Download,
   ImagePlus,
+  Lock,
   Minus,
   Plus,
   Trash2,
@@ -30,6 +31,7 @@ import { SignaturePad } from './SignaturePad'
 interface RsvpModalProps {
   isOpen: boolean
   initialGuestName: string
+  lockedGuestName?: string
   onClose: () => void
   onWishesUpdated: (wishes: GuestbookWish[]) => void
   onSubmissionSaved: (submission: RsvpSubmission) => void
@@ -70,35 +72,53 @@ function compressImageFile(file: File): Promise<string> {
 export function RsvpModal({
   isOpen,
   initialGuestName,
+  lockedGuestName = '',
   onClose,
   onWishesUpdated,
   onSubmissionSaved,
 }: RsvpModalProps) {
   const { config } = useInvitationConfig()
+  const fixedName = lockedGuestName.trim()
+  const isNameLocked = fixedName.length > 0
+
   const [savedSubmission, setSavedSubmission] = useState<RsvpSubmission | null>(
-    () => loadMySavedRsvp(),
+    () => {
+      const cached = loadMySavedRsvp()
+      if (isNameLocked && cached && cached.guestName.trim() !== fixedName) {
+        return null
+      }
+      return cached
+    },
   )
-  const [isEditing, setIsEditing] = useState<boolean>(() => !loadMySavedRsvp())
+  const [isEditing, setIsEditing] = useState<boolean>(() => !savedSubmission)
 
   const [guestName, setGuestName] = useState<string>(
-    () => savedSubmission?.guestName || initialGuestName,
+    () => (isNameLocked ? fixedName : savedSubmission?.guestName || initialGuestName),
   )
 
   useEffect(() => {
     if (!isOpen) return
-    const latest = loadMySavedRsvp()
-    setSavedSubmission(latest)
-    if (!latest) {
+    const cached = loadMySavedRsvp()
+    const matching =
+      isNameLocked && cached && cached.guestName.trim() !== fixedName
+        ? null
+        : cached
+    setSavedSubmission(matching)
+    if (!matching) {
       setIsEditing(true)
-      if (initialGuestName) setGuestName(initialGuestName)
+      setGuestName(isNameLocked ? fixedName : initialGuestName)
+    } else if (isNameLocked) {
+      setGuestName(fixedName)
     }
-  }, [isOpen, initialGuestName])
+  }, [isOpen, initialGuestName, isNameLocked, fixedName])
 
   useEffect(() => {
-    if (!savedSubmission && initialGuestName) {
+    if (isNameLocked) {
+      setGuestName(fixedName)
+    } else if (!savedSubmission && initialGuestName) {
       setGuestName(initialGuestName)
     }
-  }, [initialGuestName, savedSubmission])
+  }, [initialGuestName, savedSubmission, isNameLocked, fixedName])
 
   const [status, setStatus] = useState<AttendanceStatus>(
     () => savedSubmission?.status ?? 'attending',
@@ -192,7 +212,7 @@ export function RsvpModal({
 
   const handleEdit = () => {
     if (savedSubmission) {
-      setGuestName(savedSubmission.guestName)
+      setGuestName(isNameLocked ? fixedName : savedSubmission.guestName)
       setStatus(savedSubmission.status)
       setGuestsCount(Math.max(1, savedSubmission.guestsCount || 1))
       setRoleTag(savedSubmission.roleTag ?? GUEST_ROLE_TAGS[0])
@@ -250,22 +270,36 @@ export function RsvpModal({
             {!showTicket ? (
               <form onSubmit={handleSubmit} className="space-y-4 text-left">
                 <div>
-                  <label
-                    htmlFor="modal-guest-name"
-                    className="block text-[12px] font-medium text-muted"
-                  >
-                    Tên của bạn
-                  </label>
+                  <div className="flex items-center justify-between gap-2">
+                    <label
+                      htmlFor="modal-guest-name"
+                      className="block text-[12px] font-medium text-muted"
+                    >
+                      Tên của bạn
+                    </label>
+                    {isNameLocked && (
+                      <span className="inline-flex items-center gap-1 text-[10.5px] font-light text-champagne">
+                        <Lock className="h-3 w-3" strokeWidth={1.7} />
+                        <span>Cố định theo thư mời riêng</span>
+                      </span>
+                    )}
+                  </div>
                   <input
                     id="modal-guest-name"
                     type="text"
+                    readOnly={isNameLocked}
                     value={guestName}
                     onChange={(e) => {
+                      if (isNameLocked) return
                       setGuestName(e.target.value)
                       if (nameError) setNameError('')
                     }}
                     placeholder="Nhập tên để in lên vé mời..."
-                    className="mt-1.5 w-full rounded-[8px] border border-ink/15 bg-alabaster/70 px-3.5 py-2.5 text-[14px] text-ink placeholder:text-muted/60 focus:border-ink focus:bg-canvas focus:outline-none"
+                    className={`mt-1.5 w-full rounded-[8px] border border-ink/15 px-3.5 py-2.5 text-[14px] text-ink placeholder:text-muted/60 focus:outline-none ${
+                      isNameLocked
+                        ? 'cursor-default bg-alabaster font-medium text-ink/85'
+                        : 'bg-alabaster/70 focus:border-ink focus:bg-canvas'
+                    }`}
                   />
                   {nameError && (
                     <p className="mt-1 text-[12px] text-accent-wine">

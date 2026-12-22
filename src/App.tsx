@@ -123,7 +123,13 @@ function App() {
         <PhotoboothStudio guestName={guestName} />
         <InteractiveVipPass
           guestName={guestName}
-          savedRsvp={savedRsvp}
+          savedRsvp={
+            initialUrlName &&
+            savedRsvp &&
+            savedRsvp.guestName.trim() !== initialUrlName.trim()
+              ? null
+              : savedRsvp
+          }
           onOpenRsvp={() => setIsRsvpOpen(true)}
         />
         <ClosingPortrait
@@ -155,11 +161,12 @@ function App() {
       <RsvpModal
         isOpen={isRsvpOpen}
         initialGuestName={guestName}
+        lockedGuestName={initialUrlName}
         onClose={() => setIsRsvpOpen(false)}
         onWishesUpdated={setWishes}
         onSubmissionSaved={(submission) => {
           setSavedRsvp(submission)
-          if (submission.guestName.trim()) {
+          if (!initialUrlName && submission.guestName.trim()) {
             setGuestName(submission.guestName.trim())
           }
         }}

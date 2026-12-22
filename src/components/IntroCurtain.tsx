@@ -1,6 +1,6 @@
 import { useRef, useState, type FormEvent } from 'react'
 import { motion } from 'framer-motion'
-import { ArrowRight, Music } from 'lucide-react'
+import { ArrowRight, Lock, Music } from 'lucide-react'
 import { useInvitationConfig } from '../context/InvitationConfigContext'
 import { playPaperSlide } from '../utils/soundEffects'
 
@@ -18,12 +18,14 @@ export function IntroCurtain({
   onEnterComplete,
 }: IntroCurtainProps) {
   const { config } = useInvitationConfig()
-  const [nameInput, setNameInput] = useState(initialUrlName)
+  const lockedUrlName = initialUrlName.trim()
+  const isLockedByLink = lockedUrlName.length > 0
+  const [nameInput, setNameInput] = useState(lockedUrlName)
   const [showError, setShowError] = useState(false)
   const [isSplitting, setIsSplitting] = useState(false)
   const inputRef = useRef<HTMLInputElement | null>(null)
 
-  const trimmedName = nameInput.trim()
+  const trimmedName = isLockedByLink ? lockedUrlName : nameInput.trim()
   const canOpen = trimmedName.length > 0
 
   const handleSubmit = (event: FormEvent) => {
@@ -179,35 +181,55 @@ export function IntroCurtain({
               </label>
 
               <div className="mt-2.5 w-full max-w-[270px]">
-                <input
-                  ref={inputRef}
-                  id="intro-guest-name"
-                  type="text"
-                  autoComplete="name"
-                  value={nameInput}
-                  onChange={(e) => {
-                    setNameInput(e.target.value)
-                    if (showError) setShowError(false)
-                  }}
-                  placeholder="Nhập tên của bạn..."
-                  className="w-full border-0 border-b border-ink/20 bg-transparent px-2 py-2 text-center font-serif text-[28px] leading-snug font-light italic text-ink transition-colors placeholder:font-sans placeholder:text-[13.5px] placeholder:font-light placeholder:not-italic placeholder:text-muted/55 focus:border-champagne focus:outline-none"
-                />
-                <div className="mt-1.5 min-h-[18px]">
-                  {showError ? (
-                    <motion.p
-                      initial={{ opacity: 0, x: -6 }}
-                      animate={{ opacity: 1, x: [0, -5, 5, -3, 3, 0] }}
-                      transition={{ duration: 0.4 }}
-                      className="text-[11.5px] font-normal text-accent-wine"
+                {isLockedByLink ? (
+                  <>
+                    <div
+                      aria-label={`Khách mời: ${lockedUrlName}`}
+                      className="w-full border-b border-champagne/45 px-2 py-2 text-center font-serif text-[30px] leading-snug font-light italic text-ink select-none"
                     >
-                      Nhập tên của bạn để cá nhân hóa thiệp mời nhé
-                    </motion.p>
-                  ) : (
-                    <p className="text-[11px] font-light text-muted/75">
-                      Tên bạn sẽ được in riêng lên thiệp và vé mời
-                    </p>
-                  )}
-                </div>
+                      {lockedUrlName}
+                    </div>
+                    <div className="mt-2 flex min-h-[18px] items-center justify-center gap-1.5 text-[11px] font-light text-muted/80">
+                      <Lock
+                        className="h-3 w-3 text-champagne"
+                        strokeWidth={1.7}
+                      />
+                      <span>Thư mời cá nhân hóa dành riêng cho bạn</span>
+                    </div>
+                  </>
+                ) : (
+                  <>
+                    <input
+                      ref={inputRef}
+                      id="intro-guest-name"
+                      type="text"
+                      autoComplete="name"
+                      value={nameInput}
+                      onChange={(e) => {
+                        setNameInput(e.target.value)
+                        if (showError) setShowError(false)
+                      }}
+                      placeholder="Nhập tên của bạn..."
+                      className="w-full border-0 border-b border-ink/20 bg-transparent px-2 py-2 text-center font-serif text-[28px] leading-snug font-light italic text-ink transition-colors placeholder:font-sans placeholder:text-[13.5px] placeholder:font-light placeholder:not-italic placeholder:text-muted/55 focus:border-champagne focus:outline-none"
+                    />
+                    <div className="mt-1.5 min-h-[18px]">
+                      {showError ? (
+                        <motion.p
+                          initial={{ opacity: 0, x: -6 }}
+                          animate={{ opacity: 1, x: [0, -5, 5, -3, 3, 0] }}
+                          transition={{ duration: 0.4 }}
+                          className="text-[11.5px] font-normal text-accent-wine"
+                        >
+                          Nhập tên của bạn để cá nhân hóa thiệp mời nhé
+                        </motion.p>
+                      ) : (
+                        <p className="text-[11px] font-light text-muted/75">
+                          Tên bạn sẽ được in riêng lên thiệp và vé mời
+                        </p>
+                      )}
+                    </div>
+                  </>
+                )}
               </div>
             </motion.div>
           </div>
