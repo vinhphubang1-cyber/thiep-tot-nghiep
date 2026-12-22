@@ -12,6 +12,7 @@ import {
   ImagePlus,
   RotateCcw,
   Sparkles,
+  SwitchCamera,
   X,
 } from 'lucide-react'
 import { useInvitationConfig } from '../context/InvitationConfigContext'
@@ -24,6 +25,7 @@ interface PhotoboothStudioProps {
 
 type FilmFilterKey = 'kodak' | 'bw' | 'studio'
 type StripThemeKey = 'obsidian' | 'ivory'
+type CameraFacing = 'user' | 'environment'
 
 const EASE_CINEMA = [0.22, 1, 0.36, 1] as const
 
@@ -98,6 +100,8 @@ export function PhotoboothStudio({ guestName }: PhotoboothStudioProps) {
   const [filterKey, setFilterKey] = useState<FilmFilterKey>('kodak')
   const [stripTheme, setStripTheme] = useState<StripThemeKey>('obsidian')
   const [isCameraActive, setIsCameraActive] = useState(false)
+  const [cameraFacing, setCameraFacing] = useState<CameraFacing>('user')
+  const [isSwitchingCamera, setIsSwitchingCamera] = useState(false)
   const [cameraError, setCameraError] = useState('')
   const [countdown, setCountdown] = useState<number | null>(null)
   const [showFlash, setShowFlash] = useState(false)
@@ -135,39 +139,133 @@ export function PhotoboothStudio({ guestName }: PhotoboothStudioProps) {
     }
   }, [stopCamera])
 
-  const handleOpenCamera = async () => {
-    setCameraError('')
-    if (
-      typeof navigator === 'undefined' ||
-      !navigator.mediaDevices?.getUserMedia
-    ) {
-      setCameraError(
-        'Trình duyệt hiện chưa hỗ trợ mở camera — bạn có thể chọn ảnh từ máy bên cạnh nhé.',
-      )
-      return
+  const attachStreamToVideo = useCallback((stream: MediaStream) => {
+    const bind = () => {
+      if (videoRef.current) {
+        videoRef.current.srcObject = stream
+        videoRef.current.play().catch(() => {})
+      }
     }
+    bind()
+    window.setTimeout(bind, 60)
+  }, [])
 
-    try {
-      const stream = await navigator.mediaDevices.getUserMedia({
-        video: {
-          facingMode: 'user',
-          width: { ideal: 960 },
-          height: { ideal: 720 },
-        },
-        audio: false,
-      })
-      streamRef.current = stream
-      setIsCameraActive(true)
-      window.setTimeout(() => {
-        if (videoRef.current) {
-          videoRef.current.srcObject = stream
-          videoRef.current.play().catch(() => {})
+  const openCameraWithFacing = useCallback(
+    async (targetFacing: CameraFacing, strictSwitch = false) => {
+      setCameraError('')
+      if (
+        typeof navigator === 'undefined' ||
+        !navigator.mediaDevices?.getUserMedia
+      ) {
+        setCameraError(
+          'Trình duyệt hiện chưa hỗ trợ mở camera — bạn có thể chọn ảnh từ máy bên cạnh nhé.',
+        )
+        return
+      }
+
+      if (countdownTimerRef.current !== null) {
+        window.clearInterval(countdownTimerRef.current)
+        countdownTimerRef.current = null
+        setCountdown(null)
+      }
+
+      const currentDeviceId =
+        streamRef.current?.getVideoTracks()[0]?.getSettings().deviceId ?? ''
+
+      // Release existing camera tracks first so iOS Safari & Android Chrome can switch cleanly
+      if (streamRef.current) {
+        streamRef.current.getTracks().forEach((track) => track.stop())
+        streamRef.current = null
+      }
+
+      const requestStream = (facing: CameraFacing, exact: boolean) =>
+        navigator.mediaDevices.getUserMedia({
+          video: {
+            facingMode: exact ? { exact: facing } : { ideal: facing },
+            width: { ideal: 960 },
+            height: { ideal: 720 },
+          },
+          audio: false,
+        })
+
+      try {
+        const stream = await requestStream(targetFacing, strictSwitch)
+        streamRef.current = stream
+        setCameraFacing(targetFacing)
+        setIsCameraActive(true)
+        attachStreamToVideo(stream)
+      } catch {
+        if (strictSwitch) {
+          // Secondary attempt via deviceId enumeration for mobile webviews that reject exact facingMode
+          try {
+            const devices = await navigator.mediaDevices.enumerateDevices()
+            const videoInputs = devices.filter((d) => d.kind === 'videoinput')
+            const preferredRegex =
+              targetFacing === 'environment'
+                ? /back|rear|environment|sau/i
+                : /front|user|trước|selfie/i
+            const alternate =
+              videoInputs.find(
+                (d) => d.deviceId !== currentDeviceId && preferredRegex.test(d.label),
+              ) ?? videoInputs.find((d) => d.deviceId !== currentDeviceId)
+
+            if (alternate?.deviceId) {
+              const altStream = await navigator.mediaDevices.getUserMedia({
+                video: {
+                  deviceId: { exact: alternate.deviceId },
+                  width: { ideal: 960 },
+                  height: { ideal: 720 },
+                },
+                audio: false,
+              })
+              streamRef.current = altStream
+              setCameraFacing(targetFacing)
+              setIsCameraActive(true)
+              attachStreamToVideo(altStream)
+              return
+            }
+          } catch {
+            // Fall through to reopening previous camera
+          }
+
+          // Device likely has only a single camera (e.g. desktop webcam); reopen previous camera cleanly
+          try {
+            const fallbackStream = await requestStream(cameraFacing, false)
+            streamRef.current = fallbackStream
+            setIsCameraActive(true)
+            attachStreamToVideo(fallbackStream)
+            setCameraError(
+              targetFacing === 'environment'
+                ? 'Thiết bị này hiện không có camera sau.'
+                : 'Thiết bị này hiện không có camera trước.',
+            )
+            return
+          } catch {
+            // Fall through to generic permission error below
+          }
         }
-      }, 60)
-    } catch {
-      setCameraError(
-        'Không thể truy cập camera. Hãy cấp quyền hoặc bấm "Chọn ảnh từ máy" để ghép dải ảnh ngay nhé.',
-      )
+        setIsCameraActive(false)
+        setCameraError(
+          'Không thể truy cập camera. Hãy cấp quyền hoặc bấm "Chọn ảnh từ máy" để ghép dải ảnh ngay nhé.',
+        )
+      }
+    },
+    [attachStreamToVideo, cameraFacing],
+  )
+
+  const handleOpenCamera = async () => {
+    await openCameraWithFacing(cameraFacing, false)
+  }
+
+  const handleSwitchCamera = async () => {
+    if (isSwitchingCamera || countdown !== null) return
+    const nextFacing: CameraFacing =
+      cameraFacing === 'user' ? 'environment' : 'user'
+    setIsSwitchingCamera(true)
+    try {
+      await openCameraWithFacing(nextFacing, true)
+    } finally {
+      setIsSwitchingCamera(false)
     }
   }
 
@@ -183,9 +281,11 @@ export function PhotoboothStudio({ guestName }: PhotoboothStudioProps) {
     const ctx = canvas.getContext('2d')
     if (!ctx) return
 
-    // Mirror selfie horizontally so it matches natural front-camera preview
-    ctx.translate(w, 0)
-    ctx.scale(-1, 1)
+    // Mirror only for front selfie camera; keep back camera unflipped so scenes & text read naturally
+    if (cameraFacing === 'user') {
+      ctx.translate(w, 0)
+      ctx.scale(-1, 1)
+    }
     const videoRatio = video.videoWidth / video.videoHeight
     const targetRatio = w / h
     let sx = 0
@@ -219,7 +319,7 @@ export function PhotoboothStudio({ guestName }: PhotoboothStudioProps) {
       }
       return next
     })
-  }, [stopCamera])
+  }, [cameraFacing, stopCamera])
 
   const handleCaptureWithCountdown = () => {
     if (countdown !== null) return
@@ -476,43 +576,77 @@ export function PhotoboothStudio({ guestName }: PhotoboothStudioProps) {
             className="mt-5 overflow-hidden"
           >
             <div className="relative mx-auto overflow-hidden rounded-[10px] border border-ink/15 bg-black shadow-lg">
-              <video
-                ref={videoRef}
-                autoPlay
-                playsInline
-                muted
-                style={{ filter: activeFilter.cssFilter }}
-                className="aspect-[4/3] w-full -scale-x-100 object-cover"
-              />
+              <div className="relative">
+                <video
+                  ref={videoRef}
+                  autoPlay
+                  playsInline
+                  muted
+                  style={{ filter: activeFilter.cssFilter }}
+                  className={`aspect-[4/3] w-full object-cover ${
+                    cameraFacing === 'user' ? '-scale-x-100' : ''
+                  }`}
+                />
 
-              {/* White camera shutter flash */}
-              <AnimatePresence>
-                {showFlash && (
-                  <motion.div
-                    initial={{ opacity: 0.95 }}
-                    animate={{ opacity: 0 }}
-                    exit={{ opacity: 0 }}
-                    transition={{ duration: 0.2 }}
-                    className="pointer-events-none absolute inset-0 bg-white"
-                  />
-                )}
-              </AnimatePresence>
-
-              {/* 3-2-1 Countdown Overlay */}
-              <AnimatePresence>
-                {countdown !== null && (
-                  <motion.div
-                    key={countdown}
-                    initial={{ scale: 1.5, opacity: 0 }}
-                    animate={{ scale: 1, opacity: 1 }}
-                    exit={{ scale: 0.8, opacity: 0 }}
-                    transition={{ duration: 0.35 }}
-                    className="pointer-events-none absolute inset-0 flex items-center justify-center bg-black/25 font-geo text-[64px] font-extralight text-white drop-shadow-lg"
+                {/* Top Viewfinder Bar: Active Lens Label + Front/Back Switcher */}
+                <div className="pointer-events-none absolute inset-x-0 top-2.5 flex items-center justify-between px-3">
+                  <span className="rounded-full bg-obsidian/65 px-2.5 py-1 font-geo text-[9.5px] font-medium tracking-[0.14em] text-champagne-soft uppercase backdrop-blur-md">
+                    {cameraFacing === 'user' ? 'Cam trước' : 'Cam sau'}
+                  </span>
+                  <button
+                    type="button"
+                    onClick={() => void handleSwitchCamera()}
+                    disabled={isSwitchingCamera || countdown !== null}
+                    aria-label={
+                      cameraFacing === 'user'
+                        ? 'Chuyển sang camera sau'
+                        : 'Chuyển sang camera trước'
+                    }
+                    className="pointer-events-auto inline-flex cursor-pointer items-center gap-1.5 rounded-full border border-white/25 bg-obsidian/70 px-3 py-1.5 text-[11px] font-medium text-white backdrop-blur-md transition-colors hover:bg-obsidian/90 disabled:opacity-50"
                   >
-                    {countdown}
-                  </motion.div>
-                )}
-              </AnimatePresence>
+                    <SwitchCamera
+                      className="h-3.5 w-3.5 text-champagne-soft"
+                      strokeWidth={1.7}
+                    />
+                    <span>
+                      {isSwitchingCamera
+                        ? 'Đang đổi...'
+                        : cameraFacing === 'user'
+                          ? 'Cam sau'
+                          : 'Cam trước'}
+                    </span>
+                  </button>
+                </div>
+
+                {/* White camera shutter flash */}
+                <AnimatePresence>
+                  {showFlash && (
+                    <motion.div
+                      initial={{ opacity: 0.95 }}
+                      animate={{ opacity: 0 }}
+                      exit={{ opacity: 0 }}
+                      transition={{ duration: 0.2 }}
+                      className="pointer-events-none absolute inset-0 bg-white"
+                    />
+                  )}
+                </AnimatePresence>
+
+                {/* 3-2-1 Countdown Overlay */}
+                <AnimatePresence>
+                  {countdown !== null && (
+                    <motion.div
+                      key={countdown}
+                      initial={{ scale: 1.5, opacity: 0 }}
+                      animate={{ scale: 1, opacity: 1 }}
+                      exit={{ scale: 0.8, opacity: 0 }}
+                      transition={{ duration: 0.35 }}
+                      className="pointer-events-none absolute inset-0 flex items-center justify-center bg-black/25 font-geo text-[64px] font-extralight text-white drop-shadow-lg"
+                    >
+                      {countdown}
+                    </motion.div>
+                  )}
+                </AnimatePresence>
+              </div>
 
               <div className="flex items-center justify-between bg-obsidian/90 px-4 py-2.5 text-white">
                 <span className="font-geo text-[10px] tracking-[0.18em] text-champagne-soft uppercase tabular-nums">
