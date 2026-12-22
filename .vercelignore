@@ -4,5 +4,6 @@ dist
 .gemini
 .git
 public/assets/*.png
+!public/assets/stickers/*.png
 HUONG_DAN_XUAT_BAN.md
 GEMINI.md

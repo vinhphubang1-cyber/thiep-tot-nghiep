@@ -122,7 +122,7 @@ function App() {
         <BeforeAfterSlider />
         <EditorialLookbookGallery />
         <SaveTheDateSection />
-        <PhotoboothStudio guestName={guestName} />
+        <PhotoboothStudio guestName={guestName} inviteCode={initialUrlCode} />
         <InteractiveVipPass
           guestName={guestName}
           inviteCode={initialUrlCode}
