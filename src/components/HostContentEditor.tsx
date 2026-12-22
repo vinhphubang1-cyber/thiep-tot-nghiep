@@ -79,7 +79,57 @@ export function HostContentEditor({
   const [isSaving, setIsSaving] = useState(false)
   const [saveMessage, setSaveMessage] = useState('')
   const [saveError, setSaveError] = useState('')
+  const [showBulkAchievements, setShowBulkAchievements] = useState(false)
+  const [bulkAchievementsRaw, setBulkAchievementsRaw] = useState('')
   const cutoutInputRef = useRef<HTMLInputElement | null>(null)
+
+  const handleOpenBulkAchievements = () => {
+    if (!showBulkAchievements) {
+      setBulkAchievementsRaw(
+        draft.achievements
+          .map((a) => `${a.year} | ${a.title} | ${a.detail}`)
+          .join('\n'),
+      )
+    }
+    setShowBulkAchievements((prev) => !prev)
+  }
+
+  const handleApplyBulkAchievements = () => {
+    const parsed = bulkAchievementsRaw
+      .split(/\r?\n/)
+      .map((line) => line.trim())
+      .filter(Boolean)
+      .map((line) => {
+        const parts = line.split('|').map((p) => p.trim())
+        if (parts.length >= 3) {
+          return {
+            year: parts[0] || '2026',
+            title: parts[1] || parts[0],
+            detail: parts.slice(2).join(' · '),
+          }
+        }
+        if (parts.length === 2) {
+          return {
+            year: parts[0] || '2026',
+            title: parts[1],
+            detail: '',
+          }
+        }
+        return {
+          year: '2026 · DẤU ẤN',
+          title: parts[0],
+          detail: '',
+        }
+      })
+
+    if (parsed.length > 0) {
+      updateField('achievements', parsed)
+      setShowBulkAchievements(false)
+      setSaveMessage(
+        `Đã nạp ${parsed.length} thành tích! Nhớ bấm "Lưu toàn bộ lên thiệp" bên dưới nhé.`,
+      )
+    }
+  }
 
   const handleCutoutUpload = async (event: ChangeEvent<HTMLInputElement>) => {
     const file = event.target.files?.[0]
@@ -601,72 +651,127 @@ export function HostContentEditor({
         </div>
 
         <div className="space-y-2">
-          <span className={LABEL_CLASS}>Danh sách thành tích tiêu biểu</span>
-          {draft.achievements.map((item, idx) => (
-            <div
-              key={`ach-edit-${idx}`}
-              className="grid grid-cols-[1fr_auto] items-start gap-2 rounded-[8px] border border-ink/8 bg-alabaster/50 p-2.5"
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <span className={LABEL_CLASS}>
+              Danh sách thành tích ({draft.achievements.length} mục — lọc tự động
+              theo năm)
+            </span>
+            <button
+              type="button"
+              onClick={handleOpenBulkAchievements}
+              className="cursor-pointer rounded-full border border-champagne/45 bg-alabaster px-3 py-1 text-[11px] font-medium text-champagne hover:border-champagne hover:text-ink"
             >
-              <div className="space-y-1.5">
-                <div className="grid grid-cols-1 gap-1.5 sm:grid-cols-2">
-                  <input
-                    type="text"
-                    aria-label={`Năm hoặc nhãn thành tích ${idx + 1}`}
-                    value={item.year}
-                    placeholder="VD: 2026 · TỐT NGHIỆP"
-                    onChange={(e) => {
-                      const next = draft.achievements.map((a, i) =>
-                        i === idx ? { ...a, year: e.target.value } : a,
-                      )
-                      updateField('achievements', next)
-                    }}
-                    className="rounded border border-ink/12 bg-canvas px-2 py-1 font-geo text-[11px] font-medium text-champagne"
-                  />
-                  <input
-                    type="text"
-                    aria-label={`Tên thành tích ${idx + 1}`}
-                    value={item.title}
-                    placeholder="Tên thành tích nổi bật..."
-                    onChange={(e) => {
-                      const next = draft.achievements.map((a, i) =>
-                        i === idx ? { ...a, title: e.target.value } : a,
-                      )
-                      updateField('achievements', next)
-                    }}
-                    className="rounded border border-ink/12 bg-canvas px-2 py-1 text-[12.5px] font-medium text-ink"
-                  />
-                </div>
-                <input
-                  type="text"
-                  aria-label={`Mô tả thành tích ${idx + 1}`}
-                  value={item.detail}
-                  placeholder="Ghi chú ngắn gọn..."
-                  onChange={(e) => {
-                    const next = draft.achievements.map((a, i) =>
-                      i === idx ? { ...a, detail: e.target.value } : a,
-                    )
-                    updateField('achievements', next)
-                  }}
-                  className="w-full rounded border border-ink/12 bg-canvas px-2 py-1 text-[11.5px] text-muted"
-                />
-              </div>
-              {draft.achievements.length > 1 && (
+              {showBulkAchievements
+                ? 'Đóng chế độ dán nhanh'
+                : 'Dán nhanh nhiều thành tích'}
+            </button>
+          </div>
+
+          {showBulkAchievements && (
+            <div className="space-y-2 rounded-[10px] border border-champagne/35 bg-alabaster/70 p-3">
+              <p className="text-[11px] leading-relaxed text-muted">
+                Mỗi thành tích 1 dòng theo mẫu:{' '}
+                <strong className="font-medium text-ink">
+                  Năm · Nhãn | Tên thành tích | Mô tả ngắn
+                </strong>{' '}
+                (ví dụ: <em>2025 · Giải thưởng | Giải Nhất NCKH | Cấp Trường</em>
+                ).
+              </p>
+              <textarea
+                rows={8}
+                value={bulkAchievementsRaw}
+                onChange={(e) => setBulkAchievementsRaw(e.target.value)}
+                className="w-full rounded-[8px] border border-ink/15 bg-canvas p-2.5 text-[12px] leading-relaxed text-ink focus:border-champagne focus:outline-none"
+              />
+              <div className="flex justify-end gap-2">
                 <button
                   type="button"
-                  onClick={() =>
-                    updateField(
-                      'achievements',
-                      draft.achievements.filter((_, i) => i !== idx),
-                    )
-                  }
-                  aria-label="Xóa thành tích"
-                  className="mt-1 cursor-pointer p-1 text-muted hover:text-accent-wine"
+                  onClick={() => setShowBulkAchievements(false)}
+                  className="cursor-pointer rounded-full border border-ink/15 bg-canvas px-3 py-1.5 text-[11px] font-medium text-muted hover:text-ink"
                 >
-                  <Trash2 className="h-3.5 w-3.5" />
+                  Hủy
                 </button>
-              )}
+                <button
+                  type="button"
+                  onClick={handleApplyBulkAchievements}
+                  className="cursor-pointer rounded-full bg-obsidian px-4 py-1.5 text-[11px] font-medium text-white hover:opacity-90"
+                >
+                  Áp dụng danh sách này
+                </button>
+              </div>
             </div>
-          ))}
+          )}
+
+          <div className="max-h-[420px] space-y-2 overflow-y-auto pr-1">
+            {draft.achievements.map((item, idx) => (
+              <div
+                key={`ach-edit-${idx}`}
+                className="grid grid-cols-[24px_1fr_auto] items-start gap-2 rounded-[8px] border border-ink/8 bg-alabaster/50 p-2.5"
+              >
+                <span className="mt-1 font-serif text-[13px] italic text-champagne tabular-nums">
+                  {String(idx + 1).padStart(2, '0')}
+                </span>
+                <div className="space-y-1.5">
+                  <div className="grid grid-cols-1 gap-1.5 sm:grid-cols-2">
+                    <input
+                      type="text"
+                      aria-label={`Năm hoặc nhãn thành tích ${idx + 1}`}
+                      value={item.year}
+                      placeholder="VD: 2026 · TỐT NGHIỆP"
+                      onChange={(e) => {
+                        const next = draft.achievements.map((a, i) =>
+                          i === idx ? { ...a, year: e.target.value } : a,
+                        )
+                        updateField('achievements', next)
+                      }}
+                      className="rounded border border-ink/12 bg-canvas px-2 py-1 font-geo text-[11px] font-medium text-champagne"
+                    />
+                    <input
+                      type="text"
+                      aria-label={`Tên thành tích ${idx + 1}`}
+                      value={item.title}
+                      placeholder="Tên thành tích nổi bật..."
+                      onChange={(e) => {
+                        const next = draft.achievements.map((a, i) =>
+                          i === idx ? { ...a, title: e.target.value } : a,
+                        )
+                        updateField('achievements', next)
+                      }}
+                      className="rounded border border-ink/12 bg-canvas px-2 py-1 text-[12.5px] font-medium text-ink"
+                    />
+                  </div>
+                  <input
+                    type="text"
+                    aria-label={`Mô tả thành tích ${idx + 1}`}
+                    value={item.detail}
+                    placeholder="Ghi chú ngắn gọn..."
+                    onChange={(e) => {
+                      const next = draft.achievements.map((a, i) =>
+                        i === idx ? { ...a, detail: e.target.value } : a,
+                      )
+                      updateField('achievements', next)
+                    }}
+                    className="w-full rounded border border-ink/12 bg-canvas px-2 py-1 text-[11.5px] text-muted"
+                  />
+                </div>
+                {draft.achievements.length > 1 && (
+                  <button
+                    type="button"
+                    onClick={() =>
+                      updateField(
+                        'achievements',
+                        draft.achievements.filter((_, i) => i !== idx),
+                      )
+                    }
+                    aria-label="Xóa thành tích"
+                    className="mt-1 cursor-pointer p-1 text-muted hover:text-accent-wine"
+                  >
+                    <Trash2 className="h-3.5 w-3.5" />
+                  </button>
+                )}
+              </div>
+            ))}
+          </div>
 
           <button
             type="button"

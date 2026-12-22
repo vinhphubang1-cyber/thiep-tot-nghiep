@@ -28,22 +28,77 @@ export const DEFAULT_ACHIEVEMENTS: AchievementItem[] = [
   {
     year: '2026 · TỐT NGHIỆP',
     title: 'Cử nhân Loại Giỏi',
-    detail: 'GPA 3.72/4.0 · Khóa luận đạt 9.4/10',
+    detail: 'GPA 3.72/4.0 · Khóa luận tốt nghiệp đạt 9.4/10',
+  },
+  {
+    year: '2026 · DANH HIỆU',
+    title: 'Sinh viên 5 Tốt cấp Trường',
+    detail: 'Ghi nhận toàn diện học tập, rèn luyện và hội nhập',
+  },
+  {
+    year: '2026 · DỰ ÁN',
+    title: 'Top 5 Đồ án Tiêu biểu Khoa',
+    detail: 'Trưng bày tại Triển lãm Sản phẩm Tốt nghiệp 2026',
   },
   {
     year: '2025 · GIẢI THƯỞNG',
     title: 'Giải Nhất NCKH cấp Trường',
-    detail: 'Đề tài ứng dụng sáng tạo xuất sắc',
+    detail: 'Đề tài ứng dụng thiết kế & công nghệ sáng tạo',
+  },
+  {
+    year: '2025 · CUỘC THI',
+    title: 'Á quân Cuộc thi Học thuật Toàn quốc',
+    detail: 'Vượt qua hơn 120 đội thi sinh viên trên cả nước',
+  },
+  {
+    year: '2025 · HỌC BỔNG',
+    title: 'Học bổng Doanh nghiệp Đồng hành',
+    detail: 'Suất học bổng tài năng trẻ dành cho top 5% toàn khóa',
+  },
+  {
+    year: '2025 · BÀI BÁO',
+    title: 'Đồng tác giả Kỷ yếu Hội thảo Khoa học',
+    detail: 'Công bố nghiên cứu tại Hội thảo Sinh viên NCKH',
   },
   {
     year: '2024 · HỌC BỔNG',
-    title: 'Học bổng Khuyến khích',
-    detail: '6 học kỳ liên tiếp sinh viên tiêu biểu',
+    title: 'Học bổng Khuyến khích 6 Học kỳ',
+    detail: 'Duy trì phong độ học tập xuất sắc xuyên suốt 3 năm',
+  },
+  {
+    year: '2024 · THỰC TẬP',
+    title: 'Thực tập sinh Xuất sắc tại Doanh nghiệp',
+    detail: 'Hoàn thành sớm 2 dự án thực tế cùng đội ngũ sản phẩm',
+  },
+  {
+    year: '2024 · GIẢI THƯỞNG',
+    title: 'Giải Nhì Hackathon Sinh viên',
+    detail: '48 giờ xây dựng sản phẩm hoàn chỉnh từ ý tưởng',
+  },
+  {
+    year: '2024 · LÃNH ĐẠO',
+    title: 'Trưởng ban Chuyên môn CLB Học thuật',
+    detail: 'Dẫn dắt 25 thành viên tổ chức chuỗi workshop cấp Khoa',
   },
   {
     year: '2023 · HOẠT ĐỘNG',
-    title: 'Trưởng ban Chuyên môn CLB',
-    detail: 'Tổ chức 8 workshop & dự án sinh viên',
+    title: 'Chiến sĩ Tiêu biểu Mùa Hè Xanh',
+    detail: 'Tham gia tình nguyện xây dựng sân chơi cho trẻ em',
+  },
+  {
+    year: '2023 · CHỨNG CHỈ',
+    title: 'Chứng chỉ Ngoại ngữ Quốc tế',
+    detail: 'Hoàn thành chuẩn đầu ra sớm hơn 2 năm so với tiến độ',
+  },
+  {
+    year: '2023 · CUỘC THI',
+    title: 'Giải Khuyến khích Ý tưởng Sáng tạo',
+    detail: 'Lần đầu bước lên sân khấu thuyết trình trước ban giám khảo',
+  },
+  {
+    year: '2022 · KHỞI ĐẦU',
+    title: 'Top 10 Điểm Đầu vào Chuyên ngành',
+    detail: 'Cột mốc đầu tiên mở ra hành trình bốn năm giảng đường',
   },
 ]
 
