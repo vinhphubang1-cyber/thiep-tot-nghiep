@@ -971,7 +971,7 @@ export function HostContentEditor({
         </div>
 
         <div className="space-y-2">
-          <span className={LABEL_CLASS}>Chú thích 3 khung phim Kodak 400</span>
+          <span className={LABEL_CLASS}>Chú thích 3 khung ảnh Our Story</span>
           {draft.filmFrames.map((frame, idx) => (
             <div key={frame.id} className="flex items-center gap-2">
               <span className="w-9 shrink-0 font-geo text-[11px] font-medium text-champagne">
