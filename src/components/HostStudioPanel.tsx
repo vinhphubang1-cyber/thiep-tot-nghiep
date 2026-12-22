@@ -2,7 +2,6 @@ import { useCallback, useEffect, useMemo, useState, type FormEvent } from 'react
 import {
   Check,
   Copy,
-  Database,
   Download,
   ExternalLink,
   Eye,
@@ -38,7 +37,6 @@ import {
   type HostGuestLink,
   type RsvpSubmission,
 } from '../lib/rsvpApi'
-import { isSupabaseConfigured } from '../lib/supabaseClient'
 import {
   buildPersonalizedInviteUrl,
   deriveStableInviteCode,
@@ -112,7 +110,7 @@ export function HostStudioPanel({
         setPinError('Phiên đăng nhập đã hết hạn. Vui lòng nhập lại mã PIN.')
       } else {
         setDashboardError(
-          'Không thể tải dữ liệu từ Supabase. Bấm Làm mới để thử lại.',
+          'Không thể tải dữ liệu lúc này. Bấm Làm mới để thử lại.',
         )
       }
     } finally {
@@ -143,7 +141,7 @@ export function HostStudioPanel({
         setPinError('Mã PIN chưa chính xác. Vui lòng kiểm tra lại nhé.')
       }
     } catch {
-      setPinError('Lỗi kết nối tới Supabase. Vui lòng thử lại sau vài giây.')
+      setPinError('Không thể kết nối lúc này. Vui lòng thử lại sau vài giây.')
     } finally {
       setIsLoggingIn(false)
     }
@@ -203,7 +201,7 @@ export function HostStudioPanel({
     try {
       await hostSyncGuestLinks(hostToken, guestNames, messageTemplate)
       await loadDashboard(hostToken)
-      setLinksSavedNotice('Đã đồng bộ danh sách khách & mẫu tin nhắn lên Supabase!')
+      setLinksSavedNotice('Đã lưu danh sách khách & mẫu tin nhắn thành công!')
     } finally {
       setIsSavingLinks(false)
     }
@@ -297,7 +295,7 @@ export function HostStudioPanel({
     try {
       await hostChangePin(hostToken, trimmed)
       setNewPin('')
-      setPinChangeNotice('Đã đổi mã PIN Chủ Tiệc mới thành công trên Supabase!')
+      setPinChangeNotice('Đã đổi mã PIN mới thành công!')
     } catch {
       setPinChangeError('Không thể đổi mã PIN lúc này. Vui lòng thử lại.')
     }
@@ -349,14 +347,14 @@ export function HostStudioPanel({
               <Lock className="h-5 w-5" strokeWidth={1.6} />
             </div>
             <p className="mt-3 font-geo text-[9.5px] font-medium tracking-[0.26em] text-champagne-soft uppercase">
-              HOST STUDIO · BẢO MẬT
+              QUẢN LÝ THIỆP
             </p>
             <h1 className="mt-1 font-serif text-[25px] font-light">
               Đăng nhập Chủ Tiệc
             </h1>
             <p className="mt-1 text-[12px] font-light text-white/65">
-              Nhập mã PIN để quản lý nội dung, danh sách khách và lưu bút trên
-              Supabase
+              Nhập mã PIN để quản lý nội dung thiệp, danh sách khách mời và lưu
+              bút
             </p>
           </div>
 
@@ -423,9 +421,8 @@ export function HostStudioPanel({
         {/* Obsidian Host Studio Header */}
         <header className="flex flex-wrap items-center justify-between gap-3 bg-obsidian px-6 py-5 text-white">
           <div>
-            <p className="flex items-center gap-1.5 font-geo text-[9.5px] font-medium tracking-[0.26em] text-champagne-soft uppercase">
-              <Database className="h-3 w-3" />
-              <span>HOST STUDIO · SUPABASE CLOUD</span>
+            <p className="font-geo text-[9.5px] font-medium tracking-[0.26em] text-champagne-soft uppercase">
+              QUẢN LÝ THIỆP · CHỦ TIỆC
             </p>
             <h1 className="mt-1 font-serif text-[24px] leading-tight font-light">
               Quản lý thiệp {config.vietnameseTitle}
@@ -436,7 +433,7 @@ export function HostStudioPanel({
             <button
               type="button"
               onClick={() => void loadDashboard(hostToken)}
-              aria-label="Làm mới dữ liệu từ Supabase"
+              aria-label="Làm mới dữ liệu"
               title="Làm mới dữ liệu"
               className="flex h-9 w-9 cursor-pointer items-center justify-center rounded-full border border-white/20 bg-white/8 text-white/85 transition-colors hover:bg-white/18"
             >
@@ -506,7 +503,7 @@ export function HostStudioPanel({
             }`}
           >
             <ShieldCheck className="h-3.5 w-3.5 text-champagne" />
-            <span>Bảo mật & DB</span>
+            <span>Bảo mật</span>
           </button>
         </nav>
 
@@ -537,7 +534,7 @@ export function HostStudioPanel({
                   htmlFor="host-guest-list"
                   className="block text-[12.5px] font-medium text-ink"
                 >
-                  Danh sách tên bạn bè (mỗi người 1 dòng — lưu trên Supabase)
+                  Danh sách tên bạn bè (mỗi người 1 dòng)
                 </label>
                 <textarea
                   id="host-guest-list"
@@ -583,9 +580,7 @@ export function HostStudioPanel({
                 >
                   <Save className="h-3.5 w-3.5 text-champagne-soft" />
                   <span>
-                    {isSavingLinks
-                      ? 'Đang lưu lên DB...'
-                      : 'Lưu danh sách lên Supabase'}
+                    {isSavingLinks ? 'Đang lưu...' : 'Lưu danh sách'}
                   </span>
                 </button>
                 {linksSavedNotice && (
@@ -728,7 +723,7 @@ export function HostStudioPanel({
               <div className="space-y-3">
                 <div className="flex flex-wrap items-center justify-between gap-2">
                   <p className="text-[13px] font-medium text-ink">
-                    Phiếu xác nhận tham dự trên Supabase ({rsvps.length})
+                    Phiếu xác nhận tham dự ({rsvps.length})
                   </p>
                   <div className="flex items-center gap-2">
                     {rsvps.length > 0 && (
@@ -755,7 +750,7 @@ export function HostStudioPanel({
 
                 {rsvps.length === 0 ? (
                   <p className="rounded-[10px] border border-dashed border-ink/15 bg-alabaster/50 py-6 text-center text-[12.5px] font-light text-muted">
-                    Chưa có phiếu RSVP nào trong cơ sở dữ liệu.
+                    Chưa có khách nào gửi xác nhận tham dự.
                   </p>
                 ) : (
                   <ul className="space-y-2.5">
@@ -819,8 +814,7 @@ export function HostStudioPanel({
                       Quản lý Tường Lưu Bút ({allWishes.length} lời chúc)
                     </p>
                     <p className="text-[11.5px] font-light text-muted">
-                      Ẩn tạm hoặc xóa vĩnh viễn đồng bộ trực tiếp trên Supabase
-                      cho mọi thiết bị
+                      Ẩn tạm hoặc xóa lời chúc khỏi thiệp mời
                     </p>
                   </div>
                   {hasVisibleSeeds && (
@@ -933,21 +927,9 @@ export function HostStudioPanel({
             </div>
           )}
 
-          {/* TAB 4: DATABASE STATUS & CHANGE HOST PIN */}
+          {/* TAB 4: SECURITY & CHANGE HOST PIN */}
           {activeTab === 'security' && (
             <div className="space-y-5 text-[13px]">
-              <div className="rounded-[10px] border border-ink/10 bg-alabaster/70 p-4">
-                <div className="flex items-center gap-2 font-medium text-ink">
-                  <Database className="h-4 w-4 text-champagne" />
-                  <span>Trạng thái Cơ sở dữ liệu Supabase (PostgreSQL)</span>
-                </div>
-                <p className="mt-1.5 text-[12.5px] font-light text-muted">
-                  {isSupabaseConfigured
-                    ? 'Đã kết nối trực tiếp tới PostgreSQL trên cụm máy chủ Singapore (ap-southeast-1). Toàn bộ nội dung thiệp, phiếu RSVP, chữ ký tay, ảnh đính kèm, trạng thái Ẩn/Hiện và lượt cảm xúc đều được lưu tập trung trên database với bảo mật Row Level Security (RLS).'
-                    : 'Chưa cấu hình biến môi trường VITE_SUPABASE_URL / VITE_SUPABASE_PUBLISHABLE_KEY.'}
-                </p>
-              </div>
-
               <form
                 onSubmit={handleChangePinSubmit}
                 className="space-y-3 rounded-[10px] border border-ink/10 bg-canvas p-4"
@@ -957,8 +939,7 @@ export function HostStudioPanel({
                   <span>Đổi mã PIN Chủ Tiệc</span>
                 </div>
                 <p className="text-[12px] font-light text-muted">
-                  Mã PIN được mã hóa bcrypt ngay trong database nên tuyệt đối an
-                  toàn.
+                  Cập nhật mã PIN riêng để bảo vệ trang quản lý thiệp của bạn.
                 </p>
                 <div className="flex gap-2">
                   <input

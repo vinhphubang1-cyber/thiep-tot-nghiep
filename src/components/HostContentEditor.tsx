@@ -1,7 +1,6 @@
 import { useEffect, useState } from 'react'
 import {
   Check,
-  Download,
   Eye,
   MapPin,
   Plus,
@@ -93,11 +92,11 @@ export function HostContentEditor({
       await saveConfig(hostToken, normalized)
       onConfigSaved()
       setSaveMessage(
-        'Đã lưu thẳng vào cơ sở dữ liệu Supabase! Mọi khách mở thiệp trên điện thoại sẽ thấy ngay nội dung mới.',
+        'Đã lưu thay đổi! Mọi khách mở thiệp sẽ thấy ngay nội dung mới.',
       )
     } catch {
       setSaveError(
-        'Chưa lưu được lên Supabase (phiên đăng nhập có thể đã hết hạn). Hãy thử đăng nhập lại nhé.',
+        'Chưa lưu được thay đổi (phiên đăng nhập có thể đã hết hạn). Bạn vui lòng đăng nhập lại nhé.',
       )
     } finally {
       setIsSaving(false)
@@ -114,33 +113,18 @@ export function HostContentEditor({
         isoToLocalDatetimeInput(DEFAULT_INVITATION_CONFIG.startIso),
       )
       onConfigSaved()
-      setSaveMessage('Đã khôi phục toàn bộ nội dung trên database về mẫu mặc định.')
+      setSaveMessage('Đã khôi phục toàn bộ nội dung về mẫu mặc định.')
     } catch {
       setSaveError('Không thể khôi phục mặc định lúc này. Vui lòng thử lại.')
     }
   }
 
-  const handleDownloadJson = () => {
-    const blob = new Blob([`${JSON.stringify(draft, null, 2)}\n`], {
-      type: 'application/json;charset=utf-8',
-    })
-    const url = URL.createObjectURL(blob)
-    const link = document.createElement('a')
-    link.href = url
-    link.download = 'customInvitation.json'
-    document.body.appendChild(link)
-    link.click()
-    document.body.removeChild(link)
-    window.setTimeout(() => URL.revokeObjectURL(url), 800)
-  }
-
   return (
     <div className="space-y-6 pb-4">
       <div className="rounded-[10px] border border-champagne/35 bg-alabaster/70 p-3.5 text-[12px] leading-relaxed text-ink/85">
-        Mọi nội dung bạn sửa bên dưới sẽ cập nhật đồng bộ lên{' '}
+        Mọi nội dung bạn chỉnh sửa bên dưới sẽ tự động cập nhật trên{' '}
         <strong>
-          toàn bộ trang thiệp, đồng hồ đếm ngược, lịch tháng, file lịch .ICS,
-          Thẻ VIP 3D và ảnh Story .PNG
+          toàn bộ trang thiệp, lịch, thẻ mời 3D và vé lưu niệm
         </strong>
         .
       </div>
@@ -782,15 +766,6 @@ export function HostContentEditor({
           </div>
 
           <div className="flex items-center gap-2">
-            <button
-              type="button"
-              onClick={handleDownloadJson}
-              title="Tải file cấu hình customInvitation.json"
-              className="inline-flex cursor-pointer items-center gap-1 rounded-full border border-ink/15 bg-alabaster px-3 py-2 text-[11px] font-medium text-ink hover:border-champagne"
-            >
-              <Download className="h-3.5 w-3.5 text-champagne" />
-              <span>Tải JSON</span>
-            </button>
             <button
               type="button"
               onClick={handleReset}

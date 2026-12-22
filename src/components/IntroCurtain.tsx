@@ -1,6 +1,6 @@
 import { useRef, useState, type FormEvent } from 'react'
 import { motion } from 'framer-motion'
-import { ArrowRight, Lock, Music } from 'lucide-react'
+import { ArrowRight, Music } from 'lucide-react'
 import { useInvitationConfig } from '../context/InvitationConfigContext'
 import { playPaperSlide } from '../utils/soundEffects'
 
@@ -182,21 +182,12 @@ export function IntroCurtain({
 
               <div className="mt-2.5 w-full max-w-[270px]">
                 {isLockedByLink ? (
-                  <>
-                    <div
-                      aria-label={`Khách mời: ${lockedUrlName}`}
-                      className="w-full border-b border-champagne/45 px-2 py-2 text-center font-serif text-[30px] leading-snug font-light italic text-ink select-none"
-                    >
-                      {lockedUrlName}
-                    </div>
-                    <div className="mt-2 flex min-h-[18px] items-center justify-center gap-1.5 text-[11px] font-light text-muted/80">
-                      <Lock
-                        className="h-3 w-3 text-champagne"
-                        strokeWidth={1.7}
-                      />
-                      <span>Thư mời cá nhân hóa dành riêng cho bạn</span>
-                    </div>
-                  </>
+                  <div
+                    aria-label={`Khách mời: ${lockedUrlName}`}
+                    className="w-full border-b border-champagne/45 px-2 py-2 text-center font-serif text-[30px] leading-snug font-light italic text-ink select-none"
+                  >
+                    {lockedUrlName}
+                  </div>
                 ) : (
                   <>
                     <input

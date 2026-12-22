@@ -4,7 +4,6 @@ import {
   Check,
   Download,
   ImagePlus,
-  Lock,
   Minus,
   Plus,
   Trash2,
@@ -193,7 +192,7 @@ export function RsvpModal({
       fireRsvpCelebration()
     } catch {
       setSubmitError(
-        'Chưa thể lưu phản hồi lên hệ thống. Vui lòng kiểm tra kết nối và thử lại nhé.',
+        'Chưa thể gửi phản hồi lúc này. Bạn vui lòng thử lại sau nhé.',
       )
     } finally {
       setIsSubmitting(false)
@@ -270,20 +269,12 @@ export function RsvpModal({
             {!showTicket ? (
               <form onSubmit={handleSubmit} className="space-y-4 text-left">
                 <div>
-                  <div className="flex items-center justify-between gap-2">
-                    <label
-                      htmlFor="modal-guest-name"
-                      className="block text-[12px] font-medium text-muted"
-                    >
-                      Tên của bạn
-                    </label>
-                    {isNameLocked && (
-                      <span className="inline-flex items-center gap-1 text-[10.5px] font-light text-champagne">
-                        <Lock className="h-3 w-3" strokeWidth={1.7} />
-                        <span>Cố định theo thư mời riêng</span>
-                      </span>
-                    )}
-                  </div>
+                  <label
+                    htmlFor="modal-guest-name"
+                    className="block text-[12px] font-medium text-muted"
+                  >
+                    Tên của bạn
+                  </label>
                   <input
                     id="modal-guest-name"
                     type="text"
