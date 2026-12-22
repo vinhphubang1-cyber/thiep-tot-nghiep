@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react'
+import { useEffect, useMemo, useRef, useState } from 'react'
 import {
   AnimatePresence,
   motion,
@@ -11,24 +11,22 @@ import { useInvitationConfig } from '../context/InvitationConfigContext'
 import { playCameraShutter, playQuietPress } from '../utils/soundEffects'
 
 const EASE_CINEMA = [0.22, 1, 0.36, 1] as const
-const CHAPTER_TAGS = ['I', 'II', 'III', 'IV', 'V']
+const ROMAN_NUMERALS = ['I', 'II', 'III', 'IV', 'V', 'VI', 'VII', 'VIII', 'IX', 'X', 'XI', 'XII']
 
 /**
- * Interactive Tapered Editorial Lookbook Spine (Pinterest / Kinfolk / Vogue Korea inspired):
- * - Replaces heavy black filmstrip with a luminous alabaster gallery stage
- * - Photos stack seamlessly with sculptural focal-width tapering (active photo blooms wide,
- *   adjacent frames taper gracefully with quiet `[01]`–`[03]` left/right margin rails)
- * - Tap any tapered band to expand it smoothly into focus; tap the active frame (or button)
- *   to launch the swipeable full-screen Lightbox.
+ * Interactive 5-Band Sculptural Tapered Lookbook Spine supporting 10+ curated photos:
+ * - Always maintains the iconic Pinterest diamond silhouette (36% -> 56% -> 78% -> 56% -> 36%)
+ *   so 10 photos never bloat page height
+ * - Tap any upper/lower tapered band, swipe the focal photo, or tap the 01–10 editorial index
+ *   to glide smoothly across all memories; tap the focal hero photo for full-screen Lightbox.
  */
 export function KodakFilmStrip() {
   const { config } = useInvitationConfig()
   const frames = config.filmFrames
   const total = frames.length
 
-  // Start with the center frame expanded so the tapered diamond silhouette shines immediately
   const [focusedIdx, setFocusedIdx] = useState<number>(() =>
-    total >= 3 ? 1 : 0,
+    total >= 5 ? 2 : total >= 3 ? 1 : 0,
   )
   const [lightboxIdx, setLightboxIdx] = useState<number | null>(null)
   const [direction, setDirection] = useState<number>(1)
@@ -40,10 +38,38 @@ export function KodakFilmStrip() {
   })
   const watermarkX = useTransform(sectionProgress, [0, 1], [22, -22])
 
-  const safeFocusedIdx = Math.min(focusedIdx, Math.max(0, total - 1))
+  const safeFocusedIdx =
+    total > 0 ? ((focusedIdx % total) + total) % total : 0
   const currentStoryFrame = frames[safeFocusedIdx]
 
-  const goPrev = () => {
+  // Build the 5-band diamond window centered on safeFocusedIdx (wraps seamlessly for >=5 photos)
+  const visibleWindow = useMemo(() => {
+    if (total === 0) return []
+    if (total <= 5) {
+      return frames.map((frame, index) => ({
+        frame,
+        index,
+        offset: index - safeFocusedIdx,
+      }))
+    }
+    return [-2, -1, 0, 1, 2].map((offset) => {
+      const index = (safeFocusedIdx + offset + total) % total
+      return {
+        frame: frames[index],
+        index,
+        offset,
+      }
+    })
+  }, [frames, total, safeFocusedIdx])
+
+  const stepFocus = (delta: number) => {
+    if (total <= 1) return
+    setDirection(delta >= 0 ? 1 : -1)
+    setFocusedIdx((prev) => (prev + delta + total) % total)
+    playQuietPress()
+  }
+
+  const goPrevLightbox = () => {
     setDirection(-1)
     setLightboxIdx((prev) =>
       prev === null ? null : (prev - 1 + total) % total,
@@ -51,20 +77,31 @@ export function KodakFilmStrip() {
     playCameraShutter()
   }
 
-  const goNext = () => {
+  const goNextLightbox = () => {
     setDirection(1)
     setLightboxIdx((prev) => (prev === null ? null : (prev + 1) % total))
     playCameraShutter()
   }
 
-  const handleDragEnd = (
+  const handleHeroDragEnd = (
+    _event: MouseEvent | TouchEvent | PointerEvent,
+    info: PanInfo,
+  ) => {
+    if (info.offset.x < -42 || info.velocity.x < -260) {
+      stepFocus(1)
+    } else if (info.offset.x > 42 || info.velocity.x > 260) {
+      stepFocus(-1)
+    }
+  }
+
+  const handleLightboxDragEnd = (
     _event: MouseEvent | TouchEvent | PointerEvent,
     info: PanInfo,
   ) => {
     if (info.offset.x < -50 || info.velocity.x < -300) {
-      goNext()
+      goNextLightbox()
     } else if (info.offset.x > 50 || info.velocity.x > 300) {
-      goPrev()
+      goPrevLightbox()
     }
   }
 
@@ -72,8 +109,8 @@ export function KodakFilmStrip() {
     if (lightboxIdx === null) return
     const onKeyDown = (event: KeyboardEvent) => {
       if (event.key === 'Escape') setLightboxIdx(null)
-      if (event.key === 'ArrowLeft') goPrev()
-      if (event.key === 'ArrowRight') goNext()
+      if (event.key === 'ArrowLeft') goPrevLightbox()
+      if (event.key === 'ArrowRight') goNextLightbox()
     }
     window.addEventListener('keydown', onKeyDown)
     return () => window.removeEventListener('keydown', onKeyDown)
@@ -110,11 +147,12 @@ export function KodakFilmStrip() {
           Our Story
         </h2>
         <p className="relative mt-1.5 text-[12.5px] font-light text-muted">
-          Chạm vào từng khung ảnh để mở rộng câu chuyện bốn năm
+          Chạm khung ảnh hoặc vuốt ngang để lật trọn {total} khoảnh khắc thanh
+          xuân
         </p>
       </motion.header>
 
-      {/* Luminous Alabaster Magazine Stage — Tapered Focal-Width Spine */}
+      {/* Luminous Alabaster Magazine Stage — 5-Band Sculptural Tapered Diamond Spine */}
       <motion.div
         initial={{ opacity: 0, y: 20 }}
         whileInView={{ opacity: 1, y: 0 }}
@@ -126,104 +164,106 @@ export function KodakFilmStrip() {
         <div className="mb-4 flex items-center justify-between px-2 font-geo text-[8.5px] font-medium tracking-[0.26em] text-muted/80 uppercase">
           <span>STORY · 2022 – 2026</span>
           <span className="tabular-nums">
-            0{safeFocusedIdx + 1} / 0{total}
+            {String(safeFocusedIdx + 1).padStart(2, '0')} /{' '}
+            {String(total).padStart(2, '0')}
           </span>
         </div>
 
-        {/* Sculptural Tapered Vertical Photo Spine (seamless zero-gap editorial stack) */}
+        {/* Sculptural 5-Band Tapered Vertical Spine (seamless Pinterest diamond geometry) */}
         <div className="flex flex-col items-center">
-          {frames.map((frame, idx) => {
-            const distance = Math.abs(idx - safeFocusedIdx)
-            const isFocused = distance === 0
+          {visibleWindow.map(({ frame, index, offset }) => {
+            const absOffset = Math.abs(offset)
+            const isFocused = absOffset === 0
             const widthPct =
-              distance === 0 ? '78%' : distance === 1 ? '54%' : '38%'
+              absOffset === 0 ? '78%' : absOffset === 1 ? '56%' : '36%'
             const heightPx =
-              distance === 0 ? 210 : distance === 1 ? 82 : 60
+              absOffset === 0 ? 206 : absOffset === 1 ? 62 : 42
 
             return (
               <div
-                key={frame.id}
+                key={`slot-${offset}`}
                 className="relative flex w-full items-center justify-center"
               >
-                {/* Quiet Left Margin Rail: [01], [02], [03] */}
+                {/* Quiet Left Margin Rail: [01]..[10] */}
                 <span
                   aria-hidden="true"
                   className={`pointer-events-none absolute left-1 z-10 font-geo text-[8.5px] font-medium tracking-[0.14em] tabular-nums transition-colors duration-300 ${
                     isFocused ? 'text-accent-wine' : 'text-muted/55'
                   }`}
                 >
-                  [{String(idx + 1).padStart(2, '0')}]
+                  [{String(index + 1).padStart(2, '0')}]
                 </span>
 
-                {/* Quiet Right Margin Rail: Chapter Marker */}
+                {/* Quiet Right Margin Rail: Roman Numeral */}
                 <span
                   aria-hidden="true"
-                  className={`pointer-events-none absolute right-1 z-10 font-geo text-[7.5px] font-medium tracking-[0.18em] uppercase transition-colors duration-300 ${
-                    isFocused ? 'text-ink/80' : 'text-muted/45'
+                  className={`pointer-events-none absolute right-1.5 z-10 font-serif text-[10px] italic transition-colors duration-300 ${
+                    isFocused ? 'text-ink/85' : 'text-muted/45'
                   }`}
                 >
-                  {CHAPTER_TAGS[idx] ?? `0${idx + 1}`}
+                  {ROMAN_NUMERALS[index] ?? String(index + 1)}
                 </span>
 
-                {/* Animated Tapered Photo Band */}
+                {/* Tapered Photo Band */}
                 <motion.button
                   type="button"
-                  layout
-                  animate={{
-                    width: widthPct,
-                    height: heightPx,
-                  }}
-                  transition={{
-                    duration: 0.56,
-                    ease: EASE_CINEMA,
-                  }}
+                  style={{ width: widthPct, height: heightPx }}
+                  drag={isFocused ? 'x' : false}
+                  dragConstraints={isFocused ? { left: 0, right: 0 } : undefined}
+                  dragElastic={0.22}
+                  onDragEnd={isFocused ? handleHeroDragEnd : undefined}
                   onClick={() => {
                     if (isFocused) {
                       setDirection(1)
-                      setLightboxIdx(idx)
+                      setLightboxIdx(index)
                       playCameraShutter()
                     } else {
-                      setFocusedIdx(idx)
+                      setDirection(offset > 0 ? 1 : -1)
+                      setFocusedIdx(index)
                       playQuietPress()
                     }
                   }}
                   aria-label={
                     isFocused
-                      ? `Phóng to ảnh: ${frame.caption}`
-                      : `Mở rộng khung ảnh ${idx + 1}: ${frame.caption}`
+                      ? `Phóng to ảnh ${index + 1}: ${frame.caption}`
+                      : `Chuyển tới ảnh ${index + 1}: ${frame.caption}`
                   }
-                  className={`group relative z-20 block cursor-pointer overflow-hidden bg-stage focus:outline-none ${
+                  className={`group relative z-20 block cursor-pointer overflow-hidden bg-stage transition-all duration-300 focus:outline-none ${
                     isFocused
-                      ? 'z-30 shadow-[0_18px_36px_-18px_rgba(26,27,30,0.42)]'
-                      : 'opacity-88 hover:opacity-100'
+                      ? 'z-30 cursor-grab shadow-[0_18px_36px_-18px_rgba(26,27,30,0.42)] active:cursor-grabbing'
+                      : 'opacity-86 hover:opacity-100'
                   }`}
                 >
-                  <motion.img
-                    src={frame.src}
-                    alt={frame.alt}
-                    animate={{
-                      scale: isFocused ? 1 : 1.07,
-                      filter: isFocused
-                        ? 'saturate(1.03) brightness(1)'
-                        : 'saturate(0.7) brightness(0.92)',
-                    }}
-                    transition={{ duration: 0.6, ease: EASE_CINEMA }}
-                    className="h-full w-full object-cover object-center"
-                  />
+                  <AnimatePresence mode="wait" initial={false}>
+                    <motion.img
+                      key={`${frame.id}-${frame.src}`}
+                      src={frame.src}
+                      alt={frame.alt}
+                      initial={{
+                        opacity: 0.45,
+                        scale: isFocused ? 1.04 : 1.1,
+                      }}
+                      animate={{
+                        opacity: 1,
+                        scale: isFocused ? 1 : 1.07,
+                        filter: isFocused
+                          ? 'saturate(1.03) brightness(1)'
+                          : 'saturate(0.72) brightness(0.92)',
+                      }}
+                      exit={{ opacity: 0.35 }}
+                      transition={{ duration: 0.34, ease: EASE_CINEMA }}
+                      draggable={false}
+                      className="h-full w-full object-cover object-center select-none"
+                    />
+                  </AnimatePresence>
 
                   {/* Delicate 1px editorial viewfinder hairline on the expanded hero frame */}
-                  <AnimatePresence>
-                    {isFocused && (
-                      <motion.span
-                        aria-hidden="true"
-                        initial={{ opacity: 0, scale: 0.96 }}
-                        animate={{ opacity: 1, scale: 1 }}
-                        exit={{ opacity: 0 }}
-                        transition={{ duration: 0.35 }}
-                        className="pointer-events-none absolute inset-2.5 border border-white/40"
-                      />
-                    )}
-                  </AnimatePresence>
+                  {isFocused && (
+                    <span
+                      aria-hidden="true"
+                      className="pointer-events-none absolute inset-2.5 border border-white/40"
+                    />
+                  )}
 
                   {/* Subtle corner expand cue only on active focal frame */}
                   {isFocused && (
@@ -240,44 +280,70 @@ export function KodakFilmStrip() {
           })}
         </div>
 
-        {/* Clean Editorial Caption Placard Beneath the Tapered Spine */}
+        {/* Clean Editorial Caption Placard + 01–10 Quick Number Rail */}
         {currentStoryFrame && (
-          <div className="mt-5 border-t border-ink/8 px-2 pt-4 text-center">
+          <div className="mt-5 border-t border-ink/8 px-1.5 pt-4 text-center">
             <AnimatePresence mode="wait">
               <motion.div
                 key={currentStoryFrame.id}
                 initial={{ opacity: 0, y: 6 }}
                 animate={{ opacity: 1, y: 0 }}
                 exit={{ opacity: 0, y: -5 }}
-                transition={{ duration: 0.28, ease: EASE_CINEMA }}
+                transition={{ duration: 0.25, ease: EASE_CINEMA }}
               >
-                <p className="font-serif text-[16.5px] leading-snug font-light italic text-ink">
+                <p className="min-h-[42px] font-serif text-[16px] leading-snug font-light italic text-ink">
                   “{currentStoryFrame.caption}”
                 </p>
               </motion.div>
             </AnimatePresence>
 
-            {/* Minimal chapter step dots + quick fullscreen button */}
-            <div className="mt-3.5 flex items-center justify-between">
-              <div className="flex items-center gap-1.5">
-                {frames.map((f, i) => (
-                  <button
-                    key={`dot-${f.id}`}
-                    type="button"
-                    onClick={() => {
-                      setFocusedIdx(i)
-                      playQuietPress()
-                    }}
-                    aria-label={`Chọn ảnh ${i + 1}`}
-                    className={`h-1.5 cursor-pointer rounded-full transition-all duration-300 ${
-                      i === safeFocusedIdx
-                        ? 'w-5 bg-obsidian'
-                        : 'w-1.5 bg-ink/20 hover:bg-champagne'
-                    }`}
-                  />
-                ))}
+            {/* Compact Prev / 01..10 Number Strip / Next + Fullscreen */}
+            <div className="mt-3 flex items-center justify-between gap-2">
+              <button
+                type="button"
+                onClick={() => stepFocus(-1)}
+                aria-label="Ảnh trước"
+                className="flex h-7 w-7 shrink-0 cursor-pointer items-center justify-center rounded-full border border-ink/12 bg-canvas text-ink transition-colors hover:border-obsidian"
+              >
+                <ChevronLeft className="h-3.5 w-3.5" />
+              </button>
+
+              <div className="no-scrollbar flex items-center gap-1 overflow-x-auto px-1">
+                {frames.map((f, i) => {
+                  const active = i === safeFocusedIdx
+                  return (
+                    <button
+                      key={`idx-${f.id}`}
+                      type="button"
+                      onClick={() => {
+                        setDirection(i >= safeFocusedIdx ? 1 : -1)
+                        setFocusedIdx(i)
+                        playQuietPress()
+                      }}
+                      aria-label={`Xem ảnh ${i + 1}`}
+                      className={`h-6 min-w-[24px] shrink-0 cursor-pointer rounded-full px-1.5 font-geo text-[9.5px] font-medium tabular-nums transition-colors ${
+                        active
+                          ? 'bg-obsidian text-champagne-soft'
+                          : 'text-muted hover:bg-canvas hover:text-ink'
+                      }`}
+                    >
+                      {String(i + 1).padStart(2, '0')}
+                    </button>
+                  )
+                })}
               </div>
 
+              <button
+                type="button"
+                onClick={() => stepFocus(1)}
+                aria-label="Ảnh tiếp theo"
+                className="flex h-7 w-7 shrink-0 cursor-pointer items-center justify-center rounded-full border border-ink/12 bg-canvas text-ink transition-colors hover:border-obsidian"
+              >
+                <ChevronRight className="h-3.5 w-3.5" />
+              </button>
+            </div>
+
+            <div className="mt-2.5 flex justify-center">
               <button
                 type="button"
                 onClick={() => {
@@ -287,7 +353,7 @@ export function KodakFilmStrip() {
                 }}
                 className="inline-flex cursor-pointer items-center gap-1 font-geo text-[9.5px] font-medium tracking-[0.18em] text-muted uppercase transition-colors hover:text-ink"
               >
-                <span>Phóng to</span>
+                <span>Xem toàn màn hình</span>
                 <ArrowUpRight className="h-3 w-3 text-champagne" />
               </button>
             </div>
@@ -295,7 +361,7 @@ export function KodakFilmStrip() {
         )}
       </motion.div>
 
-      {/* Swipeable Full-Screen Lightbox */}
+      {/* Swipeable Full-Screen Lightbox across all 10 photos */}
       <AnimatePresence>
         {activeLightboxFrame && lightboxIdx !== null && (
           <motion.div
@@ -319,7 +385,8 @@ export function KodakFilmStrip() {
             >
               <div className="mb-3 flex items-center justify-between px-1">
                 <span className="font-geo text-[11px] font-medium tracking-[0.22em] text-champagne-soft tabular-nums">
-                  0{lightboxIdx + 1} / 0{total}
+                  {String(lightboxIdx + 1).padStart(2, '0')} /{' '}
+                  {String(total).padStart(2, '0')}
                 </span>
                 <button
                   type="button"
@@ -340,7 +407,7 @@ export function KodakFilmStrip() {
                     drag="x"
                     dragConstraints={{ left: 0, right: 0 }}
                     dragElastic={0.25}
-                    onDragEnd={handleDragEnd}
+                    onDragEnd={handleLightboxDragEnd}
                     initial={{
                       opacity: 0,
                       x: direction > 0 ? 36 : -36,
@@ -359,7 +426,7 @@ export function KodakFilmStrip() {
 
                 <button
                   type="button"
-                  onClick={goPrev}
+                  onClick={goPrevLightbox}
                   aria-label="Ảnh trước"
                   className="absolute top-1/2 left-2.5 flex h-9 w-9 -translate-y-1/2 cursor-pointer items-center justify-center rounded-full border border-white/25 bg-black/45 text-white backdrop-blur-sm transition-colors hover:bg-black/70"
                 >
@@ -368,7 +435,7 @@ export function KodakFilmStrip() {
 
                 <button
                   type="button"
-                  onClick={goNext}
+                  onClick={goNextLightbox}
                   aria-label="Ảnh tiếp theo"
                   className="absolute top-1/2 right-2.5 flex h-9 w-9 -translate-y-1/2 cursor-pointer items-center justify-center rounded-full border border-white/25 bg-black/45 text-white backdrop-blur-sm transition-colors hover:bg-black/70"
                 >

@@ -66,6 +66,36 @@ function compressCutoutPortrait(file: File): Promise<string> {
   })
 }
 
+/** Compresses story gallery photo cleanly to <=760px JPEG for lightweight instant loading */
+function compressStoryPhoto(file: File): Promise<string> {
+  return new Promise((resolve, reject) => {
+    const reader = new FileReader()
+    reader.onerror = () => reject(new Error('Read error'))
+    reader.onload = () => {
+      const img = new Image()
+      img.onerror = () => reject(new Error('Image load error'))
+      img.onload = () => {
+        const maxSide = 760
+        const scale = Math.min(1, maxSide / Math.max(img.width, img.height))
+        const w = Math.max(1, Math.round(img.width * scale))
+        const h = Math.max(1, Math.round(img.height * scale))
+        const canvas = document.createElement('canvas')
+        canvas.width = w
+        canvas.height = h
+        const ctx = canvas.getContext('2d')
+        if (!ctx) {
+          resolve(typeof reader.result === 'string' ? reader.result : '')
+          return
+        }
+        ctx.drawImage(img, 0, 0, w, h)
+        resolve(canvas.toDataURL('image/jpeg', 0.82))
+      }
+      img.src = typeof reader.result === 'string' ? reader.result : ''
+    }
+    reader.readAsDataURL(file)
+  })
+}
+
 export function HostContentEditor({
   hostToken,
   onConfigSaved,
@@ -82,6 +112,31 @@ export function HostContentEditor({
   const [showBulkAchievements, setShowBulkAchievements] = useState(false)
   const [bulkAchievementsRaw, setBulkAchievementsRaw] = useState('')
   const cutoutInputRef = useRef<HTMLInputElement | null>(null)
+  const storyPhotoInputRef = useRef<HTMLInputElement | null>(null)
+  const storyPhotoTargetIdxRef = useRef<number | null>(null)
+
+  const handleStoryPhotoUpload = async (
+    event: ChangeEvent<HTMLInputElement>,
+  ) => {
+    const file = event.target.files?.[0]
+    const targetIdx = storyPhotoTargetIdxRef.current
+    storyPhotoTargetIdxRef.current = null
+    if (!file || targetIdx === null) return
+    try {
+      const compressed = await compressStoryPhoto(file)
+      const next = draft.filmFrames.map((frame, i) =>
+        i === targetIdx ? { ...frame, src: compressed } : frame,
+      )
+      updateField('filmFrames', next)
+      setSaveMessage(
+        `Đã thay ảnh khung ${String(targetIdx + 1).padStart(2, '0')}! Nhớ bấm "Lưu toàn bộ lên thiệp" nhé.`,
+      )
+    } catch {
+      setSaveError('Không đọc được ảnh này. Hãy chọn file ảnh hợp lệ nhé.')
+    } finally {
+      event.target.value = ''
+    }
+  }
 
   const handleOpenBulkAchievements = () => {
     if (!showBulkAchievements) {
@@ -971,26 +1026,95 @@ export function HostContentEditor({
         </div>
 
         <div className="space-y-2">
-          <span className={LABEL_CLASS}>Chú thích 3 khung ảnh Our Story</span>
-          {draft.filmFrames.map((frame, idx) => (
-            <div key={frame.id} className="flex items-center gap-2">
-              <span className="w-9 shrink-0 font-geo text-[11px] font-medium text-champagne">
-                {frame.frameCode}
-              </span>
-              <input
-                type="text"
-                aria-label={`Chú thích khung phim ${frame.frameCode}`}
-                value={frame.caption}
-                onChange={(e) => {
-                  const next = draft.filmFrames.map((f, i) =>
-                    i === idx ? { ...f, caption: e.target.value } : f,
-                  )
-                  updateField('filmFrames', next)
-                }}
-                className="flex-1 rounded-[8px] border border-ink/15 bg-alabaster/70 px-3 py-1.5 text-[12.5px] text-ink focus:border-champagne focus:bg-canvas focus:outline-none"
-              />
-            </div>
-          ))}
+          <span className={LABEL_CLASS}>
+            Ảnh & Chú thích mục Our Story ({draft.filmFrames.length} ảnh — chạm
+            ảnh để thay)
+          </span>
+          <input
+            ref={storyPhotoInputRef}
+            type="file"
+            accept="image/*"
+            onChange={handleStoryPhotoUpload}
+            className="hidden"
+          />
+          <div className="max-h-[420px] space-y-2 overflow-y-auto pr-1">
+            {draft.filmFrames.map((frame, idx) => (
+              <div
+                key={frame.id}
+                className="flex items-center gap-2 rounded-[8px] border border-ink/8 bg-alabaster/45 p-2"
+              >
+                <button
+                  type="button"
+                  onClick={() => {
+                    storyPhotoTargetIdxRef.current = idx
+                    storyPhotoInputRef.current?.click()
+                  }}
+                  title="Bấm để thay ảnh mới"
+                  className="group relative h-11 w-14 shrink-0 cursor-pointer overflow-hidden rounded-[6px] border border-ink/12 bg-stage"
+                >
+                  <img
+                    src={frame.src}
+                    alt={frame.alt}
+                    className="h-full w-full object-cover transition-opacity group-hover:opacity-75"
+                  />
+                  <span className="absolute inset-0 flex items-center justify-center bg-black/35 text-[9px] font-medium text-white opacity-0 transition-opacity group-hover:opacity-100">
+                    Đổi ảnh
+                  </span>
+                </button>
+                <span className="w-7 shrink-0 font-serif text-[13px] italic text-champagne tabular-nums">
+                  {String(idx + 1).padStart(2, '0')}
+                </span>
+                <input
+                  type="text"
+                  aria-label={`Chú thích ảnh Our Story ${idx + 1}`}
+                  value={frame.caption}
+                  onChange={(e) => {
+                    const next = draft.filmFrames.map((f, i) =>
+                      i === idx ? { ...f, caption: e.target.value } : f,
+                    )
+                    updateField('filmFrames', next)
+                  }}
+                  className="min-w-0 flex-1 rounded-[8px] border border-ink/15 bg-canvas px-3 py-1.5 text-[12.5px] text-ink focus:border-champagne focus:outline-none"
+                />
+                {draft.filmFrames.length > 3 && (
+                  <button
+                    type="button"
+                    onClick={() =>
+                      updateField(
+                        'filmFrames',
+                        draft.filmFrames.filter((_, i) => i !== idx),
+                      )
+                    }
+                    aria-label={`Xóa ảnh ${idx + 1}`}
+                    className="cursor-pointer p-1 text-muted hover:text-accent-wine"
+                  >
+                    <Trash2 className="h-3.5 w-3.5" />
+                  </button>
+                )}
+              </div>
+            ))}
+          </div>
+
+          <button
+            type="button"
+            onClick={() => {
+              const nextNum = draft.filmFrames.length + 1
+              updateField('filmFrames', [
+                ...draft.filmFrames,
+                {
+                  id: `film-${Date.now()}`,
+                  frameCode: `${String(nextNum).padStart(2, '0')}A`,
+                  src: draft.heroImage,
+                  alt: `Khoảnh khắc thanh xuân ${nextNum}`,
+                  caption: `Kỷ niệm đáng nhớ số ${nextNum}`,
+                },
+              ])
+            }}
+            className="inline-flex cursor-pointer items-center gap-1 rounded-full border border-dashed border-ink/25 px-3 py-1 text-[11.5px] font-medium text-muted hover:border-champagne hover:text-ink"
+          >
+            <Plus className="h-3 w-3" />
+            <span>Thêm khung ảnh mới</span>
+          </button>
         </div>
 
         <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
