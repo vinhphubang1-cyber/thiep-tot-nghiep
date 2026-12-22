@@ -39,12 +39,37 @@ export interface HostGuestLink {
   sortOrder: number
 }
 
+export interface PhotoboothGallerySettings {
+  uploadsOpen: boolean
+  closedNotice: string
+}
+
+export interface PhotoboothPost {
+  id: string
+  guestName: string
+  caption: string
+  frameKey: string
+  layoutKey: string
+  imageUrl: string
+  likesCount: number
+  hidden?: boolean
+  createdAt: string
+}
+
+export const DEFAULT_GALLERY_SETTINGS: PhotoboothGallerySettings = {
+  uploadsOpen: false,
+  closedNotice:
+    'Tới ngày tốt nghiệp nhớ chụp cùng tui rồi đăng lên kho ảnh chung nhé!',
+}
+
 export interface HostDashboardData {
   rsvps: RsvpSubmission[]
   wishes: GuestbookWish[]
   guestLinks: HostGuestLink[]
   zaloTemplate: string
   config: Partial<InvitationConfig>
+  gallerySettings?: PhotoboothGallerySettings
+  photoboothPosts?: PhotoboothPost[]
 }
 
 // Local device convenience keys ONLY (never the source of truth — DB is Supabase Postgres)
@@ -348,6 +373,179 @@ export async function hostChangePin(
   const { error } = await supabase.rpc('host_change_pin', {
     p_token: token,
     p_new_pin: newPin.trim(),
+  })
+  if (error) throw new Error(error.message)
+}
+
+// ---------- SHARED PHOTOBOOTH GALLERY APIS (PUBLIC + HOST) ----------
+
+interface DbPhotoboothPostRow {
+  id: string
+  guest_name: string
+  caption: string
+  frame_key: string
+  layout_key: string
+  image_url: string
+  likes_count: number
+  is_hidden: boolean
+  created_at: string
+}
+
+function mapPhotoboothRow(row: DbPhotoboothPostRow): PhotoboothPost {
+  return {
+    id: row.id,
+    guestName: row.guest_name,
+    caption: row.caption ?? '',
+    frameKey: row.frame_key,
+    layoutKey: row.layout_key,
+    imageUrl: row.image_url,
+    likesCount: row.likes_count ?? 0,
+    hidden: row.is_hidden,
+    createdAt: row.created_at,
+  }
+}
+
+export async function fetchGallerySettings(): Promise<PhotoboothGallerySettings> {
+  if (!supabase) return DEFAULT_GALLERY_SETTINGS
+  try {
+    const { data, error } = await supabase
+      .from('gallery_settings')
+      .select('uploads_open, closed_notice')
+      .eq('id', 'default')
+      .maybeSingle()
+
+    if (error || !data) return DEFAULT_GALLERY_SETTINGS
+    const row = data as { uploads_open?: boolean; closed_notice?: string }
+    return {
+      uploadsOpen: Boolean(row.uploads_open),
+      closedNotice:
+        row.closed_notice?.trim() || DEFAULT_GALLERY_SETTINGS.closedNotice,
+    }
+  } catch {
+    return DEFAULT_GALLERY_SETTINGS
+  }
+}
+
+export async function fetchVisiblePhotoboothPosts(): Promise<PhotoboothPost[]> {
+  if (!supabase) return []
+  try {
+    const { data, error } = await supabase
+      .from('photobooth_posts')
+      .select(
+        'id, guest_name, caption, frame_key, layout_key, image_url, likes_count, is_hidden, created_at',
+      )
+      .order('created_at', { ascending: false })
+      .limit(60)
+
+    if (error || !data) return []
+    return (data as DbPhotoboothPostRow[]).map(mapPhotoboothRow)
+  } catch {
+    return []
+  }
+}
+
+export interface PublishPhotoboothInput {
+  blob: Blob
+  guestName: string
+  caption: string
+  frameKey: string
+  layoutKey: string
+}
+
+export async function uploadAndPublishPhotoboothPost(
+  input: PublishPhotoboothInput,
+): Promise<PhotoboothPost> {
+  if (!supabase) throw new Error('SUPABASE_NOT_CONFIGURED')
+
+  const rand = Math.random().toString(36).slice(2, 8)
+  const storagePath = `posts/${Date.now()}-${rand}.jpg`
+
+  const { error: uploadError } = await supabase.storage
+    .from('photobooth-gallery')
+    .upload(storagePath, input.blob, {
+      contentType: 'image/jpeg',
+      cacheControl: '31536000',
+      upsert: false,
+    })
+
+  if (uploadError) {
+    throw new Error(uploadError.message || 'GALLERY_UPLOAD_FAILED')
+  }
+
+  const { data: urlData } = supabase.storage
+    .from('photobooth-gallery')
+    .getPublicUrl(storagePath)
+
+  const { data, error } = await supabase.rpc('publish_photobooth_post', {
+    p_guest_name: input.guestName.trim(),
+    p_caption: input.caption.trim(),
+    p_frame_key: input.frameKey,
+    p_layout_key: input.layoutKey,
+    p_image_url: urlData.publicUrl,
+    p_storage_path: storagePath,
+  })
+
+  if (error || !data) {
+    throw new Error(error?.message || 'PUBLISH_POST_FAILED')
+  }
+
+  return data as PhotoboothPost
+}
+
+export async function likePhotoboothPost(
+  postId: string,
+): Promise<number | null> {
+  if (!supabase) return null
+  try {
+    const { data, error } = await supabase.rpc('like_photobooth_post', {
+      p_post_id: postId,
+    })
+    if (error || typeof data !== 'number') return null
+    return data
+  } catch {
+    return null
+  }
+}
+
+export async function hostSetGallerySettings(
+  token: string,
+  uploadsOpen: boolean,
+  closedNotice?: string,
+): Promise<PhotoboothGallerySettings> {
+  if (!supabase) throw new Error('SUPABASE_NOT_CONFIGURED')
+  const { data, error } = await supabase.rpc('host_set_gallery_settings', {
+    p_token: token,
+    p_uploads_open: uploadsOpen,
+    p_closed_notice: closedNotice?.trim() || null,
+  })
+  if (error || !data) throw new Error(error?.message || 'UPDATE_GALLERY_FAILED')
+  const res = data as { uploadsOpen?: boolean; closedNotice?: string }
+  return {
+    uploadsOpen: Boolean(res.uploadsOpen),
+    closedNotice: res.closedNotice || DEFAULT_GALLERY_SETTINGS.closedNotice,
+  }
+}
+
+export async function hostTogglePhotoboothHidden(
+  token: string,
+  postId: string,
+): Promise<void> {
+  if (!supabase) throw new Error('SUPABASE_NOT_CONFIGURED')
+  const { error } = await supabase.rpc('host_toggle_photobooth_hidden', {
+    p_token: token,
+    p_post_id: postId,
+  })
+  if (error) throw new Error(error.message)
+}
+
+export async function hostDeletePhotoboothPost(
+  token: string,
+  postId: string,
+): Promise<void> {
+  if (!supabase) throw new Error('SUPABASE_NOT_CONFIGURED')
+  const { error } = await supabase.rpc('host_delete_photobooth_post', {
+    p_token: token,
+    p_post_id: postId,
   })
   if (error) throw new Error(error.message)
 }

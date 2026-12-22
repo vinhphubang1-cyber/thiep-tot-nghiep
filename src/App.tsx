@@ -2,6 +2,7 @@ import { useCallback, useEffect, useMemo, useState } from 'react'
 import { AmbientBokeh } from './components/AmbientBokeh'
 import { BeforeAfterSlider } from './components/BeforeAfterSlider'
 import { ClosingPortrait } from './components/ClosingPortrait'
+import { CommunityPhotoboothWall } from './components/CommunityPhotoboothWall'
 import { DesktopQrCard } from './components/DesktopQrCard'
 import { EditorialHero } from './components/EditorialHero'
 import { EditorialIntro } from './components/EditorialIntro'
@@ -24,8 +25,13 @@ import {
 } from './data/invitation'
 import { useBackgroundAudio } from './hooks/useBackgroundAudio'
 import {
+  DEFAULT_GALLERY_SETTINGS,
+  fetchGallerySettings,
+  fetchVisiblePhotoboothPosts,
   fetchVisibleWishes,
   loadMySavedRsvp,
+  type PhotoboothGallerySettings,
+  type PhotoboothPost,
   type RsvpSubmission,
 } from './lib/rsvpApi'
 import { getInviteContextFromUrl } from './utils/inviteLink'
@@ -56,6 +62,10 @@ function App() {
   const [wishes, setWishes] = useState<GuestbookWish[]>(
     DEFAULT_GUESTBOOK_WISHES,
   )
+  const [gallerySettings, setGallerySettings] =
+    useState<PhotoboothGallerySettings>(DEFAULT_GALLERY_SETTINGS)
+  const [photoboothPosts, setPhotoboothPosts] = useState<PhotoboothPost[]>([])
+  const [isRefreshingGallery, setIsRefreshingGallery] = useState(false)
   const { isPlaying, startAudio, toggleAudio } = useBackgroundAudio()
 
   const refreshPublicWishes = useCallback(async () => {
@@ -63,9 +73,24 @@ function App() {
     setWishes(remoteWishes)
   }, [])
 
+  const refreshSharedGallery = useCallback(async () => {
+    setIsRefreshingGallery(true)
+    try {
+      const [settings, posts] = await Promise.all([
+        fetchGallerySettings(),
+        fetchVisiblePhotoboothPosts(),
+      ])
+      setGallerySettings(settings)
+      setPhotoboothPosts(posts)
+    } finally {
+      setIsRefreshingGallery(false)
+    }
+  }, [])
+
   useEffect(() => {
     void refreshPublicWishes()
-  }, [refreshPublicWishes])
+    void refreshSharedGallery()
+  }, [refreshPublicWishes, refreshSharedGallery])
 
   // Sync studio micro-sounds cleanly with the master sound toggle once inside
   useEffect(() => {
@@ -79,11 +104,13 @@ function App() {
       <HostStudioPanel
         onPublicDataDirty={() => {
           void refreshPublicWishes()
+          void refreshSharedGallery()
           void refreshConfig()
           setSavedRsvp(loadMySavedRsvp())
         }}
         onPreviewAsGuest={() => {
           void refreshPublicWishes()
+          void refreshSharedGallery()
           void refreshConfig()
           setSavedRsvp(loadMySavedRsvp())
           setIsHostMode(false)
@@ -122,7 +149,35 @@ function App() {
         <BeforeAfterSlider />
         <EditorialLookbookGallery />
         <SaveTheDateSection />
-        <PhotoboothStudio guestName={guestName} inviteCode={initialUrlCode} />
+        <PhotoboothStudio
+          guestName={guestName}
+          inviteCode={initialUrlCode}
+          gallerySettings={gallerySettings}
+          onPostPublished={(post) => {
+            setPhotoboothPosts((prev) => [
+              post,
+              ...prev.filter((item) => item.id !== post.id),
+            ])
+          }}
+        />
+        <CommunityPhotoboothWall
+          posts={photoboothPosts}
+          gallerySettings={gallerySettings}
+          isRefreshing={isRefreshingGallery}
+          onRefresh={() => void refreshSharedGallery()}
+          onPostLiked={(postId, nextLikes) => {
+            setPhotoboothPosts((prev) =>
+              prev.map((p) =>
+                p.id === postId ? { ...p, likesCount: nextLikes } : p,
+              ),
+            )
+          }}
+          onGoToBooth={() => {
+            document
+              .getElementById('photobooth-studio')
+              ?.scrollIntoView({ behavior: 'smooth', block: 'start' })
+          }}
+        />
         <InteractiveVipPass
           guestName={guestName}
           inviteCode={initialUrlCode}

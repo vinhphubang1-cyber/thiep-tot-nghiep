@@ -10,16 +10,23 @@ import { AnimatePresence, motion } from 'framer-motion'
 import {
   CalendarClock,
   Camera,
+  Check,
   Download,
   FlipHorizontal2,
   ImagePlus,
   RotateCcw,
+  Send,
   Sparkles,
   SwitchCamera,
   Type,
   X,
 } from 'lucide-react'
 import { useInvitationConfig } from '../context/InvitationConfigContext'
+import {
+  uploadAndPublishPhotoboothPost,
+  type PhotoboothGallerySettings,
+  type PhotoboothPost,
+} from '../lib/rsvpApi'
 import { fireChampagneBurst } from '../utils/confetti'
 import { buildPersonalizedInviteUrl, generateInviteCode } from '../utils/inviteLink'
 import {
@@ -39,6 +46,8 @@ import { playCameraShutter, playRevealChime } from '../utils/soundEffects'
 interface PhotoboothStudioProps {
   guestName: string
   inviteCode?: string
+  gallerySettings: PhotoboothGallerySettings
+  onPostPublished: (post: PhotoboothPost) => void
 }
 
 type CameraFacing = 'user' | 'environment'
@@ -96,6 +105,8 @@ function LayoutMiniIcon({
 export function PhotoboothStudio({
   guestName,
   inviteCode,
+  gallerySettings,
+  onPostPublished,
 }: PhotoboothStudioProps) {
   const { config } = useInvitationConfig()
   const [photos, setPhotos] = useState<(string | null)[]>(() =>
@@ -115,6 +126,10 @@ export function PhotoboothStudio({
   const [countdown, setCountdown] = useState<number | null>(null)
   const [showFlash, setShowFlash] = useState(false)
   const [isExporting, setIsExporting] = useState(false)
+  const [isPublishing, setIsPublishing] = useState(false)
+  const [publishNotice, setPublishNotice] = useState('')
+  const [publishError, setPublishError] = useState('')
+  const [showLockedModal, setShowLockedModal] = useState(false)
   const [fontsReadyTick, setFontsReadyTick] = useState(0)
 
   const videoRef = useRef<HTMLVideoElement | null>(null)
@@ -548,6 +563,82 @@ export function PhotoboothStudio({
   const handleResetAll = () => {
     stopCamera()
     setPhotos(Array.from({ length: MAX_SLOTS }, () => null))
+    setPublishNotice('')
+    setPublishError('')
+  }
+
+  const handlePublishToGallery = async () => {
+    setPublishNotice('')
+    setPublishError('')
+
+    // Before graduation day (default locked state): show warm graduation-day invite notice!
+    if (!gallerySettings.uploadsOpen) {
+      setShowLockedModal(true)
+      return
+    }
+
+    if (filledCount === 0) {
+      setPublishError('Hãy chụp hoặc chọn ít nhất 1 ảnh trước khi đăng lên kho nhé!')
+      return
+    }
+
+    if (isPublishing) return
+    setIsPublishing(true)
+
+    try {
+      if ('fonts' in document) {
+        try {
+          await document.fonts.ready
+        } catch {
+          // Proceed safely
+        }
+      }
+
+      const publishCanvas = document.createElement('canvas')
+      const publishScale =
+        layoutKey === 'strip-4' || layoutKey === 'strip-3' ? 0.85 : 0.75
+      await renderPhotoboothToCanvas({
+        canvas: publishCanvas,
+        layoutKey,
+        frameKey,
+        filterCss: activeFilter.cssFilter,
+        photos,
+        guestName,
+        customCaption,
+        showFilmDateStamp,
+        config,
+        qrTargetUrl,
+        renderScale: publishScale,
+      })
+
+      const blob = await new Promise<Blob | null>((resolve) => {
+        publishCanvas.toBlob((result) => resolve(result), 'image/jpeg', 0.88)
+      })
+      if (!blob) {
+        throw new Error('BLOB_FAILED')
+      }
+
+      const created = await uploadAndPublishPhotoboothPost({
+        blob,
+        guestName: guestName.trim() || config.defaultGuestName,
+        caption: customCaption.trim(),
+        frameKey,
+        layoutKey,
+      })
+
+      onPostPublished(created)
+      fireChampagneBurst(0.5, 0.62)
+      playRevealChime()
+      setPublishNotice('Đã đăng lên Kho Ảnh Kỷ Yếu Chung! Mọi người đều thấy ảnh của bạn rồi nhé.')
+    } catch (err) {
+      if (err instanceof Error && err.message.includes('GALLERY_UPLOADS_LOCKED')) {
+        setShowLockedModal(true)
+      } else {
+        setPublishError('Chưa thể đăng ảnh lúc này. Bạn vui lòng thử lại sau nhé!')
+      }
+    } finally {
+      setIsPublishing(false)
+    }
   }
 
   const handleDownloadStrip = async () => {
@@ -607,6 +698,7 @@ export function PhotoboothStudio({
 
   return (
     <section
+      id="photobooth-studio"
       aria-label="Trạm chụp ảnh Photobooth kỷ yếu nhiều khung chuẩn studio"
       className="relative overflow-hidden bg-alabaster px-5 py-16 text-center"
     >
@@ -1022,17 +1114,27 @@ export function PhotoboothStudio({
         </div>
       </motion.div>
 
-      {/* Download / Reset Actions */}
-      <div className="mt-6 flex items-center justify-center gap-2.5">
+      {/* Publish / Download / Reset Actions */}
+      <div className="mt-6 flex flex-wrap items-center justify-center gap-2">
+        <button
+          type="button"
+          onClick={() => void handlePublishToGallery()}
+          disabled={isPublishing}
+          className="cta-sheen inline-flex cursor-pointer items-center gap-1.5 rounded-full bg-accent-wine px-4.5 py-2.5 font-geo text-[10.5px] font-medium tracking-[0.14em] text-white uppercase shadow-md transition-opacity hover:opacity-95 disabled:opacity-55"
+        >
+          <Send className="h-3.5 w-3.5 text-champagne-soft" strokeWidth={1.8} />
+          <span>{isPublishing ? 'Đang đăng...' : 'Đăng lên Kho Ảnh'}</span>
+        </button>
+
         <button
           type="button"
           onClick={handleDownloadStrip}
           disabled={filledCount === 0 || isExporting}
-          className="cta-sheen inline-flex cursor-pointer items-center gap-1.5 rounded-full bg-obsidian px-5 py-2.5 font-geo text-[10.5px] font-medium tracking-[0.16em] text-white uppercase shadow-md transition-opacity hover:opacity-95 disabled:cursor-not-allowed disabled:opacity-35"
+          className="inline-flex cursor-pointer items-center gap-1.5 rounded-full bg-obsidian px-4.5 py-2.5 font-geo text-[10.5px] font-medium tracking-[0.14em] text-white uppercase shadow-md transition-opacity hover:opacity-95 disabled:cursor-not-allowed disabled:opacity-35"
         >
           <Download className="h-3.5 w-3.5 text-champagne-soft" strokeWidth={1.7} />
           <span>
-            {isExporting ? 'Đang xuất ảnh...' : 'Tải ảnh Photobooth'}
+            {isExporting ? 'Đang xuất...' : 'Tải ảnh về máy'}
           </span>
         </button>
 
@@ -1047,6 +1149,122 @@ export function PhotoboothStudio({
           </button>
         )}
       </div>
+
+      {publishNotice && (
+        <div
+          role="status"
+          className="mx-auto mt-3.5 flex max-w-[340px] flex-col items-center gap-1.5 rounded-[10px] border border-champagne/45 bg-canvas px-4 py-3 text-[12px] text-ink shadow-sm"
+        >
+          <div className="flex items-center gap-1.5 font-medium text-accent-wine">
+            <Check className="h-4 w-4 shrink-0" />
+            <span>{publishNotice}</span>
+          </div>
+          <button
+            type="button"
+            onClick={() =>
+              document
+                .getElementById('shared-photobooth-wall')
+                ?.scrollIntoView({ behavior: 'smooth', block: 'start' })
+            }
+            className="cursor-pointer text-[11.5px] font-medium text-champagne underline underline-offset-4 hover:text-ink"
+          >
+            Xem ảnh vừa đăng trong Kho Ảnh Chung ↓
+          </button>
+        </div>
+      )}
+
+      {publishError && (
+        <p className="mx-auto mt-3 max-w-[330px] rounded-[8px] border border-accent-wine/20 bg-canvas px-3.5 py-2 text-[11.5px] text-accent-wine">
+          {publishError}
+        </p>
+      )}
+
+      {/* Warm Graduation-Day Promise Modal when guest taps "Đăng lên Kho Ảnh" before the ceremony */}
+      <AnimatePresence>
+        {showLockedModal && (
+          <motion.div
+            role="dialog"
+            aria-modal="true"
+            aria-label="Hẹn ngày tốt nghiệp chụp cùng nhau"
+            initial={{ opacity: 0 }}
+            animate={{ opacity: 1 }}
+            exit={{ opacity: 0 }}
+            transition={{ duration: 0.22 }}
+            onClick={() => setShowLockedModal(false)}
+            className="fixed inset-0 z-50 flex items-center justify-center bg-black/55 p-4 backdrop-blur-[3px]"
+          >
+            <motion.div
+              initial={{ scale: 0.94, opacity: 0, y: 12 }}
+              animate={{ scale: 1, opacity: 1, y: 0 }}
+              exit={{ scale: 0.95, opacity: 0, y: 8 }}
+              transition={{ duration: 0.28, ease: EASE_CINEMA }}
+              onClick={(e) => e.stopPropagation()}
+              className="relative w-full max-w-[356px] overflow-hidden rounded-[16px] border border-champagne/30 bg-canvas px-6 pt-7 pb-6 text-center shadow-2xl"
+            >
+              <button
+                type="button"
+                onClick={() => setShowLockedModal(false)}
+                aria-label="Đóng thông báo"
+                className="absolute top-3.5 right-3.5 flex h-8 w-8 cursor-pointer items-center justify-center rounded-full bg-alabaster text-muted hover:text-ink"
+              >
+                <X className="h-4 w-4" />
+              </button>
+
+              <div className="mx-auto flex h-16 w-16 items-center justify-center rounded-full bg-alabaster ring-1 ring-champagne/30">
+                <img
+                  src="/assets/stickers/booth-bear.png"
+                  alt=""
+                  className="h-12 w-auto object-contain"
+                />
+              </div>
+
+              <p className="mt-3.5 font-geo text-[9.5px] font-medium tracking-[0.26em] text-champagne uppercase">
+                KHO ẢNH KỶ YẾU CHUNG
+              </p>
+              <h3 className="mt-1 font-serif text-[25px] leading-snug font-light text-ink">
+                Hẹn ngày tốt nghiệp nhé!
+              </h3>
+              <p className="mt-2.5 text-[13.5px] leading-relaxed font-light text-muted">
+                {gallerySettings.closedNotice}
+              </p>
+
+              <div className="mt-4 inline-flex items-center gap-1.5 rounded-full border border-champagne/35 bg-alabaster px-3.5 py-1.5 font-geo text-[10.5px] font-medium text-ink">
+                <Sparkles className="h-3 w-3 text-champagne" />
+                <span>
+                  {config.dateDisplay} · {config.venueName}
+                </span>
+              </div>
+
+              <div className="mt-5 flex flex-col gap-2">
+                {filledCount > 0 && (
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setShowLockedModal(false)
+                      void handleDownloadStrip()
+                    }}
+                    className="cta-sheen inline-flex w-full cursor-pointer items-center justify-center gap-1.5 rounded-full bg-obsidian py-2.5 font-geo text-[10.5px] font-medium tracking-[0.16em] text-white uppercase hover:opacity-92"
+                  >
+                    <Download className="h-3.5 w-3.5 text-champagne-soft" />
+                    <span>Tải ảnh này về máy trước</span>
+                  </button>
+                )}
+                <button
+                  type="button"
+                  onClick={() => setShowLockedModal(false)}
+                  className={`w-full cursor-pointer rounded-full py-2.5 text-[12px] font-medium transition-colors ${
+                    filledCount > 0
+                      ? 'border border-ink/15 bg-canvas text-muted hover:border-ink hover:text-ink'
+                      : 'bg-obsidian text-white hover:opacity-92'
+                  }`}
+                >
+                  Hẹn gặp hôm đó nha
+                </button>
+              </div>
+            </motion.div>
+          </motion.div>
+        )}
+      </AnimatePresence>
     </section>
   )
 }

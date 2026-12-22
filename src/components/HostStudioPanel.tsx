@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useMemo, useState, type FormEvent } from 'react'
 import {
+  Camera,
   Check,
   Copy,
   Download,
@@ -16,6 +17,7 @@ import {
   ShieldCheck,
   SlidersHorizontal,
   Trash2,
+  Unlock,
   Users,
   X,
 } from 'lucide-react'
@@ -23,18 +25,24 @@ import { useInvitationConfig } from '../context/InvitationConfigContext'
 import type { GuestbookWish } from '../data/invitation'
 import {
   clearStoredHostToken,
+  DEFAULT_GALLERY_SETTINGS,
   getStoredHostToken,
   hostChangePin,
   hostClearAllRsvps,
+  hostDeletePhotoboothPost,
   hostDeleteRsvp,
   hostDeleteWish,
   hostFetchDashboard,
   hostHideSeedWishes,
   hostLoginWithPin,
+  hostSetGallerySettings,
   hostSyncGuestLinks,
   hostToggleGuestSent,
+  hostTogglePhotoboothHidden,
   hostToggleWishHidden,
   type HostGuestLink,
+  type PhotoboothGallerySettings,
+  type PhotoboothPost,
   type RsvpSubmission,
 } from '../lib/rsvpApi'
 import {
@@ -78,6 +86,14 @@ export function HostStudioPanel({
 
   const [rsvps, setRsvps] = useState<RsvpSubmission[]>([])
   const [allWishes, setAllWishes] = useState<GuestbookWish[]>([])
+  const [photoboothPosts, setPhotoboothPosts] = useState<PhotoboothPost[]>([])
+  const [gallerySettings, setGallerySettings] =
+    useState<PhotoboothGallerySettings>(DEFAULT_GALLERY_SETTINGS)
+  const [closedNoticeInput, setClosedNoticeInput] = useState(
+    DEFAULT_GALLERY_SETTINGS.closedNotice,
+  )
+  const [isUpdatingGallery, setIsUpdatingGallery] = useState(false)
+  const [gallerySaveNotice, setGallerySaveNotice] = useState('')
   const [guestLinks, setGuestLinks] = useState<HostGuestLink[]>([])
   const [guestListRaw, setGuestListRaw] = useState('')
   const [messageTemplate, setMessageTemplate] = useState(DEFAULT_ZALO_TEMPLATE)
@@ -98,6 +114,11 @@ export function HostStudioPanel({
       const data = await hostFetchDashboard(token)
       setRsvps(data.rsvps ?? [])
       setAllWishes(data.wishes ?? [])
+      setPhotoboothPosts(data.photoboothPosts ?? [])
+      if (data.gallerySettings) {
+        setGallerySettings(data.gallerySettings)
+        setClosedNoticeInput(data.gallerySettings.closedNotice)
+      }
       const links = data.guestLinks ?? []
       setGuestLinks(links)
       setGuestListRaw(links.map((item) => item.guestName).join('\n'))
@@ -283,6 +304,64 @@ export function HostStudioPanel({
     onPublicDataDirty()
   }
 
+  const handleToggleGalleryUploads = async () => {
+    if (!hostToken || isUpdatingGallery) return
+    setIsUpdatingGallery(true)
+    setGallerySaveNotice('')
+    const nextOpen = !gallerySettings.uploadsOpen
+    try {
+      const updated = await hostSetGallerySettings(
+        hostToken,
+        nextOpen,
+        closedNoticeInput,
+      )
+      setGallerySettings(updated)
+      setGallerySaveNotice(
+        updated.uploadsOpen
+          ? 'Đã mở cổng đăng ảnh! Khách có thể chụp và đăng lên Kho Ảnh Chung ngay.'
+          : 'Đã tạm khóa cổng đăng ảnh và hiển thị lời hẹn ngày tốt nghiệp.',
+      )
+      onPublicDataDirty()
+    } finally {
+      setIsUpdatingGallery(false)
+    }
+  }
+
+  const handleSaveClosedNotice = async () => {
+    if (!hostToken || isUpdatingGallery || !closedNoticeInput.trim()) return
+    setIsUpdatingGallery(true)
+    setGallerySaveNotice('')
+    try {
+      const updated = await hostSetGallerySettings(
+        hostToken,
+        gallerySettings.uploadsOpen,
+        closedNoticeInput,
+      )
+      setGallerySettings(updated)
+      setClosedNoticeInput(updated.closedNotice)
+      setGallerySaveNotice('Đã lưu lời nhắn hẹn ngày tốt nghiệp!')
+      onPublicDataDirty()
+    } finally {
+      setIsUpdatingGallery(false)
+    }
+  }
+
+  const handleTogglePhotoboothHidden = async (postId: string) => {
+    if (!hostToken) return
+    setPhotoboothPosts((prev) =>
+      prev.map((p) => (p.id === postId ? { ...p, hidden: !p.hidden } : p)),
+    )
+    await hostTogglePhotoboothHidden(hostToken, postId)
+    onPublicDataDirty()
+  }
+
+  const handleDeletePhotoboothPost = async (postId: string) => {
+    if (!hostToken) return
+    setPhotoboothPosts((prev) => prev.filter((p) => p.id !== postId))
+    await hostDeletePhotoboothPost(hostToken, postId)
+    onPublicDataDirty()
+  }
+
   const handleChangePinSubmit = async (e: FormEvent) => {
     e.preventDefault()
     setPinChangeNotice('')
@@ -408,6 +487,7 @@ export function HostStudioPanel({
   }
 
   const visibleWishesCount = allWishes.filter((w) => !w.hidden).length
+  const visiblePhotosCount = photoboothPosts.filter((p) => !p.hidden).length
   const hasVisibleSeeds = allWishes.some((w) => w.isSeed && !w.hidden)
   const attendingCount = rsvps.filter((r) => r.status === 'attending').length
   const totalHeadcount = rsvps.reduce(
@@ -696,7 +776,7 @@ export function HostStudioPanel({
           {/* TAB 3: RSVP & GUESTBOOK MODERATION DASHBOARD (SUPABASE) */}
           {activeTab === 'rsvps' && (
             <div className="space-y-6">
-              <div className="grid grid-cols-3 gap-3 text-center">
+              <div className="grid grid-cols-2 gap-3 text-center sm:grid-cols-4">
                 <div className="rounded-[10px] border border-ink/8 bg-alabaster p-3.5">
                   <p className="font-geo text-[24px] font-light text-ink tabular-nums">
                     {attendingCount}
@@ -715,6 +795,14 @@ export function HostStudioPanel({
                   </p>
                   <p className="mt-1 text-[11px] text-muted">
                     Lời chúc đang hiện
+                  </p>
+                </div>
+                <div className="rounded-[10px] border border-ink/8 bg-alabaster p-3.5">
+                  <p className="font-geo text-[24px] font-light text-ink tabular-nums">
+                    {visiblePhotosCount}
+                  </p>
+                  <p className="mt-1 text-[11px] text-muted">
+                    Ảnh Kho Chung
                   </p>
                 </div>
               </div>
@@ -922,6 +1010,152 @@ export function HostStudioPanel({
                       </li>
                     ))}
                   </ul>
+                )}
+              </div>
+
+              {/* SUBSECTION C: SHARED PHOTOBOOTH GALLERY CONTROL & MODERATION */}
+              <div className="space-y-4 border-t border-ink/10 pt-5">
+                <div className="flex flex-wrap items-center justify-between gap-3 rounded-[10px] border border-ink/10 bg-alabaster/70 p-4">
+                  <div>
+                    <div className="flex items-center gap-2">
+                      <Camera className="h-4 w-4 text-champagne" />
+                      <p className="text-[13px] font-medium text-ink">
+                        Kho Ảnh Photobooth Chung ({photoboothPosts.length} ảnh)
+                      </p>
+                    </div>
+                    <p className="mt-1 text-[11.5px] font-light text-muted">
+                      {gallerySettings.uploadsOpen
+                        ? 'Đang mở cổng — khách chụp xong bấm Đăng sẽ hiện công khai trên mọi thiệp.'
+                        : 'Đang khóa hẹn ngày lễ — khách bấm Đăng sẽ nhận thông báo hẹn chụp ngày tốt nghiệp.'}
+                    </p>
+                  </div>
+
+                  <button
+                    type="button"
+                    onClick={() => void handleToggleGalleryUploads()}
+                    disabled={isUpdatingGallery}
+                    className={`inline-flex cursor-pointer items-center gap-1.5 rounded-full px-4 py-2 text-[11.5px] font-medium transition-opacity hover:opacity-92 disabled:opacity-55 ${
+                      gallerySettings.uploadsOpen
+                        ? 'border border-accent-wine/30 bg-canvas text-accent-wine'
+                        : 'bg-obsidian text-white'
+                    }`}
+                  >
+                    {gallerySettings.uploadsOpen ? (
+                      <>
+                        <Lock className="h-3.5 w-3.5" />
+                        <span>Khóa hẹn ngày lễ</span>
+                      </>
+                    ) : (
+                      <>
+                        <Unlock className="h-3.5 w-3.5 text-champagne-soft" />
+                        <span>Mở cổng đăng ảnh</span>
+                      </>
+                    )}
+                  </button>
+                </div>
+
+                <div className="space-y-2">
+                  <label
+                    htmlFor="host-gallery-closed-notice"
+                    className="block text-[12px] font-medium text-muted"
+                  >
+                    Lời nhắn khi khách bấm “Đăng lên Kho Ảnh” trước ngày tốt
+                    nghiệp
+                  </label>
+                  <div className="flex gap-2">
+                    <input
+                      id="host-gallery-closed-notice"
+                      type="text"
+                      maxLength={240}
+                      value={closedNoticeInput}
+                      onChange={(e) => {
+                        setClosedNoticeInput(e.target.value)
+                        setGallerySaveNotice('')
+                      }}
+                      className="flex-1 rounded-[8px] border border-ink/15 bg-alabaster/70 px-3 py-2 text-[12.5px] text-ink focus:border-champagne focus:bg-canvas focus:outline-none"
+                    />
+                    <button
+                      type="button"
+                      onClick={() => void handleSaveClosedNotice()}
+                      disabled={isUpdatingGallery}
+                      className="inline-flex cursor-pointer items-center gap-1 rounded-[8px] bg-obsidian px-3.5 py-2 text-[11.5px] font-medium text-white hover:opacity-90 disabled:opacity-55"
+                    >
+                      <Save className="h-3.5 w-3.5 text-champagne-soft" />
+                      <span>Lưu</span>
+                    </button>
+                  </div>
+                  {gallerySaveNotice && (
+                    <p className="text-[11.5px] font-medium text-accent-wine">
+                      {gallerySaveNotice}
+                    </p>
+                  )}
+                </div>
+
+                {photoboothPosts.length === 0 ? (
+                  <p className="rounded-[10px] border border-dashed border-ink/15 bg-alabaster/50 py-6 text-center text-[12.5px] font-light text-muted">
+                    Chưa có khung ảnh Photobooth nào được đăng lên kho chung.
+                  </p>
+                ) : (
+                  <div className="grid grid-cols-2 gap-3 sm:grid-cols-3">
+                    {photoboothPosts.map((post) => (
+                      <div
+                        key={post.id}
+                        className={`overflow-hidden rounded-[10px] border p-2.5 transition-opacity ${
+                          post.hidden
+                            ? 'border-dashed border-ink/20 bg-alabaster/30 opacity-60'
+                            : 'border-ink/10 bg-canvas'
+                        }`}
+                      >
+                        <img
+                          src={post.imageUrl}
+                          alt={`Ảnh của ${post.guestName}`}
+                          className="h-40 w-full rounded-[6px] bg-alabaster object-contain"
+                        />
+                        <div className="mt-2">
+                          <p className="truncate font-serif text-[15px] italic text-ink">
+                            {post.guestName}
+                          </p>
+                          {post.caption && (
+                            <p className="truncate text-[11px] font-light text-muted">
+                              “{post.caption}”
+                            </p>
+                          )}
+                        </div>
+                        <div className="mt-2.5 flex items-center justify-between gap-1.5">
+                          <button
+                            type="button"
+                            onClick={() =>
+                              void handleTogglePhotoboothHidden(post.id)
+                            }
+                            className="inline-flex flex-1 cursor-pointer items-center justify-center gap-1 rounded-full border border-ink/15 bg-canvas py-1 text-[10.5px] font-medium text-ink hover:border-obsidian"
+                          >
+                            {post.hidden ? (
+                              <>
+                                <Eye className="h-3 w-3 text-champagne" />
+                                <span>Hiện</span>
+                              </>
+                            ) : (
+                              <>
+                                <EyeOff className="h-3 w-3 text-muted" />
+                                <span>Ẩn</span>
+                              </>
+                            )}
+                          </button>
+                          <button
+                            type="button"
+                            onClick={() =>
+                              void handleDeletePhotoboothPost(post.id)
+                            }
+                            aria-label={`Xóa ảnh của ${post.guestName}`}
+                            className="inline-flex flex-1 cursor-pointer items-center justify-center gap-1 rounded-full border border-ink/15 bg-canvas py-1 text-[10.5px] font-medium text-muted hover:border-accent-wine hover:text-accent-wine"
+                          >
+                            <Trash2 className="h-3 w-3" />
+                            <span>Xóa</span>
+                          </button>
+                        </div>
+                      </div>
+                    ))}
+                  </div>
                 )}
               </div>
             </div>
