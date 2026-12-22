@@ -2,17 +2,19 @@ import QRCode from 'qrcode'
 import type { InvitationConfig } from '../lib/invitationConfig'
 
 export type PhotoboothLayoutKey =
-  | 'strip-4'
   | 'grid-2x2'
+  | 'strip-4'
   | 'strip-3'
   | 'big-2'
   | 'grid-2x3'
 
 export type PhotoboothFrameKey =
-  | 'coquette-bear'
-  | 'airmail-date'
-  | 'gingham-sky'
-  | 'velvet-ticket'
+  | 'velvet-ribbon'
+  | 'coquette-bouquet'
+  | 'giay-khen'
+  | 'spotify-2026'
+  | 'cinema-caramel'
+  | 'airmail-saigon'
 
 export type FilmFilterKey = 'kodak' | 'peach' | 'studio' | 'bw'
 
@@ -25,7 +27,6 @@ export interface PhotoboothLayoutSpec {
   count: number
   canvasW: number
   canvasH: number
-  /** Preview max display width in px inside the 430px artboard */
   previewMaxWidth: number
 }
 
@@ -50,28 +51,16 @@ export interface LayoutGeometry {
   canvasW: number
   canvasH: number
   slots: SlotRect[]
-  /** Bounding box of all photo slots combined */
   groupX: number
   groupY: number
   groupW: number
   groupH: number
-  headerCenterY: number
+  headerH: number
   footerTopY: number
   footerH: number
 }
 
 export const PHOTOBOOTH_LAYOUTS: PhotoboothLayoutSpec[] = [
-  {
-    key: 'strip-4',
-    label: '4-Cut Dọc',
-    sublabel: '2×6" · 4 ảnh',
-    cols: 1,
-    rows: 4,
-    count: 4,
-    canvasW: 760,
-    canvasH: 2280,
-    previewMaxWidth: 232,
-  },
   {
     key: 'grid-2x2',
     label: 'Lưới 2×2',
@@ -81,7 +70,18 @@ export const PHOTOBOOTH_LAYOUTS: PhotoboothLayoutSpec[] = [
     count: 4,
     canvasW: 1200,
     canvasH: 1800,
-    previewMaxWidth: 326,
+    previewMaxWidth: 332,
+  },
+  {
+    key: 'strip-4',
+    label: '4-Cut Dọc',
+    sublabel: '2×6" · 4 ảnh',
+    cols: 1,
+    rows: 4,
+    count: 4,
+    canvasW: 760,
+    canvasH: 2280,
+    previewMaxWidth: 234,
   },
   {
     key: 'strip-3',
@@ -92,7 +92,7 @@ export const PHOTOBOOTH_LAYOUTS: PhotoboothLayoutSpec[] = [
     count: 3,
     canvasW: 760,
     canvasH: 2040,
-    previewMaxWidth: 236,
+    previewMaxWidth: 238,
   },
   {
     key: 'big-2',
@@ -103,7 +103,7 @@ export const PHOTOBOOTH_LAYOUTS: PhotoboothLayoutSpec[] = [
     count: 2,
     canvasW: 1200,
     canvasH: 1800,
-    previewMaxWidth: 316,
+    previewMaxWidth: 324,
   },
   {
     key: 'grid-2x3',
@@ -114,42 +114,58 @@ export const PHOTOBOOTH_LAYOUTS: PhotoboothLayoutSpec[] = [
     count: 6,
     canvasW: 1200,
     canvasH: 1800,
-    previewMaxWidth: 326,
+    previewMaxWidth: 332,
   },
 ]
 
 export const PHOTOBOOTH_FRAMES: PhotoboothFrameSpec[] = [
   {
-    key: 'coquette-bear',
-    label: 'Ruy Băng & Gấu',
-    tagline: 'Ren kem & nơ coquette',
-    swatchBg: '#FBEAF0',
-    swatchAccent: '#D999A8',
-    isDark: false,
-  },
-  {
-    key: 'airmail-date',
-    label: 'Bưu Thiệp Cổ Điển',
-    tagline: 'Tem thư & mã QR',
-    swatchBg: '#EFE6D4',
-    swatchAccent: '#A9373B',
-    isDark: false,
-  },
-  {
-    key: 'gingham-sky',
-    label: 'Caro Xanh Kem',
-    tagline: 'Pastel kẻ ô Hàn Quốc',
-    swatchBg: '#DCE8F8',
-    swatchAccent: '#7C9EC7',
-    isDark: false,
-  },
-  {
-    key: 'velvet-ticket',
-    label: 'Vé Rượu Vang',
-    tagline: 'Cuống vé Special Day',
-    swatchBg: '#5B1C24',
-    swatchAccent: '#E8D9BF',
+    key: 'velvet-ribbon',
+    label: 'Nhung Đỏ Ruy Băng',
+    tagline: 'Viền sóng & nơ nhung 3D',
+    swatchBg: '#7A1924',
+    swatchAccent: '#E3DCD2',
     isDark: true,
+  },
+  {
+    key: 'coquette-bouquet',
+    label: 'Ruy Băng & Gấu Hoa',
+    tagline: 'Ren kem, gấu & bó hoa',
+    swatchBg: '#FCEBF0',
+    swatchAccent: '#D892A3',
+    isDark: false,
+  },
+  {
+    key: 'giay-khen',
+    label: 'Giấy Khen 2026',
+    tagline: 'Bằng khen & dấu mộc đỏ',
+    swatchBg: '#FBF3DF',
+    swatchAccent: '#9F2B2A',
+    isDark: false,
+  },
+  {
+    key: 'spotify-2026',
+    label: 'Spotify · Batch 2026',
+    tagline: 'Thanh nhạc 20:22 — 20:26',
+    swatchBg: '#16171B',
+    swatchAccent: '#1DB954',
+    isDark: true,
+  },
+  {
+    key: 'cinema-caramel',
+    label: 'Vé Điện Ảnh',
+    tagline: 'Nền gỗ sao & cuống vé',
+    swatchBg: '#462B20',
+    swatchAccent: '#EADEC8',
+    isDark: false,
+  },
+  {
+    key: 'airmail-saigon',
+    label: 'Bưu Thiệp Airmail',
+    tagline: 'Tem thư, dấu tròn & QR',
+    swatchBg: '#EFE6D4',
+    swatchAccent: '#2C4968',
+    isDark: false,
   },
 ]
 
@@ -166,7 +182,7 @@ export const FILM_FILTER_OPTIONS: {
   {
     key: 'peach',
     label: 'Hồng Đào',
-    cssFilter: 'brightness(1.06) contrast(1.02) saturate(1.08) sepia(0.08)',
+    cssFilter: 'brightness(1.06) contrast(1.02) saturate(1.09) sepia(0.08)',
   },
   {
     key: 'studio',
@@ -176,24 +192,70 @@ export const FILM_FILTER_OPTIONS: {
   {
     key: 'bw',
     label: 'Đen Trắng',
-    cssFilter: 'grayscale(1) contrast(1.14) brightness(1.02)',
+    cssFilter: 'grayscale(1) contrast(1.15) brightness(1.02)',
   },
+]
+
+export const QUICK_BOOTH_CAPTIONS: string[] = [
+  'Cuối cùng cũng ra trường!',
+  'Besties mãi đỉnh',
+  'Cạ cứng chạy deadline',
+  'Thanh xuân rực rỡ',
 ]
 
 export function getLayoutSpec(key: PhotoboothLayoutKey): PhotoboothLayoutSpec {
   return PHOTOBOOTH_LAYOUTS.find((l) => l.key === key) ?? PHOTOBOOTH_LAYOUTS[0]
 }
 
-export function getLayoutGeometry(key: PhotoboothLayoutKey): LayoutGeometry {
-  const spec = getLayoutSpec(key)
+/**
+ * Per-frame & per-layout composition geometry so each frame gets authentic studio proportions
+ * (e.g. Velvet Ribbon & Cinema Ticket get dramatic editorial headers; Spotify gets a full Now Playing deck).
+ */
+export function getLayoutGeometry(
+  layoutKey: PhotoboothLayoutKey,
+  frameKey: PhotoboothFrameKey = 'velvet-ribbon',
+): LayoutGeometry {
+  const spec = getLayoutSpec(layoutKey)
   const { canvasW, canvasH, cols, rows } = spec
   const isStrip = cols === 1 && rows >= 3
 
-  const outerPadX = isStrip ? 62 : 78
-  const headerH = isStrip ? 104 : 118
-  const footerH = isStrip ? 344 : 316
-  const gapX = cols > 1 ? 26 : 0
-  const gapY = isStrip ? 26 : rows === 3 ? 22 : 28
+  let outerPadX = isStrip ? 64 : 88
+  let headerH = isStrip ? 116 : 124
+  let footerH = isStrip ? 330 : 290
+  let gapX = cols > 1 ? 26 : 0
+  let gapY = isStrip ? 24 : rows === 3 ? 22 : 26
+
+  if (frameKey === 'velvet-ribbon') {
+    outerPadX = isStrip ? 86 : 112
+    headerH = isStrip ? 276 : 336
+    footerH = isStrip ? 176 : 168
+    gapX = cols > 1 ? 26 : 0
+    gapY = isStrip ? 24 : rows === 3 ? 20 : 26
+  } else if (frameKey === 'coquette-bouquet') {
+    outerPadX = isStrip ? 66 : 90
+    headerH = isStrip ? 128 : 136
+    footerH = isStrip ? 344 : 316
+  } else if (frameKey === 'giay-khen') {
+    outerPadX = isStrip ? 74 : 104
+    headerH = isStrip ? 268 : 284
+    footerH = isStrip ? 256 : 244
+  } else if (frameKey === 'spotify-2026') {
+    outerPadX = isStrip ? 56 : 78
+    headerH = isStrip ? 104 : 108
+    footerH = isStrip ? 378 : 352
+    gapX = cols > 1 ? 22 : 0
+    gapY = isStrip ? 20 : 22
+  } else if (frameKey === 'cinema-caramel') {
+    outerPadX = isStrip ? 84 : 116
+    headerH = isStrip ? 256 : 284
+    footerH = isStrip ? 132 : 124
+    gapX = cols > 1 ? 22 : 0
+    gapY = isStrip ? 20 : 22
+  } else if (frameKey === 'airmail-saigon') {
+    outerPadX = isStrip ? 62 : 84
+    headerH = isStrip ? 104 : 110
+    footerH = isStrip ? 338 : 312
+  }
 
   const availW = canvasW - outerPadX * 2
   const availH = canvasH - headerH - footerH
@@ -201,9 +263,14 @@ export function getLayoutGeometry(key: PhotoboothLayoutKey): LayoutGeometry {
   let slotW = (availW - gapX * (cols - 1)) / cols
   let slotH = (availH - gapY * (rows - 1)) / rows
 
-  // Keep pleasing photographic ratios per standard layout
   const targetRatio =
-    key === 'grid-2x2' ? 0.88 : key === 'big-2' ? 1.48 : key === 'grid-2x3' ? 1.2 : 1.33
+    layoutKey === 'grid-2x2'
+      ? 0.9
+      : layoutKey === 'big-2'
+        ? 1.5
+        : layoutKey === 'grid-2x3'
+          ? 1.24
+          : 1.34
 
   if (slotW / slotH > targetRatio) {
     slotW = slotH * targetRatio
@@ -239,7 +306,7 @@ export function getLayoutGeometry(key: PhotoboothLayoutKey): LayoutGeometry {
     groupY,
     groupW,
     groupH,
-    headerCenterY: groupY * 0.56,
+    headerH: groupY,
     footerTopY: groupY + groupH,
     footerH: canvasH - (groupY + groupH),
   }
@@ -277,7 +344,7 @@ function loadQrImage(
   if (existing) return existing
 
   const promise = QRCode.toDataURL(url, {
-    width: 200,
+    width: 220,
     margin: 1,
     color: { dark: darkHex, light: lightHex },
   })
@@ -339,7 +406,8 @@ function drawSticker(
   cy: number,
   targetW: number,
   rotateDeg = 0,
-  dropShadow = true,
+  shadowAlpha = 0.2,
+  shadowBlur = 16,
 ) {
   if (!img || img.naturalWidth === 0) return
   const targetH = (targetW * img.naturalHeight) / img.naturalWidth
@@ -348,15 +416,102 @@ function drawSticker(
   if (rotateDeg !== 0) {
     ctx.rotate((rotateDeg * Math.PI) / 180)
   }
-  if (dropShadow) {
-    ctx.shadowColor = 'rgba(58, 38, 42, 0.14)'
-    ctx.shadowBlur = 14
-    ctx.shadowOffsetY = 5
+  if (shadowAlpha > 0) {
+    ctx.shadowColor = `rgba(38, 16, 20, ${shadowAlpha})`
+    ctx.shadowBlur = shadowBlur
+    ctx.shadowOffsetY = 7
+    ctx.shadowOffsetX = 2
   }
   ctx.drawImage(img, -targetW / 2, -targetH / 2, targetW, targetH)
   ctx.restore()
 }
 
+/** Tactile woven oatmeal linen / parchment paper texture (no random flicker across redraws) */
+function drawLinenPaperTexture(
+  ctx: CanvasRenderingContext2D,
+  w: number,
+  h: number,
+  baseColor: string,
+  weaveAlpha = 0.045,
+) {
+  ctx.save()
+  ctx.fillStyle = baseColor
+  ctx.fillRect(0, 0, w, h)
+
+  // Subtle cross-woven linen threads
+  ctx.strokeStyle = `rgba(72, 58, 44, ${weaveAlpha})`
+  ctx.lineWidth = 1
+  for (let y = 0; y < h; y += 6) {
+    ctx.beginPath()
+    ctx.moveTo(0, y)
+    ctx.lineTo(w, y)
+    ctx.stroke()
+  }
+  ctx.strokeStyle = `rgba(255, 252, 245, ${weaveAlpha * 1.4})`
+  for (let x = 0; x < w; x += 7) {
+    ctx.beginPath()
+    ctx.moveTo(x, 0)
+    ctx.lineTo(x, h)
+    ctx.stroke()
+  }
+
+  // Deterministic organic paper speckles
+  let seed = 4242
+  const next = () => {
+    seed = (seed * 16807) % 2147483647
+    return (seed - 1) / 2147483646
+  }
+  ctx.fillStyle = `rgba(92, 74, 58, ${weaveAlpha * 1.35})`
+  for (let i = 0; i < 650; i += 1) {
+    ctx.fillRect(next() * w, next() * h, 1 + next() * 1.6, 1 + next() * 1.6)
+  }
+  ctx.restore()
+}
+
+/** Smooth continuous wavy scalloped postage mat (inspired by Save the Date velvet burgundy card!) */
+function drawSmoothWavyMat(
+  ctx: CanvasRenderingContext2D,
+  x: number,
+  y: number,
+  w: number,
+  h: number,
+  waveR: number,
+  fillStyle: string | CanvasGradient,
+) {
+  ctx.save()
+  ctx.fillStyle = fillStyle
+  ctx.shadowColor = 'rgba(42, 18, 22, 0.22)'
+  ctx.shadowBlur = 22
+  ctx.shadowOffsetY = 8
+
+  // Base inner rect
+  ctx.fillRect(x, y, w, h)
+  ctx.shadowColor = 'transparent'
+
+  // Draw generous overlapping smooth circular wave lobes around the entire perimeter
+  const topCount = Math.max(6, Math.round(w / (waveR * 2.15)))
+  const sideCount = Math.max(8, Math.round(h / (waveR * 2.15)))
+  const stepX = w / topCount
+  const stepY = h / sideCount
+
+  ctx.beginPath()
+  for (let i = 0; i <= topCount; i += 1) {
+    ctx.moveTo(x + i * stepX + waveR, y)
+    ctx.arc(x + i * stepX, y, waveR, 0, Math.PI * 2)
+    ctx.moveTo(x + i * stepX + waveR, y + h)
+    ctx.arc(x + i * stepX, y + h, waveR, 0, Math.PI * 2)
+  }
+  for (let j = 0; j <= sideCount; j += 1) {
+    ctx.moveTo(x + waveR, y + j * stepY)
+    ctx.arc(x, y + j * stepY, waveR, 0, Math.PI * 2)
+    ctx.moveTo(x + w + waveR, y + j * stepY)
+    ctx.arc(x + w, y + j * stepY, waveR, 0, Math.PI * 2)
+  }
+  ctx.fill()
+  ctx.restore()
+}
+
+/** Ruffled cream scalloped lace panel for Coquette frame */
 function drawScallopedLaceRect(
   ctx: CanvasRenderingContext2D,
   x: number,
@@ -369,52 +524,50 @@ function drawScallopedLaceRect(
 ) {
   ctx.save()
   ctx.fillStyle = fillColor
-  ctx.strokeStyle = strokeColor
-  ctx.lineWidth = 2.4
-
-  // Fill center rectangle cleanly first
+  ctx.shadowColor = 'rgba(130, 76, 92, 0.1)'
+  ctx.shadowBlur = 16
+  ctx.shadowOffsetY = 5
   roundedRectPath(ctx, x, y, w, h, 14)
   ctx.fill()
+  ctx.shadowColor = 'transparent'
 
-  // Draw overlapping semi-circular cream lace scallops around all 4 sides
   const step = scallopR * 1.65
   const topCount = Math.max(4, Math.round(w / step))
   const sideCount = Math.max(6, Math.round(h / step))
   const stepX = w / topCount
   const stepY = h / sideCount
 
-  const drawBump = (cx: number, cy: number) => {
+  for (let i = 0; i <= topCount; i += 1) {
     ctx.beginPath()
-    ctx.arc(cx, cy, scallopR, 0, Math.PI * 2)
+    ctx.arc(x + i * stepX, y, scallopR, 0, Math.PI * 2)
+    ctx.fill()
+    ctx.beginPath()
+    ctx.arc(x + i * stepX, y + h, scallopR, 0, Math.PI * 2)
+    ctx.fill()
+  }
+  for (let j = 0; j <= sideCount; j += 1) {
+    ctx.beginPath()
+    ctx.arc(x, y + j * stepY, scallopR, 0, Math.PI * 2)
+    ctx.fill()
+    ctx.beginPath()
+    ctx.arc(x + w, y + j * stepY, scallopR, 0, Math.PI * 2)
     ctx.fill()
   }
 
-  for (let i = 0; i <= topCount; i += 1) {
-    drawBump(x + i * stepX, y)
-    drawBump(x + i * stepX, y + h)
-  }
-  for (let j = 0; j <= sideCount; j += 1) {
-    drawBump(x, y + j * stepY)
-    drawBump(x + w, y + j * stepY)
-  }
-
-  // Subtle stitched dusty-rose lace contour & eyelet pearls inside the scalloped trim
   ctx.save()
   ctx.strokeStyle = strokeColor
-  ctx.lineWidth = 1.8
+  ctx.lineWidth = 1.6
   ctx.setLineDash([5, 5])
-  roundedRectPath(ctx, x + 5, y + 5, w - 10, h - 10, 10)
+  roundedRectPath(ctx, x + 6, y + 6, w - 12, h - 12, 10)
   ctx.stroke()
   ctx.restore()
 
-  // Tiny scalloped outer stroke arcs for authentic crisp lace outline
   ctx.strokeStyle = strokeColor
-  ctx.lineWidth = 1.8
+  ctx.lineWidth = 1.7
   for (let i = 0; i <= topCount; i += 1) {
     ctx.beginPath()
     ctx.arc(x + i * stepX, y, scallopR, Math.PI, Math.PI * 2)
     ctx.stroke()
-
     ctx.beginPath()
     ctx.arc(x + i * stepX, y + h, scallopR, 0, Math.PI)
     ctx.stroke()
@@ -423,31 +576,78 @@ function drawScallopedLaceRect(
     ctx.beginPath()
     ctx.arc(x, y + j * stepY, scallopR, Math.PI * 0.5, Math.PI * 1.5)
     ctx.stroke()
-
     ctx.beginPath()
     ctx.arc(x + w, y + j * stepY, scallopR, -Math.PI * 0.5, Math.PI * 0.5)
     ctx.stroke()
   }
+  ctx.restore()
+}
 
-  // Tiny eyelet dots at every second scallop
-  ctx.fillStyle = strokeColor
-  for (let i = 1; i < topCount; i += 2) {
-    ctx.beginPath()
-    ctx.arc(x + i * stepX, y - scallopR * 0.35, 2.2, 0, Math.PI * 2)
-    ctx.fill()
-    ctx.beginPath()
-    ctx.arc(x + i * stepX, y + h + scallopR * 0.35, 2.2, 0, Math.PI * 2)
-    ctx.fill()
+function drawFivePointStar(
+  ctx: CanvasRenderingContext2D,
+  cx: number,
+  cy: number,
+  outerR: number,
+  color: string,
+  rotateDeg = 0,
+) {
+  const innerR = outerR * 0.44
+  ctx.save()
+  ctx.translate(cx, cy)
+  if (rotateDeg) ctx.rotate((rotateDeg * Math.PI) / 180)
+  ctx.fillStyle = color
+  ctx.beginPath()
+  for (let i = 0; i < 10; i += 1) {
+    const r = i % 2 === 0 ? outerR : innerR
+    const angle = (i * Math.PI) / 5 - Math.PI / 2
+    const px = Math.cos(angle) * r
+    const py = Math.sin(angle) * r
+    if (i === 0) ctx.moveTo(px, py)
+    else ctx.lineTo(px, py)
   }
-  for (let j = 1; j < sideCount; j += 2) {
-    ctx.beginPath()
-    ctx.arc(x - scallopR * 0.35, y + j * stepY, 2.2, 0, Math.PI * 2)
-    ctx.fill()
-    ctx.beginPath()
-    ctx.arc(x + w + scallopR * 0.35, y + j * stepY, 2.2, 0, Math.PI * 2)
-    ctx.fill()
+  ctx.closePath()
+  ctx.fill()
+  ctx.restore()
+}
+
+function drawWalnutWoodBackdrop(
+  ctx: CanvasRenderingContext2D,
+  w: number,
+  h: number,
+) {
+  ctx.save()
+  const g = ctx.createLinearGradient(0, 0, w, h)
+  g.addColorStop(0, '#4B2F23')
+  g.addColorStop(0.5, '#3A2319')
+  g.addColorStop(1, '#2D1A12')
+  ctx.fillStyle = g
+  ctx.fillRect(0, 0, w, h)
+
+  // Organic vertical walnut wood grain streaks
+  for (let x = 0; x < w; x += 9) {
+    const alpha = 0.04 + ((x * 13) % 7) * 0.012
+    ctx.fillStyle = x % 2 === 0 ? `rgba(22, 11, 7, ${alpha})` : `rgba(128, 86, 62, ${alpha * 0.85})`
+    ctx.fillRect(x, 0, 3 + (x % 4), h)
   }
 
+  // Scattered creamy vintage stars along outer wood border (Caramel Click signature!)
+  const stars: [number, number, number, number][] = [
+    [w * 0.14, 34, 15, -10],
+    [w * 0.48, 28, 17, 8],
+    [w * 0.72, 36, 14, -6],
+    [w * 0.91, 44, 16, 12],
+    [34, h * 0.16, 16, 12],
+    [30, h * 0.44, 14, -14],
+    [34, h * 0.74, 16, 8],
+    [w - 34, h * 0.24, 15, -10],
+    [w - 32, h * 0.56, 17, 10],
+    [w - 36, h * 0.84, 15, -8],
+    [w * 0.26, h - 32, 15, 6],
+    [w * 0.68, h - 30, 16, -12],
+  ]
+  stars.forEach(([sx, sy, sr, rot]) =>
+    drawFivePointStar(ctx, sx, sy, sr, 'rgba(234, 222, 200, 0.82)', rot),
+  )
   ctx.restore()
 }
 
@@ -458,7 +658,6 @@ function drawAirmailBorder(
   thickness: number,
 ) {
   ctx.save()
-  // Clip exclusively to the outer perimeter ring
   ctx.beginPath()
   ctx.rect(0, 0, w, h)
   ctx.rect(thickness, thickness, w - thickness * 2, h - thickness * 2)
@@ -469,71 +668,79 @@ function drawAirmailBorder(
 
   const stripeW = 24
   const gap = 16
-  const period = (stripeW + gap) * 2
   ctx.translate(w / 2, h / 2)
   ctx.rotate((-38 * Math.PI) / 180)
   const diag = Math.hypot(w, h) * 1.15
   let idx = 0
   for (let x = -diag; x < diag; x += stripeW + gap) {
-    ctx.fillStyle = idx % 2 === 0 ? '#A63A3E' : '#2C4968'
+    ctx.fillStyle = idx % 2 === 0 ? '#A9383C' : '#2C4968'
     ctx.fillRect(x, -diag, stripeW, diag * 2)
     idx += 1
   }
-  void period
   ctx.restore()
 }
 
-function drawGinghamBackground(
-  ctx: CanvasRenderingContext2D,
-  w: number,
-  h: number,
-) {
-  ctx.save()
-  ctx.fillStyle = '#F7FAFF'
-  ctx.fillRect(0, 0, w, h)
-
-  const cell = 38
-  ctx.fillStyle = 'rgba(182, 208, 240, 0.38)'
-  for (let x = 0; x < w; x += cell * 2) {
-    ctx.fillRect(x, 0, cell, h)
-  }
-  ctx.fillStyle = 'rgba(182, 208, 240, 0.32)'
-  for (let y = 0; y < h; y += cell * 2) {
-    ctx.fillRect(0, y, w, cell)
-  }
-  // Fine woven grid highlight
-  ctx.strokeStyle = 'rgba(255, 255, 255, 0.55)'
-  ctx.lineWidth = 1
-  for (let x = cell; x < w; x += cell * 2) {
-    ctx.beginPath()
-    ctx.moveTo(x, 0)
-    ctx.lineTo(x, h)
-    ctx.stroke()
-  }
-  ctx.restore()
-}
-
-function drawFourPointStar(
+function drawCircularPostmark(
   ctx: CanvasRenderingContext2D,
   cx: number,
   cy: number,
-  outerR: number,
+  r: number,
+  topText: string,
+  centerText: string,
+  bottomText: string,
   color: string,
+  rotateDeg = -14,
+  withPostalWaves = true,
 ) {
-  const innerR = outerR * 0.36
   ctx.save()
+  ctx.translate(cx, cy)
+  ctx.rotate((rotateDeg * Math.PI) / 180)
+  ctx.strokeStyle = color
   ctx.fillStyle = color
+
+  // Double ink ring
+  ctx.lineWidth = 2.6
   ctx.beginPath()
-  for (let i = 0; i < 8; i += 1) {
-    const r = i % 2 === 0 ? outerR : innerR
-    const angle = (i * Math.PI) / 4 - Math.PI / 2
-    const px = cx + Math.cos(angle) * r
-    const py = cy + Math.sin(angle) * r
-    if (i === 0) ctx.moveTo(px, py)
-    else ctx.lineTo(px, py)
+  ctx.arc(0, 0, r, 0, Math.PI * 2)
+  ctx.stroke()
+
+  ctx.lineWidth = 1.4
+  ctx.beginPath()
+  ctx.arc(0, 0, r - 9, 0, Math.PI * 2)
+  ctx.stroke()
+
+  // Center date band
+  ctx.beginPath()
+  ctx.moveTo(-(r - 12), -14)
+  ctx.lineTo(r - 12, -14)
+  ctx.moveTo(-(r - 12), 14)
+  ctx.lineTo(r - 12, 14)
+  ctx.stroke()
+
+  ctx.textAlign = 'center'
+  ctx.textBaseline = 'middle'
+  ctx.font = '700 13px "Manrope", sans-serif'
+  ctx.fillText(topText, 0, -(r - 24))
+  ctx.font = '700 15px "Manrope", sans-serif'
+  ctx.fillText(centerText, 0, 1)
+  ctx.font = '600 12px "Manrope", sans-serif'
+  ctx.fillText(bottomText, 0, r - 24)
+
+  if (withPostalWaves) {
+    // Wavy postal cancellation lines trailing to the left
+    ctx.lineWidth = 1.8
+    for (let k = -2; k <= 2; k += 1) {
+      const wy = k * 10
+      ctx.beginPath()
+      ctx.moveTo(-r - 6, wy)
+      for (let s = 0; s < 4; s += 1) {
+        const sx = -r - 6 - s * 22
+        ctx.quadraticCurveTo(sx - 6, wy - 4, sx - 11, wy)
+        ctx.quadraticCurveTo(sx - 16, wy + 4, sx - 22, wy)
+      }
+      ctx.stroke()
+    }
   }
-  ctx.closePath()
-  ctx.fill()
   ctx.restore()
 }
 
@@ -564,26 +771,228 @@ function drawMiniBarcode(
   ctx.restore()
 }
 
-function drawSubtlePaperGrain(
+/** Authentic Spotify scannable audio waveform pill bar */
+function drawSpotifyCode(
   ctx: CanvasRenderingContext2D,
-  w: number,
-  h: number,
-  alpha = 0.035,
+  cx: number,
+  cy: number,
+  width: number,
+  maxBarH: number,
+) {
+  const bars = [
+    0.25, 0.55, 0.35, 0.85, 0.6, 0.4, 0.95, 0.72, 0.3, 0.8, 0.5, 1.0, 0.65,
+    0.4, 0.88, 0.55, 0.3, 0.75, 0.92, 0.48, 0.62, 0.35, 0.7, 0.28,
+  ]
+  ctx.save()
+  const startX = cx - width / 2
+  // Small Spotify 3-arc circle emblem on left
+  const emblemR = maxBarH * 0.46
+  const emblemCx = startX + emblemR
+  ctx.fillStyle = '#FFFFFF'
+  ctx.beginPath()
+  ctx.arc(emblemCx, cy, emblemR, 0, Math.PI * 2)
+  ctx.fill()
+
+  ctx.strokeStyle = '#141518'
+  ctx.lineCap = 'round'
+  ctx.lineWidth = 2.4
+  ;[-0.28, 0.04, 0.34].forEach((offset, idx) => {
+    const span = 0.58 - idx * 0.09
+    ctx.beginPath()
+    ctx.arc(
+      emblemCx,
+      cy + emblemR * (0.72 + offset),
+      emblemR * (1.1 - idx * 0.14),
+      -Math.PI / 2 - span,
+      -Math.PI / 2 + span,
+    )
+    ctx.stroke()
+  })
+
+  // Waveform bars
+  const barsStartX = emblemCx + emblemR + 18
+  const barsAreaW = width - (barsStartX - startX)
+  const step = barsAreaW / bars.length
+  const barW = Math.max(3, step * 0.54)
+  ctx.fillStyle = 'rgba(255, 255, 255, 0.92)'
+  bars.forEach((ratio, i) => {
+    const bh = Math.max(6, ratio * maxBarH)
+    roundedRectPath(ctx, barsStartX + i * step, cy - bh / 2, barW, bh, barW / 2)
+    ctx.fill()
+  })
+  ctx.restore()
+}
+
+/** Crisp Spotify playback transport controls (Shuffle · Prev · Circle Pause · Next · Repeat) */
+function drawSpotifyControls(
+  ctx: CanvasRenderingContext2D,
+  cx: number,
+  cy: number,
+  spanW: number,
 ) {
   ctx.save()
-  // Deterministic lightweight paper fiber speckles (no random flicker on redraw)
-  let seed = 1337
-  const next = () => {
-    seed = (seed * 16807) % 2147483647
-    return (seed - 1) / 2147483646
+  ctx.strokeStyle = 'rgba(255,255,255,0.72)'
+  ctx.fillStyle = '#FFFFFF'
+  ctx.lineWidth = 3
+  ctx.lineCap = 'round'
+  ctx.lineJoin = 'round'
+
+  // Center white circle Pause button
+  const playR = 30
+  ctx.beginPath()
+  ctx.arc(cx, cy, playR, 0, Math.PI * 2)
+  ctx.fill()
+  ctx.fillStyle = '#121316'
+  roundedRectPath(ctx, cx - 10, cy - 12, 7, 24, 2.5)
+  ctx.fill()
+  roundedRectPath(ctx, cx + 3, cy - 12, 7, 24, 2.5)
+  ctx.fill()
+
+  // Prev icon
+  const prevX = cx - spanW * 0.25
+  ctx.fillStyle = '#FFFFFF'
+  ctx.fillRect(prevX - 14, cy - 12, 4, 24)
+  ctx.beginPath()
+  ctx.moveTo(prevX - 8, cy)
+  ctx.lineTo(prevX + 12, cy - 12)
+  ctx.lineTo(prevX + 12, cy + 12)
+  ctx.closePath()
+  ctx.fill()
+
+  // Next icon
+  const nextX = cx + spanW * 0.25
+  ctx.fillRect(nextX + 10, cy - 12, 4, 24)
+  ctx.beginPath()
+  ctx.moveTo(nextX + 8, cy)
+  ctx.lineTo(nextX - 12, cy - 12)
+  ctx.lineTo(nextX - 12, cy + 12)
+  ctx.closePath()
+  ctx.fill()
+
+  // Shuffle icon (left, subtle)
+  const shufX = cx - spanW * 0.46
+  ctx.strokeStyle = 'rgba(255,255,255,0.62)'
+  ctx.beginPath()
+  ctx.moveTo(shufX - 12, cy - 8)
+  ctx.lineTo(shufX - 3, cy - 8)
+  ctx.lineTo(shufX + 5, cy + 8)
+  ctx.lineTo(shufX + 12, cy + 8)
+  ctx.moveTo(shufX - 12, cy + 8)
+  ctx.lineTo(shufX - 3, cy + 8)
+  ctx.lineTo(shufX + 5, cy - 8)
+  ctx.lineTo(shufX + 12, cy - 8)
+  ctx.stroke()
+
+  // Repeat icon (right, Spotify emerald green!)
+  const repX = cx + spanW * 0.46
+  ctx.strokeStyle = '#1DB954'
+  roundedRectPath(ctx, repX - 12, cy - 9, 24, 18, 6)
+  ctx.stroke()
+  ctx.fillStyle = '#1DB954'
+  ctx.beginPath()
+  ctx.arc(repX, cy + 17, 2.8, 0, Math.PI * 2)
+  ctx.fill()
+  ctx.restore()
+}
+
+/** Glowing green Spotify Heart icon */
+function drawHeartIcon(
+  ctx: CanvasRenderingContext2D,
+  cx: number,
+  cy: number,
+  size: number,
+  color: string,
+) {
+  ctx.save()
+  ctx.translate(cx, cy)
+  ctx.fillStyle = color
+  const s = size / 24
+  ctx.scale(s, s)
+  ctx.beginPath()
+  ctx.moveTo(0, 7)
+  ctx.bezierCurveTo(-12, -2, -14, -12, -6, -12)
+  ctx.bezierCurveTo(-2, -12, 0, -8, 0, -6)
+  ctx.bezierCurveTo(0, -8, 2, -12, 6, -12)
+  ctx.bezierCurveTo(14, -12, 12, -2, 0, 7)
+  ctx.closePath()
+  ctx.fill()
+  ctx.restore()
+}
+
+/** Cute scalloped paper sticker tag ("the cutest!" / "so proud!") overlapping photo edge */
+function drawCutePaperTag(
+  ctx: CanvasRenderingContext2D,
+  cx: number,
+  cy: number,
+  rx: number,
+  ry: number,
+  line1: string,
+  line2: string,
+  rotateDeg = -10,
+) {
+  ctx.save()
+  ctx.translate(cx, cy)
+  ctx.rotate((rotateDeg * Math.PI) / 180)
+  ctx.shadowColor = 'rgba(35, 18, 12, 0.25)'
+  ctx.shadowBlur = 14
+  ctx.shadowOffsetY = 5
+
+  // Scalloped cloud/badge silhouette
+  const bumps = 14
+  ctx.fillStyle = '#F7F1E4'
+  ctx.beginPath()
+  for (let i = 0; i < bumps; i += 1) {
+    const a = (i / bumps) * Math.PI * 2
+    const bx = Math.cos(a) * rx * 0.84
+    const by = Math.sin(a) * ry * 0.84
+    ctx.moveTo(bx + 18, by)
+    ctx.arc(bx, by, 19, 0, Math.PI * 2)
   }
-  ctx.fillStyle = `rgba(90, 70, 52, ${alpha})`
-  for (let i = 0; i < 420; i += 1) {
-    const px = next() * w
-    const py = next() * h
-    const r = 0.8 + next() * 1.4
-    ctx.fillRect(px, py, r, r)
-  }
+  ctx.fill()
+
+  ctx.shadowColor = 'transparent'
+  ctx.beginPath()
+  ctx.ellipse(0, 0, rx * 0.84, ry * 0.84, 0, 0, Math.PI * 2)
+  ctx.fill()
+
+  ctx.strokeStyle = 'rgba(92, 62, 46, 0.35)'
+  ctx.lineWidth = 1.6
+  ctx.setLineDash([4, 4])
+  ctx.beginPath()
+  ctx.ellipse(0, 0, rx * 0.72, ry * 0.7, 0, 0, Math.PI * 2)
+  ctx.stroke()
+  ctx.setLineDash([])
+
+  ctx.fillStyle = '#4A2E22'
+  ctx.textAlign = 'center'
+  ctx.textBaseline = 'middle'
+  ctx.font = 'italic 500 22px "Newsreader", Georgia, serif'
+  ctx.fillText(line1, 0, -10)
+  ctx.font = 'italic 600 24px "Newsreader", Georgia, serif'
+  ctx.fillText(line2, 0, 14)
+  ctx.restore()
+}
+
+/** Iconic glowing orange-amber Konica/Contax 35mm analog camera date burn */
+function drawAnalogDateBurn(
+  ctx: CanvasRenderingContext2D,
+  slot: SlotRect,
+  dateDots: string,
+) {
+  // Parse "15 . 08 . 2027" -> "'27 08 15"
+  const parts = dateDots.match(/\d+/g)
+  const stamp =
+    parts && parts.length >= 3
+      ? `'${parts[2].slice(-2)} ${parts[1].padStart(2, '0')} ${parts[0].padStart(2, '0')}`
+      : `'26 08 15`
+  ctx.save()
+  ctx.font = `700 ${Math.max(16, Math.round(slot.w * 0.044))}px ui-monospace, "SFMono-Regular", monospace`
+  ctx.textAlign = 'right'
+  ctx.textBaseline = 'bottom'
+  ctx.shadowColor = 'rgba(255, 90, 20, 0.85)'
+  ctx.shadowBlur = 8
+  ctx.fillStyle = 'rgba(255, 166, 76, 0.94)'
+  ctx.fillText(stamp, slot.x + slot.w - 16, slot.y + slot.h - 14)
   ctx.restore()
 }
 
@@ -594,19 +1003,14 @@ export interface RenderPhotoboothParams {
   filterCss: string
   photos: (string | null)[]
   guestName: string
+  customCaption?: string
+  showFilmDateStamp?: boolean
   config: InvitationConfig
   qrTargetUrl: string
-  /** Scale factor (e.g. 0.5 for fast live Retina preview, 1.0 for full 300-DPI PNG download) */
   renderScale?: number
-  /** Optional cancellation guard to prevent stale async draws when user switches frames rapidly */
   isCancelled?: () => boolean
 }
 
-/**
- * Unified WYSIWYG photobooth canvas renderer: powers BOTH the live interactive preview
- * and the high-resolution downloadable PNG so every lace scallop, sticker overlap,
- * airmail border, QR code, and filter matches 100% pixel-for-pixel.
- */
 export async function renderPhotoboothToCanvas({
   canvas,
   layoutKey,
@@ -614,44 +1018,76 @@ export async function renderPhotoboothToCanvas({
   filterCss,
   photos,
   guestName,
+  customCaption = '',
+  showFilmDateStamp = true,
   config,
   qrTargetUrl,
   renderScale = 1,
   isCancelled,
 }: RenderPhotoboothParams): Promise<void> {
-  const geo = getLayoutGeometry(layoutKey)
-  const { canvasW, canvasH, slots, groupX, groupY, groupW, groupH, footerTopY, footerH } = geo
+  const geo = getLayoutGeometry(layoutKey, frameKey)
+  const {
+    canvasW,
+    canvasH,
+    slots,
+    groupX,
+    groupY,
+    groupW,
+    groupH,
+    headerH,
+    footerTopY,
+    footerH,
+  } = geo
   const isStrip = layoutKey === 'strip-4' || layoutKey === 'strip-3'
+  const cleanCaption = customCaption.trim()
 
-  // Preload all needed assets in parallel BEFORE mutating canvas dimensions
   const slotPhotosPromise = Promise.all(
     slots.map((slot) =>
       photos[slot.index] ? loadCachedImage(photos[slot.index]!) : Promise.resolve(null),
     ),
   )
 
-  const [slotImages, bearImg, bowImg, camImg, capImg, stampImg, qrImg] =
-    await Promise.all([
-      slotPhotosPromise,
-      frameKey === 'coquette-bear' || frameKey === 'gingham-sky'
-        ? loadCachedImage('/assets/stickers/booth-bear.png')
-        : Promise.resolve(null),
-      frameKey === 'coquette-bear'
-        ? loadCachedImage('/assets/stickers/booth-bow.png')
-        : Promise.resolve(null),
-      frameKey === 'coquette-bear' || frameKey === 'airmail-date'
-        ? loadCachedImage('/assets/stickers/booth-camera.png')
-        : Promise.resolve(null),
-      frameKey === 'gingham-sky' || frameKey === 'velvet-ticket'
-        ? loadCachedImage('/assets/stickers/booth-cap.png')
-        : Promise.resolve(null),
-      frameKey === 'airmail-date'
-        ? loadCachedImage('/assets/stickers/booth-stamp.png')
-        : Promise.resolve(null),
-      frameKey === 'airmail-date'
-        ? loadQrImage(qrTargetUrl, '#2C4968', '#EFE6D4')
-        : Promise.resolve(null),
-    ])
+  const [
+    slotImages,
+    velvetBowImg,
+    satinBowImg,
+    bearImg,
+    bouquetImg,
+    heartRibbonImg,
+    camImg,
+    capImg,
+    stampImg,
+    qrImg,
+  ] = await Promise.all([
+    slotPhotosPromise,
+    frameKey === 'velvet-ribbon'
+      ? loadCachedImage('/assets/stickers/booth-velvet-bow.png')
+      : Promise.resolve(null),
+    frameKey === 'coquette-bouquet'
+      ? loadCachedImage('/assets/stickers/booth-bow.png')
+      : Promise.resolve(null),
+    frameKey === 'coquette-bouquet' || frameKey === 'giay-khen'
+      ? loadCachedImage('/assets/stickers/booth-bear.png')
+      : Promise.resolve(null),
+    frameKey === 'coquette-bouquet'
+      ? loadCachedImage('/assets/stickers/booth-bouquet.png')
+      : Promise.resolve(null),
+    frameKey === 'coquette-bouquet'
+      ? loadCachedImage('/assets/stickers/booth-heart-ribbon.png')
+      : Promise.resolve(null),
+    frameKey === 'cinema-caramel' || frameKey === 'airmail-saigon'
+      ? loadCachedImage('/assets/stickers/booth-camera.png')
+      : Promise.resolve(null),
+    frameKey === 'cinema-caramel'
+      ? loadCachedImage('/assets/stickers/booth-cap.png')
+      : Promise.resolve(null),
+    frameKey === 'airmail-saigon'
+      ? loadCachedImage('/assets/stickers/booth-stamp.png')
+      : Promise.resolve(null),
+    frameKey === 'airmail-saigon'
+      ? loadQrImage(qrTargetUrl, '#2C4968', '#EFE6D4')
+      : Promise.resolve(null),
+  ])
 
   if (isCancelled?.()) return
 
@@ -663,28 +1099,61 @@ export async function renderPhotoboothToCanvas({
   ctx.save()
   ctx.scale(renderScale, renderScale)
 
-  // ---------- 1. FRAME BACKDROP & OUTER ORNAMENTATION ----------
-  if (frameKey === 'coquette-bear') {
-    // Soft pastel ballet blush outer paper
-    const bgGrad = ctx.createLinearGradient(0, 0, 0, canvasH)
-    bgGrad.addColorStop(0, '#FDF0F3')
-    bgGrad.addColorStop(0.5, '#FCEAF0')
-    bgGrad.addColorStop(1, '#FAE4EC')
-    ctx.fillStyle = bgGrad
-    ctx.fillRect(0, 0, canvasW, canvasH)
+  // =========================================================================
+  // 1. FRAME BACKDROP, PAPER TEXTURE & HEADER ARTWORK
+  // =========================================================================
+  if (frameKey === 'velvet-ribbon') {
+    // Oatmeal linen card paper underneath a bold wavy-scalloped deep burgundy velvet mat!
+    drawLinenPaperTexture(ctx, canvasW, canvasH, '#DFD8CE', 0.05)
 
-    // Delicate pastel dot pattern in outer pink margin
-    ctx.fillStyle = 'rgba(255, 255, 255, 0.65)'
-    for (let y = 26; y < canvasH; y += 44) {
-      for (let x = 22; x < canvasW; x += 44) {
-        const offsetX = Math.floor(y / 44) % 2 === 0 ? 0 : 22
-        ctx.beginPath()
-        ctx.arc(x + offsetX, y, 2.4, 0, Math.PI * 2)
-        ctx.fill()
-      }
+    const matInsetX = isStrip ? 42 : 56
+    const matInsetY = isStrip ? 44 : 54
+    const matGrad = ctx.createLinearGradient(0, matInsetY, canvasW, canvasH - matInsetY)
+    matGrad.addColorStop(0, '#821B27')
+    matGrad.addColorStop(0.5, '#721520')
+    matGrad.addColorStop(1, '#61101A')
+
+    drawSmoothWavyMat(
+      ctx,
+      matInsetX,
+      matInsetY,
+      canvasW - matInsetX * 2,
+      canvasH - matInsetY * 2,
+      isStrip ? 20 : 26,
+      matGrad,
+    )
+
+    // Expressive asymmetric calligraphy header inside top of burgundy mat
+    ctx.save()
+    ctx.fillStyle = '#FBF5EE'
+    ctx.textAlign = 'left'
+    ctx.textBaseline = 'middle'
+    const scriptX = groupX + 4
+    ctx.font = `400 ${isStrip ? 74 : 98}px "Great Vibes", cursive`
+    ctx.fillText('Save the', scriptX, matInsetY + (isStrip ? 84 : 108))
+    ctx.font = `400 ${isStrip ? 80 : 106}px "Great Vibes", cursive`
+    ctx.fillText(config.scriptTitle, scriptX + (isStrip ? 26 : 38), matInsetY + (isStrip ? 156 : 196))
+
+    // Date positioned cleanly to the left of the trailing velvet ribbon tails
+    ctx.textAlign = 'center'
+    ctx.fillStyle = 'rgba(251, 245, 238, 0.92)'
+    ctx.font = `300 ${isStrip ? 24 : 33}px "Newsreader", Georgia, serif`
+    ctx.fillText(
+      config.dateDots.replace(/\s+/g, ''),
+      canvasW * (isStrip ? 0.56 : 0.62),
+      groupY - (isStrip ? 26 : 36),
+    )
+    ctx.restore()
+  } else if (frameKey === 'coquette-bouquet') {
+    // Soft vertical pastel blush gingham paper with woven linen texture
+    drawLinenPaperTexture(ctx, canvasW, canvasH, '#FFF7F9', 0.03)
+    const stripe = 34
+    ctx.fillStyle = 'rgba(247, 214, 224, 0.44)'
+    for (let x = 0; x < canvasW; x += stripe * 2) {
+      ctx.fillRect(x, 0, stripe, canvasH)
     }
 
-    // Cream ruffled scalloped lace panel framing all photo slots (Pinterest Coquette signature!)
+    // Ruffled scalloped ivory lace mat wrapping photos
     const lacePadX = isStrip ? 22 : 28
     const lacePadY = isStrip ? 22 : 26
     drawScallopedLaceRect(
@@ -693,29 +1162,212 @@ export async function renderPhotoboothToCanvas({
       groupY - lacePadY,
       groupW + lacePadX * 2,
       groupH + lacePadY * 2,
-      isStrip ? 14 : 16,
+      isStrip ? 14 : 17,
       '#FFFDF9',
-      '#E2B0BE',
+      '#DFA9B8',
     )
-  } else if (frameKey === 'airmail-date') {
-    ctx.fillStyle = '#EFE6D4'
+
+    // Delicate header with ribbon heart accent
+    ctx.textAlign = 'center'
+    ctx.textBaseline = 'middle'
+    ctx.fillStyle = '#9D5C6E'
+    ctx.font = `500 ${isStrip ? 18 : 21}px "Manrope", sans-serif`
+    ctx.fillText('CLASS OF 2026  ·  GRADUATION MEMORIES', canvasW / 2, headerH * 0.46)
+  } else if (frameKey === 'giay-khen') {
+    // Vintage Vietnamese Commendation Certificate Parchment!
+    drawLinenPaperTexture(ctx, canvasW, canvasH, '#FBF3DF', 0.045)
+
+    // Double ceremonial crimson & antique gold certificate border
+    const m1 = isStrip ? 26 : 36
+    const m2 = m1 + 12
+    ctx.strokeStyle = '#9E2A2B'
+    ctx.lineWidth = 4.5
+    ctx.strokeRect(m1, m1, canvasW - m1 * 2, canvasH - m1 * 2)
+
+    ctx.strokeStyle = '#C49A45'
+    ctx.lineWidth = 2
+    ctx.strokeRect(m2, m2, canvasW - m2 * 2, canvasH - m2 * 2)
+
+    // Ornamental corner squares
+    const cSz = isStrip ? 18 : 22
+    ;[
+      [m1, m1],
+      [canvasW - m1 - cSz, m1],
+      [m1, canvasH - m1 - cSz],
+      [canvasW - m1 - cSz, canvasH - m1 - cSz],
+    ].forEach(([cx, cy]) => {
+      ctx.fillStyle = '#9E2A2B'
+      ctx.fillRect(cx, cy, cSz, cSz)
+      ctx.strokeStyle = '#FBF3DF'
+      ctx.lineWidth = 1.6
+      ctx.strokeRect(cx + 4, cy + 4, cSz - 8, cSz - 8)
+    })
+
+    // Official-yet-adorable Certificate Header
+    ctx.textAlign = 'center'
+    ctx.textBaseline = 'middle'
+    ctx.fillStyle = '#5C4332'
+    ctx.font = `600 ${isStrip ? 15 : 18}px "Manrope", sans-serif`
+    ctx.fillText('HỘI ĐỒNG THANH XUÂN  ·  KHÓA 2022 – 2026', canvasW / 2, m2 + (isStrip ? 36 : 42))
+
+    // Gold decorative divider
+    ctx.fillStyle = '#C49A45'
+    ctx.fillRect(canvasW / 2 - 70, m2 + (isStrip ? 56 : 64), 140, 2)
+
+    ctx.fillStyle = '#A12527'
+    ctx.font = `600 ${isStrip ? 56 : 68}px "Newsreader", Georgia, serif`
+    ctx.fillText('GIẤY KHEN', canvasW / 2, m2 + (isStrip ? 104 : 116))
+
+    ctx.fillStyle = '#3B2820'
+    ctx.font = `600 ${isStrip ? 21 : 25}px "Manrope", sans-serif`
+    ctx.fillText(`TẶNG BẠN: ${guestName.toUpperCase()}`, canvasW / 2, m2 + (isStrip ? 152 : 170))
+
+    ctx.fillStyle = '#73533E'
+    ctx.font = `italic 400 ${isStrip ? 21 : 24}px "Newsreader", Georgia, serif`
+    ctx.fillText(
+      `Đã đạt thành tích “${cleanCaption || 'Cạ cứng thanh xuân xuất sắc'}”`,
+      canvasW / 2,
+      m2 + (isStrip ? 190 : 210),
+    )
+  } else if (frameKey === 'spotify-2026') {
+    // Sleek matte obsidian Spotify Now Playing frame with subtle emerald ambient radial sheen
+    const bg = ctx.createLinearGradient(0, 0, 0, canvasH)
+    bg.addColorStop(0, '#1B1D22')
+    bg.addColorStop(0.55, '#121316')
+    bg.addColorStop(1, '#0C0D0F')
+    ctx.fillStyle = bg
     ctx.fillRect(0, 0, canvasW, canvasH)
-    drawSubtlePaperGrain(ctx, canvasW, canvasH, 0.05)
 
-    // Diagonal classic airmail stripes along perimeter
-    drawAirmailBorder(ctx, canvasW, canvasH, isStrip ? 18 : 22)
+    const glow = ctx.createRadialGradient(
+      canvasW * 0.5,
+      footerTopY + 120,
+      20,
+      canvasW * 0.5,
+      footerTopY + 120,
+      canvasW * 0.65,
+    )
+    glow.addColorStop(0, 'rgba(29, 185, 84, 0.14)')
+    glow.addColorStop(1, 'rgba(29, 185, 84, 0)')
+    ctx.fillStyle = glow
+    ctx.fillRect(0, footerTopY - 60, canvasW, footerH + 60)
 
-    // Subtle vintage inner keyline
-    const inset = isStrip ? 30 : 36
-    ctx.strokeStyle = 'rgba(44, 73, 104, 0.22)'
+    // Top Spotify Playing From Album bar
+    ctx.textAlign = 'center'
+    ctx.textBaseline = 'middle'
+    ctx.fillStyle = 'rgba(255, 255, 255, 0.55)'
+    ctx.font = `500 ${isStrip ? 14 : 16}px "Manrope", sans-serif`
+    ctx.fillText('PLAYING FROM ALBUM', canvasW / 2, headerH * 0.36)
+    ctx.fillStyle = '#FFFFFF'
+    ctx.font = `600 ${isStrip ? 17 : 20}px "Manrope", sans-serif`
+    ctx.fillText('FOUR YEARS WITH YOU · CLASS OF 2026', canvasW / 2, headerH * 0.68)
+  } else if (frameKey === 'cinema-caramel') {
+    // Rich dark walnut wood-grain backdrop with scattered stars + Cream serrated Cinema Ticket!
+    drawWalnutWoodBackdrop(ctx, canvasW, canvasH)
+
+    const ticketX = isStrip ? 56 : 74
+    const ticketY = isStrip ? 62 : 66
+    const ticketW = canvasW - ticketX * 2
+    const ticketH = canvasH - ticketY * 2
+
+    // Warm cream parchment cinema ticket sheet
+    ctx.save()
+    ctx.shadowColor = 'rgba(12, 6, 4, 0.45)'
+    ctx.shadowBlur = 24
+    ctx.shadowOffsetY = 8
+    ctx.fillStyle = '#EDE2CE'
+    ctx.fillRect(ticketX, ticketY, ticketW, ticketH)
+    ctx.restore()
+
+    // Subtle vintage postage notches punched into left/right edges of ticket
+    ctx.save()
+    ctx.fillStyle = '#3B231A'
+    for (let ny = ticketY + 24; ny < ticketY + ticketH - 18; ny += 28) {
+      ctx.beginPath()
+      ctx.arc(ticketX, ny, 6.5, 0, Math.PI * 2)
+      ctx.arc(ticketX + ticketW, ny, 6.5, 0, Math.PI * 2)
+      ctx.fill()
+    }
+    ctx.restore()
+
+    // Top cinema ticket header metadata & vertical stub divider (Caramel Click signature!)
+    const stubSplitX = ticketX + ticketW * 0.72
+    const headerBottomY = groupY - 22
+
+    // Top & bottom semi-circular stub notches on header divider
+    ctx.save()
+    ctx.strokeStyle = 'rgba(78, 52, 38, 0.38)'
+    ctx.lineWidth = 2
+    ctx.setLineDash([6, 6])
+    ctx.beginPath()
+    ctx.moveTo(stubSplitX, ticketY + 18)
+    ctx.lineTo(stubSplitX, headerBottomY)
+    ctx.stroke()
+    ctx.restore()
+
+    ctx.fillStyle = '#3B231A'
+    ctx.beginPath()
+    ctx.arc(stubSplitX, ticketY, 14, 0, Math.PI)
+    ctx.fill()
+
+    // Left ticket metadata
+    const tx = ticketX + (isStrip ? 26 : 38)
+    ctx.textAlign = 'left'
+    ctx.textBaseline = 'middle'
+    ctx.fillStyle = '#3C241B'
+    ctx.font = `600 ${isStrip ? 30 : 40}px "Newsreader", Georgia, serif`
+    ctx.fillText('GRADUATION CLICK', tx, ticketY + (isStrip ? 46 : 56))
+
+    ctx.fillStyle = '#7A5440'
+    ctx.font = `500 ${isStrip ? 14 : 16}px "Manrope", sans-serif`
+    ctx.fillText('FILM: FOUR YEARS IN A SNAPSHOT', tx, ticketY + (isStrip ? 80 : 94))
+
+    ctx.fillStyle = '#4A2F24'
+    ctx.font = `500 ${isStrip ? 14 : 17}px "Manrope", sans-serif`
+    ctx.fillText(`Guest: ${guestName}`, tx, ticketY + (isStrip ? 116 : 134))
+    ctx.fillText(
+      `Date: ${config.dateDots.replace(/\s+/g, '')}`,
+      tx,
+      ticketY + (isStrip ? 142 : 164),
+    )
+
+    if (!isStrip) {
+      ctx.fillText('Seat: VIP · 26', tx + 310, ticketY + 134)
+      ctx.fillText('Class of 2026', tx + 310, ticketY + 164)
+    }
+
+    ctx.fillStyle = '#8B5E47'
+    ctx.font = `italic 400 ${isStrip ? 16 : 19}px "Newsreader", Georgia, serif`
+    ctx.fillText(
+      `“${cleanCaption || 'Wish you have a wonderful graduation day!'}”`,
+      tx,
+      ticketY + (isStrip ? 174 : 202),
+    )
+
+    // Right stub barcode
+    const barW = ticketW * 0.21
+    drawMiniBarcode(
+      ctx,
+      stubSplitX + (ticketX + ticketW - stubSplitX - barW) / 2,
+      ticketY + (isStrip ? 118 : 136),
+      barW,
+      isStrip ? 36 : 42,
+      '#4A2F24',
+    )
+  } else {
+    // Airmail Saigon Postcard
+    drawLinenPaperTexture(ctx, canvasW, canvasH, '#EFE6D4', 0.048)
+    drawAirmailBorder(ctx, canvasW, canvasH, isStrip ? 18 : 24)
+
+    const inset = isStrip ? 30 : 38
+    ctx.strokeStyle = 'rgba(44, 73, 104, 0.24)'
     ctx.lineWidth = 1.6
     ctx.strokeRect(inset, inset, canvasW - inset * 2, canvasH - inset * 2)
 
-    // Perforated postage dot rows between photo rows
+    // Perforated dot dividers between photo rows
     const uniqueRowBottoms = Array.from(
       new Set(slots.map((s) => Math.round(s.y + s.h))),
     ).sort((a, b) => a - b)
-    ctx.fillStyle = 'rgba(136, 114, 88, 0.45)'
+    ctx.fillStyle = 'rgba(130, 108, 82, 0.45)'
     for (let i = 0; i < uniqueRowBottoms.length - 1; i += 1) {
       const nextRowTop = slots
         .filter((s) => s.y > uniqueRowBottoms[i])
@@ -723,102 +1375,29 @@ export async function renderPhotoboothToCanvas({
       const midY = (uniqueRowBottoms[i] + nextRowTop) / 2
       for (let x = groupX + 4; x <= groupX + groupW - 4; x += 18) {
         ctx.beginPath()
-        ctx.arc(x, midY, 3.2, 0, Math.PI * 2)
+        ctx.arc(x, midY, 3, 0, Math.PI * 2)
         ctx.fill()
       }
     }
-  } else if (frameKey === 'gingham-sky') {
-    drawGinghamBackground(ctx, canvasW, canvasH)
 
-    // Crisp cream-white matte backing card behind photo grid
-    const pad = isStrip ? 18 : 24
-    ctx.save()
-    ctx.shadowColor = 'rgba(54, 78, 115, 0.1)'
-    ctx.shadowBlur = 18
-    ctx.shadowOffsetY = 6
-    ctx.fillStyle = '#FFFFFF'
-    roundedRectPath(ctx, groupX - pad, groupY - pad, groupW + pad * 2, groupH + pad * 2, 16)
-    ctx.fill()
-    ctx.restore()
-  } else {
-    // Velvet Burgundy Ticket Stub ("Special Day" Pinterest pin inspiration)
-    const wineGrad = ctx.createLinearGradient(0, 0, 0, canvasH)
-    wineGrad.addColorStop(0, '#621F28')
-    wineGrad.addColorStop(0.55, '#541820')
-    wineGrad.addColorStop(1, '#461219')
-    ctx.fillStyle = wineGrad
-    ctx.fillRect(0, 0, canvasW, canvasH)
-
-    // Fine double champagne hairline ticket frame
-    const m1 = isStrip ? 20 : 28
-    const m2 = m1 + 8
-    ctx.strokeStyle = 'rgba(232, 217, 191, 0.42)'
-    ctx.lineWidth = 2
-    ctx.strokeRect(m1, m1, canvasW - m1 * 2, canvasH - m1 * 2)
-    ctx.strokeStyle = 'rgba(232, 217, 191, 0.2)'
-    ctx.lineWidth = 1.2
-    ctx.strokeRect(m2, m2, canvasW - m2 * 2, canvasH - m2 * 2)
-
-    // Dashed perforation tear-line separating photos from ticket stub footer
-    const tearY = footerTopY + (isStrip ? 26 : 24)
-    ctx.save()
-    ctx.strokeStyle = 'rgba(232, 217, 191, 0.45)'
-    ctx.lineWidth = 2
-    ctx.setLineDash([10, 8])
-    ctx.beginPath()
-    ctx.moveTo(m2 + 12, tearY)
-    ctx.lineTo(canvasW - m2 - 12, tearY)
-    ctx.stroke()
-    ctx.restore()
-
-    // True transparent semi-circular ticket stub side punches & subtle corner notches
-    ctx.save()
-    ctx.globalCompositeOperation = 'destination-out'
-    const punchR = isStrip ? 18 : 22
-    ctx.beginPath()
-    ctx.arc(0, tearY, punchR, 0, Math.PI * 2)
-    ctx.arc(canvasW, tearY, punchR, 0, Math.PI * 2)
-    ctx.fill()
-    const cornerR = isStrip ? 14 : 18
-    ctx.beginPath()
-    ctx.arc(0, 0, cornerR, 0, Math.PI * 2)
-    ctx.arc(canvasW, 0, cornerR, 0, Math.PI * 2)
-    ctx.arc(0, canvasH, cornerR, 0, Math.PI * 2)
-    ctx.arc(canvasW, canvasH, cornerR, 0, Math.PI * 2)
-    ctx.fill()
-    ctx.restore()
-  }
-
-  // ---------- 2. TOP EDITORIAL HEADER ----------
-  ctx.textAlign = 'center'
-  ctx.textBaseline = 'middle'
-  if (frameKey === 'coquette-bear') {
-    ctx.fillStyle = '#9F6474'
-    ctx.font = `500 ${isStrip ? 19 : 22}px "Manrope", sans-serif`
-    ctx.fillText('CLASS OF 2026  ·  GRADUATION DAY', canvasW / 2, geo.headerCenterY)
-  } else if (frameKey === 'airmail-date') {
+    ctx.textAlign = 'center'
+    ctx.textBaseline = 'middle'
     ctx.fillStyle = '#2C4968'
-    ctx.font = `600 ${isStrip ? 19 : 22}px "Manrope", sans-serif`
-    ctx.fillText('AIR MAIL  ·  CLASS OF 2026', canvasW / 2, geo.headerCenterY)
-  } else if (frameKey === 'gingham-sky') {
-    ctx.fillStyle = '#4A678C'
-    ctx.font = `600 ${isStrip ? 19 : 22}px "Manrope", sans-serif`
-    ctx.fillText('GRADUATION BOOTH  ·  2026', canvasW / 2, geo.headerCenterY)
-  } else {
-    ctx.fillStyle = '#E8D9BF'
-    ctx.font = `500 ${isStrip ? 19 : 22}px "Manrope", sans-serif`
-    ctx.fillText('ADMIT ONE  ·  CLASS OF 2026', canvasW / 2, geo.headerCenterY)
+    ctx.font = `600 ${isStrip ? 18 : 21}px "Manrope", sans-serif`
+    ctx.fillText('PAR AVION  ·  AIR MAIL  ·  2026', canvasW / 2, headerH * 0.56)
   }
 
-  // ---------- 3. PHOTO SLOTS ----------
+  // =========================================================================
+  // 2. PHOTO SLOTS + OPTIONAL 35MM ANALOG FILM DATE STAMP
+  // =========================================================================
   const slotRadius =
-    frameKey === 'coquette-bear'
+    frameKey === 'coquette-bouquet'
       ? 14
-      : frameKey === 'gingham-sky'
-        ? 12
-        : frameKey === 'airmail-date'
-          ? 4
-          : 6
+      : frameKey === 'spotify-2026'
+        ? 8
+        : frameKey === 'velvet-ribbon' || frameKey === 'cinema-caramel'
+          ? 2
+          : 4
 
   slots.forEach((slot, i) => {
     const img = slotImages[i]
@@ -826,39 +1405,54 @@ export async function renderPhotoboothToCanvas({
     roundedRectPath(ctx, slot.x, slot.y, slot.w, slot.h, slotRadius)
     ctx.clip()
 
-    // Empty slot soft surface
     ctx.fillStyle =
-      frameKey === 'velvet-ticket'
-        ? '#390F15'
-        : frameKey === 'coquette-bear'
-          ? '#F9EEF1'
-          : frameKey === 'gingham-sky'
-            ? '#EEF4FC'
-            : '#E4D8C3'
+      frameKey === 'velvet-ribbon'
+        ? '#581018'
+        : frameKey === 'spotify-2026'
+          ? '#1F2127'
+          : frameKey === 'coquette-bouquet'
+            ? '#F9ECF0'
+            : frameKey === 'giay-khen'
+              ? '#F3E7CC'
+              : '#DFD2BC'
     ctx.fillRect(slot.x, slot.y, slot.w, slot.h)
 
     if (img) {
       try {
         ctx.filter = filterCss
       } catch {
-        // Fallback safely if browser ignores ctx.filter
+        // Ignore if ctx.filter unavailable
       }
       drawCoverImage(ctx, img, slot.x, slot.y, slot.w, slot.h)
       ctx.filter = 'none'
+
+      // Ultra-subtle warm analog film vignette for studio depth
+      const vig = ctx.createRadialGradient(
+        slot.x + slot.w / 2,
+        slot.y + slot.h / 2,
+        Math.min(slot.w, slot.h) * 0.35,
+        slot.x + slot.w / 2,
+        slot.y + slot.h / 2,
+        Math.max(slot.w, slot.h) * 0.78,
+      )
+      vig.addColorStop(0, 'rgba(0,0,0,0)')
+      vig.addColorStop(1, 'rgba(18, 12, 10, 0.16)')
+      ctx.fillStyle = vig
+      ctx.fillRect(slot.x, slot.y, slot.w, slot.h)
+
+      if (showFilmDateStamp) {
+        drawAnalogDateBurn(ctx, slot, config.dateDots)
+      }
     } else {
       ctx.fillStyle =
-        frameKey === 'velvet-ticket'
-          ? 'rgba(232, 217, 191, 0.55)'
-          : frameKey === 'coquette-bear'
-            ? 'rgba(159, 100, 116, 0.55)'
-            : frameKey === 'gingham-sky'
-              ? 'rgba(74, 103, 140, 0.5)'
-              : 'rgba(84, 68, 52, 0.5)'
+        frameKey === 'velvet-ribbon' || frameKey === 'spotify-2026'
+          ? 'rgba(255, 255, 255, 0.5)'
+          : 'rgba(102, 74, 68, 0.55)'
       ctx.textAlign = 'center'
       ctx.textBaseline = 'middle'
       ctx.font = `500 ${isStrip ? 22 : 24}px "Manrope", sans-serif`
       ctx.fillText(`0${i + 1}`, slot.x + slot.w / 2, slot.y + slot.h / 2 - 14)
-      ctx.font = `300 ${isStrip ? 18 : 20}px "Manrope", sans-serif`
+      ctx.font = `300 ${isStrip ? 17 : 19}px "Manrope", sans-serif`
       ctx.fillText(
         'Chạm để thêm ảnh',
         slot.x + slot.w / 2,
@@ -867,92 +1461,326 @@ export async function renderPhotoboothToCanvas({
     }
     ctx.restore()
 
-    // Crisp inner border around each photo cutout
-    ctx.save()
-    roundedRectPath(ctx, slot.x, slot.y, slot.w, slot.h, slotRadius)
-    ctx.strokeStyle =
-      frameKey === 'coquette-bear'
-        ? 'rgba(226, 176, 190, 0.7)'
-        : frameKey === 'velvet-ticket'
-          ? 'rgba(232, 217, 191, 0.38)'
-          : frameKey === 'airmail-date'
-            ? 'rgba(44, 73, 104, 0.25)'
-            : 'rgba(140, 173, 214, 0.45)'
-    ctx.lineWidth = frameKey === 'coquette-bear' ? 2.2 : 1.6
-    ctx.stroke()
-    ctx.restore()
+    // Crisp hairline around photo cutout
+    if (frameKey !== 'velvet-ribbon') {
+      ctx.save()
+      roundedRectPath(ctx, slot.x, slot.y, slot.w, slot.h, slotRadius)
+      ctx.strokeStyle =
+        frameKey === 'coquette-bouquet'
+          ? 'rgba(223, 169, 184, 0.75)'
+          : frameKey === 'giay-khen'
+            ? 'rgba(196, 154, 69, 0.72)'
+            : frameKey === 'spotify-2026'
+              ? 'rgba(255, 255, 255, 0.1)'
+              : 'rgba(68, 48, 36, 0.25)'
+      ctx.lineWidth = frameKey === 'coquette-bouquet' || frameKey === 'giay-khen' ? 2.2 : 1.5
+      ctx.stroke()
+      ctx.restore()
+    }
   })
 
-  // ---------- 4. HAND-ILLUSTRATED STICKERS & FOOTER BRANDING ----------
+  // =========================================================================
+  // 3. OVERLAPPING TACTILE STICKERS & SIGNATURE FOOTERS
+  // =========================================================================
   const footerCenterY = footerTopY + footerH / 2
+  const isTwoCol = layoutKey === 'grid-2x2' || layoutKey === 'grid-2x3'
 
-  if (frameKey === 'coquette-bear') {
-    // Signature Coquette Satin Ribbon Bow overlapping bottom-center edge of lace frame
-    const bowW = isStrip ? 146 : 162
-    drawSticker(ctx, bowImg, canvasW / 2, footerTopY + 12, bowW, 0, true)
+  if (frameKey === 'velvet-ribbon') {
+    // DRAMATIC 3D VELVET BURGUNDY BOW BREAKING PAST THE TOP-RIGHT SCALLOPED CORNER!
+    drawSticker(
+      ctx,
+      velvetBowImg,
+      canvasW - (isStrip ? 132 : 196),
+      isStrip ? 168 : 220,
+      isStrip ? 226 : 316,
+      19,
+      0.34,
+      24,
+    )
 
-    // Adorable Graduation Teddy Bear peeking playfully over outer top-right photo corner
-    const isTwoCol = layoutKey === 'grid-2x2' || layoutKey === 'grid-2x3'
-    const peekSlot = slots[isTwoCol ? 1 : 0]
-    if (peekSlot) {
-      const bearW = isStrip ? 124 : 138
+    // Spaced luxury editorial serif footer on the burgundy velvet mat
+    ctx.textAlign = 'center'
+    ctx.textBaseline = 'middle'
+    ctx.fillStyle = '#FBF5EE'
+    const footerLabel = cleanCaption
+      ? cleanCaption.toUpperCase()
+      : `${guestName.toUpperCase()}   ·   CLASS OF 2026`
+    ctx.font = `400 ${isStrip ? 22 : 30}px "Newsreader", Georgia, serif`
+    ctx.fillText(footerLabel, canvasW / 2, footerTopY + (isStrip ? 62 : 60))
+
+    if (cleanCaption) {
+      ctx.fillStyle = 'rgba(251, 245, 238, 0.72)'
+      ctx.font = `italic 300 ${isStrip ? 19 : 23}px "Newsreader", Georgia, serif`
+      ctx.fillText(guestName, canvasW / 2, footerTopY + (isStrip ? 100 : 102))
+    }
+  } else if (frameKey === 'coquette-bouquet') {
+    // 1. Satin ribbon bow overlapping bottom-center lace crest
+    drawSticker(
+      ctx,
+      satinBowImg,
+      canvasW / 2,
+      footerTopY + 12,
+      isStrip ? 146 : 164,
+      0,
+      0.16,
+      14,
+    )
+
+    // 2. Graduation Teddy Bear peeking over outer upper-right corner of first row
+    const bearSlot = slots[isTwoCol ? 1 : 0]
+    if (bearSlot) {
+      const bw = isStrip ? 122 : 138
       drawSticker(
         ctx,
         bearImg,
-        peekSlot.x + peekSlot.w - bearW * 0.24,
-        peekSlot.y + peekSlot.h - bearW * 0.22,
-        bearW,
+        bearSlot.x + bearSlot.w - bw * 0.2,
+        bearSlot.y + bearSlot.h - bw * 0.22,
+        bw,
         -6,
-        true,
+        0.18,
+        14,
       )
     }
 
-    // Dainty Vintage 35mm Camera sticker in bottom-left footer margin
+    // 3. Dainty Tulip & Blush Rose Bouquet nestled at bottom-left footer corner
     drawSticker(
       ctx,
-      camImg,
-      isStrip ? 116 : 172,
-      canvasH - 96,
-      isStrip ? 92 : 112,
-      -8,
+      bouquetImg,
+      isStrip ? 116 : 168,
+      canvasH - (isStrip ? 118 : 114),
+      isStrip ? 126 : 154,
+      -10,
+      0.16,
+      14,
+    )
+
+    // 4. Coquette Ribbon Heart & Pearl Sparkles floating at bottom-right footer corner
+    drawSticker(
+      ctx,
+      heartRibbonImg,
+      canvasW - (isStrip ? 108 : 158),
+      canvasH - (isStrip ? 110 : 108),
+      isStrip ? 104 : 124,
+      8,
+      0.12,
+      10,
+    )
+
+    const textStartY = footerTopY + (isStrip ? 174 : 162)
+    ctx.textAlign = 'center'
+    ctx.textBaseline = 'middle'
+    ctx.fillStyle = '#B06176'
+    ctx.font = `400 ${isStrip ? 68 : 76}px "Great Vibes", cursive`
+    ctx.fillText(config.scriptTitle, canvasW / 2, textStartY)
+
+    ctx.fillStyle = '#4A3138'
+    ctx.font = `italic 400 ${isStrip ? 26 : 29}px "Newsreader", Georgia, serif`
+    ctx.fillText(cleanCaption || guestName, canvasW / 2, textStartY + 52)
+
+    ctx.fillStyle = '#9D6B78'
+    ctx.font = `500 ${isStrip ? 16 : 18}px "Manrope", sans-serif`
+    ctx.fillText(
+      cleanCaption ? `${guestName}  ·  ${config.dateDots}` : config.dateDots,
+      canvasW / 2,
+      textStartY + 86,
+    )
+  } else if (frameKey === 'giay-khen') {
+    // Red circular rubber seal stamped slightly crooked on bottom-left (no postal waves)
+    drawCircularPostmark(
+      ctx,
+      isStrip ? 166 : 248,
+      footerCenterY + 6,
+      isStrip ? 56 : 66,
+      '★ TỐT NGHIỆP ★',
+      '2026',
+      'ĐÃ CHỨNG NHẬN',
+      'rgba(168, 36, 38, 0.84)',
+      -12,
       false,
     )
 
-    // Tiny blush sparkles flanking the header
-    drawFourPointStar(ctx, groupX + 18, geo.headerCenterY, 10, '#DFA4B4')
-    drawFourPointStar(ctx, groupX + groupW - 18, geo.headerCenterY, 10, '#DFA4B4')
+    // Cute graduation teddy bear peeking near the top-right photo corner
+    const bearSlot = slots[isTwoCol ? 1 : 0]
+    if (bearSlot) {
+      drawSticker(
+        ctx,
+        bearImg,
+        bearSlot.x + bearSlot.w - 18,
+        bearSlot.y + bearSlot.h - 24,
+        isStrip ? 116 : 134,
+        -6,
+        0.16,
+        12,
+      )
+    }
 
-    // Flowing Calligraphy & Guest Name Footer
-    const textStartY = footerTopY + (isStrip ? 186 : 172)
+    // Right signature block
+    const sigX = canvasW - (isStrip ? 210 : 320)
     ctx.textAlign = 'center'
-    ctx.fillStyle = '#B06A7C'
-    ctx.font = `400 ${isStrip ? 70 : 76}px "Great Vibes", cursive`
-    ctx.fillText(config.scriptTitle, canvasW / 2, textStartY)
+    ctx.textBaseline = 'middle'
+    ctx.fillStyle = '#5C4332'
+    ctx.font = `italic 400 ${isStrip ? 18 : 21}px "Newsreader", Georgia, serif`
+    ctx.fillText(config.dateDisplay, sigX, footerCenterY - 48)
 
-    ctx.fillStyle = '#4A333A'
-    ctx.font = `italic 400 ${isStrip ? 27 : 29}px "Newsreader", Georgia, serif`
-    ctx.fillText(guestName, canvasW / 2, textStartY + 52)
+    ctx.fillStyle = '#3B2820'
+    ctx.font = `600 ${isStrip ? 16 : 18}px "Manrope", sans-serif`
+    ctx.fillText('TÂN CỬ NHÂN KÝ TÊN', sigX, footerCenterY - 16)
 
-    ctx.fillStyle = '#9D6E7B'
-    ctx.font = `500 ${isStrip ? 17 : 18}px "Manrope", sans-serif`
-    ctx.fillText(config.dateDots, canvasW / 2, textStartY + 86)
-  } else if (frameKey === 'airmail-date') {
-    // Vintage Postage Stamp tilted gently near top-right corner
-    drawSticker(
-      ctx,
-      stampImg,
-      canvasW - (isStrip ? 96 : 122),
-      groupY + 34,
-      isStrip ? 104 : 122,
-      7,
-      true,
+    ctx.fillStyle = '#9E2A2B'
+    ctx.font = `400 ${isStrip ? 48 : 56}px "Great Vibes", cursive`
+    ctx.fillText(config.graduateName.replace(/[[\]]/g, ''), sigX, footerCenterY + 34)
+  } else if (frameKey === 'spotify-2026') {
+    // Full Authentic Spotify Now Playing Player Deck!
+    const padX = groupX
+    const deckW = groupW
+    const titleY = footerTopY + 52
+
+    // Track title + green heart
+    ctx.textAlign = 'left'
+    ctx.textBaseline = 'middle'
+    ctx.fillStyle = '#FFFFFF'
+    ctx.font = `700 ${isStrip ? 30 : 36}px "Manrope", sans-serif`
+    ctx.fillText(cleanCaption || 'Thanh Xuân Rực Rỡ', padX, titleY)
+
+    ctx.fillStyle = 'rgba(255, 255, 255, 0.65)'
+    ctx.font = `400 ${isStrip ? 20 : 24}px "Manrope", sans-serif`
+    ctx.fillText(
+      `${config.graduateName.replace(/[[\]]/g, '')}  ft.  ${guestName}`,
+      padX,
+      titleY + (isStrip ? 34 : 40),
     )
 
-    // Left / Center Vintage "PHOTO DATE" Stamp Footer + Real Scannable Mini QR Code
-    const qrSize = isStrip ? 124 : 132
-    const qrX = isStrip ? 64 : 108
-    const qrY = footerCenterY - qrSize / 2 + 8
+    drawHeartIcon(
+      ctx,
+      padX + deckW - 18,
+      titleY + 12,
+      isStrip ? 28 : 34,
+      '#1DB954',
+    )
 
+    // Progress scrubber bar (20:22 ————●— 20:26)
+    const barY = titleY + (isStrip ? 84 : 90)
+    const barH = 6
+    ctx.fillStyle = 'rgba(255, 255, 255, 0.22)'
+    roundedRectPath(ctx, padX, barY, deckW, barH, 3)
+    ctx.fill()
+
+    const fillW = deckW * 0.82
+    ctx.fillStyle = '#FFFFFF'
+    roundedRectPath(ctx, padX, barY, fillW, barH, 3)
+    ctx.fill()
+    ctx.beginPath()
+    ctx.arc(padX + fillW, barY + barH / 2, 8.5, 0, Math.PI * 2)
+    ctx.fill()
+
+    ctx.fillStyle = 'rgba(255, 255, 255, 0.58)'
+    ctx.font = `500 ${isStrip ? 16 : 18}px "Manrope", sans-serif`
+    ctx.textAlign = 'left'
+    ctx.fillText('20:22', padX, barY + 26)
+    ctx.textAlign = 'right'
+    ctx.fillText('20:26', padX + deckW, barY + 26)
+
+    // Playback transport controls
+    drawSpotifyControls(
+      ctx,
+      canvasW / 2,
+      barY + (isStrip ? 86 : 82),
+      Math.min(deckW * 0.82, 520),
+    )
+
+    // Spotify Scannable Audio Waveform Code at bottom
+    drawSpotifyCode(
+      ctx,
+      canvasW / 2,
+      canvasH - (isStrip ? 56 : 52),
+      Math.min(deckW * 0.72, 420),
+      isStrip ? 42 : 46,
+    )
+  } else if (frameKey === 'cinema-caramel') {
+    // Mini camera in top-right cinema stub
+    drawSticker(
+      ctx,
+      camImg,
+      canvasW - (isStrip ? 124 : 186),
+      isStrip ? 124 : 138,
+      isStrip ? 84 : 112,
+      -4,
+      0.12,
+      8,
+    )
+
+    // Cute scalloped paper tag ("the cutest!" / "so proud!") overlapping photo 1 left edge!
+    const firstSlot = slots[0]
+    if (firstSlot) {
+      drawCutePaperTag(
+        ctx,
+        firstSlot.x + 12,
+        firstSlot.y + (isStrip ? 42 : 52),
+        isStrip ? 64 : 78,
+        isStrip ? 44 : 52,
+        'so',
+        'proud!',
+        -12,
+      )
+    }
+
+    // Graduation Cap peeking on bottom-right corner
+    const lastSlot = slots[slots.length - 1]
+    if (lastSlot) {
+      drawSticker(
+        ctx,
+        capImg,
+        lastSlot.x + lastSlot.w - 22,
+        lastSlot.y + lastSlot.h - 14,
+        isStrip ? 116 : 138,
+        10,
+        0.24,
+        14,
+      )
+    }
+
+    // Compact bottom ticket line
+    ctx.textAlign = 'center'
+    ctx.textBaseline = 'middle'
+    ctx.fillStyle = '#4A2F24'
+    ctx.font = `600 ${isStrip ? 16 : 20}px "Manrope", sans-serif`
+    ctx.fillText(
+      `ADMIT ONE  ·  ${config.university.toUpperCase()}`,
+      canvasW / 2,
+      footerTopY + (isStrip ? 36 : 34),
+    )
+  } else {
+    // Airmail Saigon Postcard: Stamp + Circular Ink Postmark + Hand-Brushed Red Wish + Scannable QR!
+    const stampCx = canvasW - (isStrip ? 96 : 132)
+    const stampCy = groupY + 34
+    drawSticker(ctx, stampImg, stampCx, stampCy, isStrip ? 104 : 124, 7, 0.2, 12)
+    drawCircularPostmark(
+      ctx,
+      stampCx - (isStrip ? 38 : 48),
+      stampCy + (isStrip ? 30 : 38),
+      isStrip ? 44 : 52,
+      'SAIGON',
+      '2026',
+      'GRAD DAY',
+      'rgba(44, 73, 104, 0.65)',
+      -10,
+    )
+
+    // Hand-brushed red postcard greeting right below photos
+    ctx.textAlign = 'center'
+    ctx.textBaseline = 'middle'
+    ctx.fillStyle = '#A9383C'
+    ctx.font = `italic 500 ${isStrip ? 34 : 42}px "Newsreader", Georgia, serif`
+    ctx.fillText(
+      cleanCaption || 'Hope everything goes your way!',
+      canvasW / 2,
+      footerTopY + (isStrip ? 56 : 52),
+    )
+
+    // Real scannable QR code + PHOTO DATE block
+    const qrSize = isStrip ? 116 : 130
+    const qrX = isStrip ? 64 : 112
+    const qrY = canvasH - qrSize - (isStrip ? 62 : 58)
     if (qrImg) {
       ctx.save()
       ctx.strokeStyle = 'rgba(44, 73, 104, 0.35)'
@@ -962,125 +1790,24 @@ export async function renderPhotoboothToCanvas({
       ctx.restore()
     }
 
-    const textX = qrX + qrSize + (isStrip ? 28 : 42)
+    const tx = qrX + qrSize + (isStrip ? 26 : 38)
+    const ty = qrY + qrSize / 2
     ctx.textAlign = 'left'
     ctx.fillStyle = '#2C4968'
-    ctx.font = `700 ${isStrip ? 42 : 52}px "Manrope", sans-serif`
-    ctx.fillText('PHOTO DATE', textX, footerCenterY - 26)
+    ctx.font = `700 ${isStrip ? 38 : 48}px "Manrope", sans-serif`
+    ctx.fillText('PHOTO DATE', tx, ty - 28)
 
-    ctx.fillStyle = '#A63A3E'
-    ctx.font = `italic 400 ${isStrip ? 28 : 32}px "Newsreader", Georgia, serif`
-    ctx.fillText(guestName, textX, footerCenterY + 22)
+    ctx.fillStyle = '#A9383C'
+    ctx.font = `italic 400 ${isStrip ? 26 : 31}px "Newsreader", Georgia, serif`
+    ctx.fillText(guestName, tx, ty + 14)
 
     ctx.fillStyle = '#5E5142'
-    ctx.font = `500 ${isStrip ? 18 : 21}px "Manrope", sans-serif`
-    ctx.fillText(
-      `${config.dateDots}  ·  ${config.vietnameseTitle.toUpperCase()}`,
-      textX,
-      footerCenterY + 58,
-    )
+    ctx.font = `500 ${isStrip ? 17 : 20}px "Manrope", sans-serif`
+    ctx.fillText(config.dateDots, tx, ty + 48)
 
-    // Small vintage camera sticker on far right on wide 4x6 layouts
     if (!isStrip) {
-      drawSticker(ctx, camImg, canvasW - 148, footerCenterY + 6, 126, 6, false)
+      drawSticker(ctx, camImg, canvasW - 148, ty + 4, 126, 6, 0.14, 10)
     }
-  } else if (frameKey === 'gingham-sky') {
-    // Scattered pastel pink & champagne stars along the gingham perimeter
-    const starCoords: [number, number, number, string][] = [
-      [54, geo.headerCenterY, 13, '#EA9AB2'],
-      [canvasW - 54, geo.headerCenterY, 13, '#EA9AB2'],
-      [34, groupY + groupH * 0.28, 11, '#D8B46C'],
-      [canvasW - 34, groupY + groupH * 0.56, 11, '#EA9AB2'],
-      [42, groupY + groupH * 0.84, 12, '#EA9AB2'],
-      [canvasW - 42, footerTopY + 58, 12, '#D8B46C'],
-    ]
-    starCoords.forEach(([sx, sy, sr, col]) => drawFourPointStar(ctx, sx, sy, sr, col))
-
-    // Cute Graduation Cap tilted at top-left corner of first frame
-    const firstSlot = slots[0]
-    if (firstSlot) {
-      drawSticker(
-        ctx,
-        capImg,
-        firstSlot.x + 42,
-        firstSlot.y + 8,
-        isStrip ? 112 : 130,
-        -14,
-        true,
-      )
-    }
-
-    // Graduation Teddy Bear sitting snugly in the bottom-right corner of the footer
-    drawSticker(
-      ctx,
-      bearImg,
-      canvasW - (isStrip ? 114 : 162),
-      footerCenterY + 8,
-      isStrip ? 128 : 148,
-      5,
-      true,
-    )
-
-    // Clean Korean Boutique Footer
-    const textCenterX = isStrip ? canvasW * 0.41 : canvasW * 0.44
-    ctx.textAlign = 'center'
-    ctx.fillStyle = '#3B587E'
-    ctx.font = `400 ${isStrip ? 68 : 78}px "Great Vibes", cursive`
-    ctx.fillText(config.scriptTitle, textCenterX, footerCenterY - 22)
-
-    ctx.fillStyle = '#2B3A4E'
-    ctx.font = `italic 400 ${isStrip ? 26 : 30}px "Newsreader", Georgia, serif`
-    ctx.fillText(guestName, textCenterX, footerCenterY + 34)
-
-    ctx.fillStyle = '#6E88AA'
-    ctx.font = `500 ${isStrip ? 17 : 19}px "Manrope", sans-serif`
-    ctx.fillText(
-      `${config.dateDots}  ·  CLASS OF 2026`,
-      textCenterX,
-      footerCenterY + 70,
-    )
-  } else {
-    // Velvet Wine Ticket Stub Footer ("Special Day")
-    const stubMidY = footerTopY + 34 + (footerH - 34) / 2
-
-    // Graduation cap sticker near top-right corner of last photo / stub
-    drawSticker(
-      ctx,
-      capImg,
-      canvasW - (isStrip ? 102 : 138),
-      footerTopY - 8,
-      isStrip ? 110 : 128,
-      12,
-      true,
-    )
-
-    ctx.textAlign = 'center'
-    ctx.fillStyle = '#E8D9BF'
-    ctx.font = `400 ${isStrip ? 68 : 76}px "Great Vibes", cursive`
-    ctx.fillText('Special Day', canvasW / 2, stubMidY - 46)
-
-    ctx.fillStyle = '#FFFFFF'
-    ctx.font = `italic 300 ${isStrip ? 27 : 30}px "Newsreader", Georgia, serif`
-    ctx.fillText(guestName, canvasW / 2, stubMidY + 6)
-
-    ctx.fillStyle = 'rgba(232, 217, 191, 0.78)'
-    ctx.font = `500 ${isStrip ? 16 : 18}px "Manrope", sans-serif`
-    ctx.fillText(
-      `${config.dateDots}  ·  ${config.venueName.toUpperCase()}`,
-      canvasW / 2,
-      stubMidY + 42,
-    )
-
-    // Authentic miniature ticket barcode at bottom of stub
-    const barW = isStrip ? 240 : 310
-    drawMiniBarcode(
-      ctx,
-      (canvasW - barW) / 2,
-      stubMidY + 66,
-      barW,
-      isStrip ? 32 : 34,
-      'rgba(232, 217, 191, 0.65)',
-    )
   }
 
   ctx.restore()

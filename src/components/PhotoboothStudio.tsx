@@ -8,6 +8,7 @@ import {
 } from 'react'
 import { AnimatePresence, motion } from 'framer-motion'
 import {
+  CalendarClock,
   Camera,
   Download,
   FlipHorizontal2,
@@ -15,6 +16,7 @@ import {
   RotateCcw,
   Sparkles,
   SwitchCamera,
+  Type,
   X,
 } from 'lucide-react'
 import { useInvitationConfig } from '../context/InvitationConfigContext'
@@ -26,6 +28,7 @@ import {
   getLayoutSpec,
   PHOTOBOOTH_FRAMES,
   PHOTOBOOTH_LAYOUTS,
+  QUICK_BOOTH_CAPTIONS,
   renderPhotoboothToCanvas,
   type FilmFilterKey,
   type PhotoboothFrameKey,
@@ -83,10 +86,12 @@ function LayoutMiniIcon({
 
 /**
  * Boutique Korean Photobooth Studio running 100% in the browser:
- * - 5 Standard Photobooth Layouts (4-Cut 2x6", 2x2 Grid 4x6", 3-Cut 2x6", 2-Cut 4x6", 2x3 Grid 4x6")
- * - 4 Pinterest-inspired Designer Frames featuring real hand-illustrated die-cut stickers
+ * - 5 Standard Photobooth Layouts (2x2 Grid 4x6", 4-Cut 2x6", 3-Cut 2x6", 2-Cut 4x6", 2x3 Grid 4x6")
+ * - 6 Pinterest-inspired Signature Designer Frames (Velvet Ribbon, Coquette Bear & Bouquet, Giấy Khen 2026,
+ *   Spotify Batch of 2026, Caramel Cinema Ticket, Airmail Postcard)
+ * - Live Custom Caption + Toggleable 35mm Analog Film Date Stamp ('27 08 15)
  * - Front/Back live camera with mirror toggle, iOS/Zalo inline recovery, 3-2-1 countdown & flash
- * - Unified WYSIWYG Canvas Preview & 300-DPI PNG Story/Print Export
+ * - Unified WYSIWYG Canvas Preview & 300-DPI PNG Export
  */
 export function PhotoboothStudio({
   guestName,
@@ -96,9 +101,11 @@ export function PhotoboothStudio({
   const [photos, setPhotos] = useState<(string | null)[]>(() =>
     Array.from({ length: MAX_SLOTS }, () => null),
   )
-  const [layoutKey, setLayoutKey] = useState<PhotoboothLayoutKey>('strip-4')
-  const [frameKey, setFrameKey] = useState<PhotoboothFrameKey>('coquette-bear')
+  const [layoutKey, setLayoutKey] = useState<PhotoboothLayoutKey>('grid-2x2')
+  const [frameKey, setFrameKey] = useState<PhotoboothFrameKey>('velvet-ribbon')
   const [filterKey, setFilterKey] = useState<FilmFilterKey>('kodak')
+  const [customCaption, setCustomCaption] = useState('')
+  const [showFilmDateStamp, setShowFilmDateStamp] = useState(true)
 
   const [isCameraActive, setIsCameraActive] = useState(false)
   const [cameraFacing, setCameraFacing] = useState<CameraFacing>('user')
@@ -119,7 +126,10 @@ export function PhotoboothStudio({
   const fallbackInviteCode = useMemo(() => generateInviteCode(), [])
 
   const activeLayout = useMemo(() => getLayoutSpec(layoutKey), [layoutKey])
-  const activeGeo = useMemo(() => getLayoutGeometry(layoutKey), [layoutKey])
+  const activeGeo = useMemo(
+    () => getLayoutGeometry(layoutKey, frameKey),
+    [layoutKey, frameKey],
+  )
   const activeFilter =
     FILM_FILTER_OPTIONS.find((item) => item.key === filterKey) ??
     FILM_FILTER_OPTIONS[0]
@@ -158,7 +168,8 @@ export function PhotoboothStudio({
     if (!canvas) return
     let cancelled = false
 
-    const renderScale = layoutKey === 'strip-4' || layoutKey === 'strip-3' ? 0.65 : 0.55
+    const renderScale =
+      layoutKey === 'strip-4' || layoutKey === 'strip-3' ? 0.65 : 0.56
 
     void renderPhotoboothToCanvas({
       canvas,
@@ -167,6 +178,8 @@ export function PhotoboothStudio({
       filterCss: activeFilter.cssFilter,
       photos,
       guestName,
+      customCaption,
+      showFilmDateStamp,
       config,
       qrTargetUrl,
       renderScale,
@@ -182,6 +195,8 @@ export function PhotoboothStudio({
     activeFilter.cssFilter,
     photos,
     guestName,
+    customCaption,
+    showFilmDateStamp,
     config,
     qrTargetUrl,
     fontsReadyTick,
@@ -556,6 +571,8 @@ export function PhotoboothStudio({
         filterCss: activeFilter.cssFilter,
         photos,
         guestName,
+        customCaption,
+        showFilmDateStamp,
         config,
         qrTargetUrl,
         renderScale: 1,
@@ -606,8 +623,8 @@ export function PhotoboothStudio({
           Photobooth Kỷ Yếu Mini
         </h2>
         <p className="mx-auto mt-1.5 max-w-[320px] text-[12.5px] leading-relaxed font-light text-muted">
-          Chọn bố cục chuẩn Photobooth và mẫu khung yêu thích để chụp ngay hoặc
-          ghép ảnh kỷ niệm
+          Chọn chuẩn khung Photobooth, mẫu thiết kế độc quyền và dòng chữ riêng
+          của bạn
         </p>
       </motion.header>
 
@@ -682,7 +699,6 @@ export function PhotoboothStudio({
               className="booth-video pointer-events-none block aspect-[4/3] w-full object-cover select-none"
             />
 
-            {/* Top Viewfinder Bar: Active Lens Label + Mirror Toggle + Front/Back Switcher */}
             <div className="pointer-events-none absolute inset-x-0 top-2.5 flex items-center justify-between gap-2 px-3">
               <span className="rounded-full bg-obsidian/65 px-2.5 py-1 font-geo text-[9.5px] font-medium tracking-[0.14em] text-champagne-soft uppercase backdrop-blur-md">
                 {cameraFacing === 'user' ? 'Cam trước' : 'Cam sau'}
@@ -731,7 +747,6 @@ export function PhotoboothStudio({
               </div>
             </div>
 
-            {/* White camera shutter flash */}
             <AnimatePresence>
               {showFlash && (
                 <motion.div
@@ -744,7 +759,6 @@ export function PhotoboothStudio({
               )}
             </AnimatePresence>
 
-            {/* 3-2-1 Countdown Overlay */}
             <AnimatePresence>
               {countdown !== null && (
                 <motion.div
@@ -780,7 +794,7 @@ export function PhotoboothStudio({
       {/* Step 1: Standard Photobooth Layouts */}
       <div className="mt-6 text-left">
         <p className="mb-2 text-center font-geo text-[9.5px] font-medium tracking-[0.22em] text-muted uppercase">
-          Bố cục chuẩn Photobooth
+          1. Bố cục chuẩn Photobooth
         </p>
         <div className="no-scrollbar flex gap-2 overflow-x-auto pb-1">
           {PHOTOBOOTH_LAYOUTS.map((item) => {
@@ -818,10 +832,10 @@ export function PhotoboothStudio({
         </div>
       </div>
 
-      {/* Step 2: Designer Boutique Frames (Mẫu #1 Ruy Băng & Gấu mặc định) */}
+      {/* Step 2: 6 Pinterest-Grade Boutique Frames */}
       <div className="mt-4">
         <p className="mb-2 text-center font-geo text-[9.5px] font-medium tracking-[0.22em] text-muted uppercase">
-          Mẫu khung thiết kế
+          2. Bộ sưu tập 6 mẫu khung thiết kế
         </p>
         <div className="grid grid-cols-2 gap-2">
           {PHOTOBOOTH_FRAMES.map((frame) => {
@@ -865,7 +879,7 @@ export function PhotoboothStudio({
         </div>
       </div>
 
-      {/* Step 3: Film Color Filters */}
+      {/* Step 3: Film Color Filters + 35mm Date Stamp Toggle */}
       <div className="mt-4 flex flex-wrap items-center justify-center gap-1.5">
         {FILM_FILTER_OPTIONS.map((opt) => {
           const active = filterKey === opt.key
@@ -885,19 +899,82 @@ export function PhotoboothStudio({
             </button>
           )
         })}
+
+        <button
+          type="button"
+          onClick={() => setShowFilmDateStamp((prev) => !prev)}
+          aria-pressed={showFilmDateStamp}
+          className={`inline-flex cursor-pointer items-center gap-1 rounded-full border px-3 py-1 text-[11px] font-medium transition-colors ${
+            showFilmDateStamp
+              ? 'border-champagne bg-champagne/15 text-ink'
+              : 'border-ink/12 bg-canvas text-muted hover:text-ink'
+          }`}
+        >
+          <CalendarClock className="h-3 w-3 text-champagne" strokeWidth={1.8} />
+          <span>Dấu ngày 35mm</span>
+        </button>
+      </div>
+
+      {/* Step 4: Custom Caption Printed Live Onto The Frame */}
+      <div className="mx-auto mt-3.5 max-w-[350px] space-y-2 text-left">
+        <div className="relative">
+          <Type
+            className="pointer-events-none absolute top-1/2 left-3 h-3.5 w-3.5 -translate-y-1/2 text-champagne"
+            strokeWidth={1.7}
+          />
+          <input
+            type="text"
+            maxLength={36}
+            value={customCaption}
+            onChange={(e) => setCustomCaption(e.target.value)}
+            placeholder="Viết dòng chữ in lên khung ảnh (tùy chọn)..."
+            aria-label="Dòng chữ in lên khung photobooth"
+            className="w-full rounded-full border border-ink/12 bg-canvas py-2 pr-8 pl-8.5 text-[12px] text-ink placeholder:text-muted/60 focus:border-champagne focus:outline-none"
+          />
+          {customCaption && (
+            <button
+              type="button"
+              onClick={() => setCustomCaption('')}
+              aria-label="Xóa dòng chữ"
+              className="absolute top-1/2 right-2.5 flex h-5 w-5 -translate-y-1/2 cursor-pointer items-center justify-center rounded-full text-muted hover:text-ink"
+            >
+              <X className="h-3 w-3" />
+            </button>
+          )}
+        </div>
+
+        <div className="no-scrollbar flex gap-1.5 overflow-x-auto pb-0.5">
+          {QUICK_BOOTH_CAPTIONS.map((chip) => {
+            const active = customCaption === chip
+            return (
+              <button
+                key={chip}
+                type="button"
+                onClick={() => setCustomCaption(active ? '' : chip)}
+                className={`shrink-0 cursor-pointer rounded-full border px-2.5 py-1 text-[10.5px] transition-colors ${
+                  active
+                    ? 'border-obsidian bg-obsidian text-white'
+                    : 'border-ink/10 bg-canvas/85 text-muted hover:border-champagne hover:text-ink'
+                }`}
+              >
+                {chip}
+              </button>
+            )
+          })}
+        </div>
       </div>
 
       {/* Live WYSIWYG Printed Photobooth Preview with Interactive Photo Slot Hitboxes */}
       <motion.div
         key={`${layoutKey}-${frameKey}`}
-        initial={{ opacity: 0.75, scale: 0.985 }}
+        initial={{ opacity: 0.78, scale: 0.985 }}
         animate={{ opacity: 1, scale: 1 }}
         transition={{ duration: 0.35, ease: EASE_CINEMA }}
         style={{ maxWidth: `${activeLayout.previewMaxWidth}px` }}
         className="relative mx-auto mt-6 w-full"
       >
         <div
-          className="relative w-full drop-shadow-[0_22px_36px_rgba(26,27,30,0.22)]"
+          className="relative w-full drop-shadow-[0_24px_38px_rgba(26,27,30,0.24)]"
           style={{
             aspectRatio: `${activeGeo.canvasW} / ${activeGeo.canvasH}`,
           }}
