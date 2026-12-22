@@ -48,6 +48,18 @@
   filter: contrast(1.02) saturate(0.95);
 }
 
+/* Hide native iOS/WebKit inline video overlay controls so live camera never prompts fullscreen */
+.booth-video::-webkit-media-controls,
+.booth-video::-webkit-media-controls-enclosure,
+.booth-video::-webkit-media-controls-panel,
+.booth-video::-webkit-media-controls-play-button,
+.booth-video::-webkit-media-controls-start-playback-button {
+  display: none !important;
+  -webkit-appearance: none !important;
+  opacity: 0 !important;
+  pointer-events: none !important;
+}
+
 /* Hide scrollbars cleanly */
 .no-scrollbar {
   -ms-overflow-style: none;

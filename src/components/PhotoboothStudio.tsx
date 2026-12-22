@@ -9,6 +9,7 @@ import { AnimatePresence, motion } from 'framer-motion'
 import {
   Camera,
   Download,
+  FlipHorizontal2,
   ImagePlus,
   RotateCcw,
   Sparkles,
@@ -101,6 +102,7 @@ export function PhotoboothStudio({ guestName }: PhotoboothStudioProps) {
   const [stripTheme, setStripTheme] = useState<StripThemeKey>('obsidian')
   const [isCameraActive, setIsCameraActive] = useState(false)
   const [cameraFacing, setCameraFacing] = useState<CameraFacing>('user')
+  const [isMirrored, setIsMirrored] = useState(true)
   const [isSwitchingCamera, setIsSwitchingCamera] = useState(false)
   const [cameraError, setCameraError] = useState('')
   const [countdown, setCountdown] = useState<number | null>(null)
@@ -139,16 +141,73 @@ export function PhotoboothStudio({ guestName }: PhotoboothStudioProps) {
     }
   }, [stopCamera])
 
-  const attachStreamToVideo = useCallback((stream: MediaStream) => {
-    const bind = () => {
-      if (videoRef.current) {
-        videoRef.current.srcObject = stream
-        videoRef.current.play().catch(() => {})
+  const applyInlineVideoAttributes = useCallback((video: HTMLVideoElement) => {
+    video.muted = true
+    video.defaultMuted = true
+    video.playsInline = true
+    video.autoplay = true
+    video.controls = false
+    video.setAttribute('playsinline', 'true')
+    video.setAttribute('webkit-playsinline', 'true')
+    video.setAttribute('x5-playsinline', 'true')
+    video.setAttribute('x5-video-player-type', 'h5')
+    video.setAttribute('muted', '')
+    video.setAttribute('autoplay', '')
+    video.setAttribute('x-webkit-airplay', 'deny')
+  }, [])
+
+  // Pre-configure inline playback attributes on the always-mounted <video> node before any stream starts
+  useEffect(() => {
+    const video = videoRef.current
+    if (!video) return
+    applyInlineVideoAttributes(video)
+
+    const resumeIfStreaming = () => {
+      if (streamRef.current?.active && video.paused) {
+        video.muted = true
+        video.play().catch(() => {})
       }
     }
-    bind()
-    window.setTimeout(bind, 60)
-  }, [])
+
+    video.addEventListener('pause', resumeIfStreaming)
+    video.addEventListener('webkitendfullscreen', resumeIfStreaming)
+    return () => {
+      video.removeEventListener('pause', resumeIfStreaming)
+      video.removeEventListener('webkitendfullscreen', resumeIfStreaming)
+    }
+  }, [applyInlineVideoAttributes])
+
+  // Watchdog: keeps iOS Safari / Zalo in-app WKWebView live preview from freezing if OS pauses video
+  useEffect(() => {
+    if (!isCameraActive) return
+    const timer = window.setInterval(() => {
+      const video = videoRef.current
+      if (video && streamRef.current?.active && video.paused) {
+        video.muted = true
+        video.play().catch(() => {})
+      }
+    }, 600)
+    return () => window.clearInterval(timer)
+  }, [isCameraActive])
+
+  const attachStreamToVideo = useCallback(
+    (stream: MediaStream) => {
+      const bind = () => {
+        const video = videoRef.current
+        if (!video) return
+        applyInlineVideoAttributes(video)
+        if (video.srcObject !== stream) {
+          video.srcObject = stream
+        }
+        video.play().catch(() => {})
+      }
+      window.requestAnimationFrame(() => {
+        bind()
+        window.setTimeout(bind, 120)
+      })
+    },
+    [applyInlineVideoAttributes],
+  )
 
   const openCameraWithFacing = useCallback(
     async (targetFacing: CameraFacing, strictSwitch = false) => {
@@ -192,6 +251,7 @@ export function PhotoboothStudio({ guestName }: PhotoboothStudioProps) {
         const stream = await requestStream(targetFacing, strictSwitch)
         streamRef.current = stream
         setCameraFacing(targetFacing)
+        setIsMirrored(targetFacing === 'user')
         setIsCameraActive(true)
         attachStreamToVideo(stream)
       } catch {
@@ -220,6 +280,7 @@ export function PhotoboothStudio({ guestName }: PhotoboothStudioProps) {
               })
               streamRef.current = altStream
               setCameraFacing(targetFacing)
+              setIsMirrored(targetFacing === 'user')
               setIsCameraActive(true)
               attachStreamToVideo(altStream)
               return
@@ -281,8 +342,8 @@ export function PhotoboothStudio({ guestName }: PhotoboothStudioProps) {
     const ctx = canvas.getContext('2d')
     if (!ctx) return
 
-    // Mirror only for front selfie camera; keep back camera unflipped so scenes & text read naturally
-    if (cameraFacing === 'user') {
+    // Match live mirror state (default: mirrored for front selfie cam, normal for rear cam)
+    if (isMirrored) {
       ctx.translate(w, 0)
       ctx.scale(-1, 1)
     }
@@ -319,10 +380,14 @@ export function PhotoboothStudio({ guestName }: PhotoboothStudioProps) {
       }
       return next
     })
-  }, [cameraFacing, stopCamera])
+  }, [isMirrored, stopCamera])
 
   const handleCaptureWithCountdown = () => {
     if (countdown !== null) return
+    if (videoRef.current?.paused && streamRef.current?.active) {
+      videoRef.current.muted = true
+      videoRef.current.play().catch(() => {})
+    }
     setCountdown(3)
     let remaining = 3
     countdownTimerRef.current = window.setInterval(() => {
@@ -566,105 +631,124 @@ export function PhotoboothStudio({ guestName }: PhotoboothStudioProps) {
         </p>
       )}
 
-      {/* Live Camera Viewfinder (when active) */}
-      <AnimatePresence>
-        {isCameraActive && (
-          <motion.div
-            initial={{ opacity: 0, height: 0 }}
-            animate={{ opacity: 1, height: 'auto' }}
-            exit={{ opacity: 0, height: 0 }}
-            className="mt-5 overflow-hidden"
-          >
-            <div className="relative mx-auto overflow-hidden rounded-[10px] border border-ink/15 bg-black shadow-lg">
-              <div className="relative">
-                <video
-                  ref={videoRef}
-                  autoPlay
-                  playsInline
-                  muted
-                  style={{ filter: activeFilter.cssFilter }}
-                  className={`aspect-[4/3] w-full object-cover ${
-                    cameraFacing === 'user' ? '-scale-x-100' : ''
-                  }`}
-                />
+      {/* Live Camera Viewfinder (always mounted so iOS/Zalo WKWebView honors inline playback before stream attaches) */}
+      <div className={isCameraActive ? 'mt-5 block' : 'hidden'}>
+        <div className="relative mx-auto overflow-hidden rounded-[10px] border border-ink/15 bg-black shadow-lg">
+          <div className="relative overflow-hidden">
+            <video
+              ref={videoRef}
+              autoPlay
+              playsInline
+              muted
+              controls={false}
+              disablePictureInPicture
+              disableRemotePlayback
+              onLoadedMetadata={(e) => {
+                e.currentTarget.muted = true
+                e.currentTarget.play().catch(() => {})
+              }}
+              style={{
+                filter: activeFilter.cssFilter,
+                transform: isMirrored ? 'scaleX(-1)' : 'none',
+                WebkitTransform: isMirrored ? 'scaleX(-1)' : 'none',
+              }}
+              className="booth-video pointer-events-none block aspect-[4/3] w-full object-cover select-none"
+            />
 
-                {/* Top Viewfinder Bar: Active Lens Label + Front/Back Switcher */}
-                <div className="pointer-events-none absolute inset-x-0 top-2.5 flex items-center justify-between px-3">
-                  <span className="rounded-full bg-obsidian/65 px-2.5 py-1 font-geo text-[9.5px] font-medium tracking-[0.14em] text-champagne-soft uppercase backdrop-blur-md">
-                    {cameraFacing === 'user' ? 'Cam trước' : 'Cam sau'}
-                  </span>
-                  <button
-                    type="button"
-                    onClick={() => void handleSwitchCamera()}
-                    disabled={isSwitchingCamera || countdown !== null}
-                    aria-label={
-                      cameraFacing === 'user'
-                        ? 'Chuyển sang camera sau'
-                        : 'Chuyển sang camera trước'
-                    }
-                    className="pointer-events-auto inline-flex cursor-pointer items-center gap-1.5 rounded-full border border-white/25 bg-obsidian/70 px-3 py-1.5 text-[11px] font-medium text-white backdrop-blur-md transition-colors hover:bg-obsidian/90 disabled:opacity-50"
-                  >
-                    <SwitchCamera
-                      className="h-3.5 w-3.5 text-champagne-soft"
-                      strokeWidth={1.7}
-                    />
-                    <span>
-                      {isSwitchingCamera
-                        ? 'Đang đổi...'
-                        : cameraFacing === 'user'
-                          ? 'Cam sau'
-                          : 'Cam trước'}
-                    </span>
-                  </button>
-                </div>
+            {/* Top Viewfinder Bar: Active Lens Label + Mirror Toggle + Front/Back Switcher */}
+            <div className="pointer-events-none absolute inset-x-0 top-2.5 flex items-center justify-between gap-2 px-3">
+              <span className="rounded-full bg-obsidian/65 px-2.5 py-1 font-geo text-[9.5px] font-medium tracking-[0.14em] text-champagne-soft uppercase backdrop-blur-md">
+                {cameraFacing === 'user' ? 'Cam trước' : 'Cam sau'}
+              </span>
 
-                {/* White camera shutter flash */}
-                <AnimatePresence>
-                  {showFlash && (
-                    <motion.div
-                      initial={{ opacity: 0.95 }}
-                      animate={{ opacity: 0 }}
-                      exit={{ opacity: 0 }}
-                      transition={{ duration: 0.2 }}
-                      className="pointer-events-none absolute inset-0 bg-white"
-                    />
-                  )}
-                </AnimatePresence>
-
-                {/* 3-2-1 Countdown Overlay */}
-                <AnimatePresence>
-                  {countdown !== null && (
-                    <motion.div
-                      key={countdown}
-                      initial={{ scale: 1.5, opacity: 0 }}
-                      animate={{ scale: 1, opacity: 1 }}
-                      exit={{ scale: 0.8, opacity: 0 }}
-                      transition={{ duration: 0.35 }}
-                      className="pointer-events-none absolute inset-0 flex items-center justify-center bg-black/25 font-geo text-[64px] font-extralight text-white drop-shadow-lg"
-                    >
-                      {countdown}
-                    </motion.div>
-                  )}
-                </AnimatePresence>
-              </div>
-
-              <div className="flex items-center justify-between bg-obsidian/90 px-4 py-2.5 text-white">
-                <span className="font-geo text-[10px] tracking-[0.18em] text-champagne-soft uppercase tabular-nums">
-                  Đã chụp {filledCount} / 3 khung
-                </span>
+              <div className="pointer-events-auto flex items-center gap-1.5">
                 <button
                   type="button"
-                  onClick={handleCaptureWithCountdown}
+                  onClick={() => setIsMirrored((prev) => !prev)}
                   disabled={countdown !== null}
-                  className="cursor-pointer rounded-full bg-champagne px-4 py-1.5 font-geo text-[10.5px] font-medium tracking-[0.14em] text-white uppercase transition-opacity hover:opacity-90 disabled:opacity-50"
+                  aria-label="Lật gương khung hình camera"
+                  title="Lật gương"
+                  className={`inline-flex cursor-pointer items-center gap-1 rounded-full border px-2.5 py-1.5 text-[11px] font-medium backdrop-blur-md transition-colors disabled:opacity-50 ${
+                    isMirrored
+                      ? 'border-champagne-soft/45 bg-obsidian/80 text-champagne-soft'
+                      : 'border-white/25 bg-obsidian/65 text-white/90 hover:bg-obsidian/85'
+                  }`}
                 >
-                  {countdown !== null ? 'Chuẩn bị...' : 'Chụp (3 giây)'}
+                  <FlipHorizontal2 className="h-3.5 w-3.5" strokeWidth={1.7} />
+                  <span>Lật</span>
+                </button>
+
+                <button
+                  type="button"
+                  onClick={() => void handleSwitchCamera()}
+                  disabled={isSwitchingCamera || countdown !== null}
+                  aria-label={
+                    cameraFacing === 'user'
+                      ? 'Chuyển sang camera sau'
+                      : 'Chuyển sang camera trước'
+                  }
+                  className="inline-flex cursor-pointer items-center gap-1.5 rounded-full border border-white/25 bg-obsidian/70 px-3 py-1.5 text-[11px] font-medium text-white backdrop-blur-md transition-colors hover:bg-obsidian/90 disabled:opacity-50"
+                >
+                  <SwitchCamera
+                    className="h-3.5 w-3.5 text-champagne-soft"
+                    strokeWidth={1.7}
+                  />
+                  <span>
+                    {isSwitchingCamera
+                      ? 'Đang đổi...'
+                      : cameraFacing === 'user'
+                        ? 'Cam sau'
+                        : 'Cam trước'}
+                  </span>
                 </button>
               </div>
             </div>
-          </motion.div>
-        )}
-      </AnimatePresence>
+
+            {/* White camera shutter flash */}
+            <AnimatePresence>
+              {showFlash && (
+                <motion.div
+                  initial={{ opacity: 0.95 }}
+                  animate={{ opacity: 0 }}
+                  exit={{ opacity: 0 }}
+                  transition={{ duration: 0.2 }}
+                  className="pointer-events-none absolute inset-0 bg-white"
+                />
+              )}
+            </AnimatePresence>
+
+            {/* 3-2-1 Countdown Overlay */}
+            <AnimatePresence>
+              {countdown !== null && (
+                <motion.div
+                  key={countdown}
+                  initial={{ scale: 1.5, opacity: 0 }}
+                  animate={{ scale: 1, opacity: 1 }}
+                  exit={{ scale: 0.8, opacity: 0 }}
+                  transition={{ duration: 0.35 }}
+                  className="pointer-events-none absolute inset-0 flex items-center justify-center bg-black/25 font-geo text-[64px] font-extralight text-white drop-shadow-lg"
+                >
+                  {countdown}
+                </motion.div>
+              )}
+            </AnimatePresence>
+          </div>
+
+          <div className="flex items-center justify-between bg-obsidian/90 px-4 py-2.5 text-white">
+            <span className="font-geo text-[10px] tracking-[0.18em] text-champagne-soft uppercase tabular-nums">
+              Đã chụp {filledCount} / 3 khung
+            </span>
+            <button
+              type="button"
+              onClick={handleCaptureWithCountdown}
+              disabled={countdown !== null}
+              className="cursor-pointer rounded-full bg-champagne px-4 py-1.5 font-geo text-[10.5px] font-medium tracking-[0.14em] text-white uppercase transition-opacity hover:opacity-90 disabled:opacity-50"
+            >
+              {countdown !== null ? 'Chuẩn bị...' : 'Chụp (3 giây)'}
+            </button>
+          </div>
+        </div>
+      </div>
 
       {/* Filter & Strip Frame Controls */}
       <div className="mt-5 flex flex-col items-center gap-2">
