@@ -186,12 +186,12 @@ export function EditorialIntro({ guestName }: EditorialIntroProps) {
           >
             <motion.img
               src={config.spreadLeftImage}
-              alt="Góc thư viện giảng đường ngập nắng"
+              alt="Tân cử nhân cầm bằng tốt nghiệp bên cột biểu tượng HUB Thủ Đức"
               initial={{ scale: 1.14 }}
               whileInView={{ scale: 1 }}
               viewport={{ once: true, amount: 0.25 }}
               transition={{ duration: 1.15, ease: EASE_CINEMA }}
-              className="editorial-photo h-full w-full object-cover object-center transition-transform duration-700 hover:scale-[1.04]"
+              className="editorial-photo h-full w-full object-cover object-[50%_68%] transition-transform duration-700 hover:scale-[1.04]"
             />
           </motion.div>
           <figcaption className="flex items-center justify-between pt-0.5 font-geo text-[9px] font-medium tracking-[0.2em] text-muted uppercase">
@@ -217,7 +217,7 @@ export function EditorialIntro({ guestName }: EditorialIntroProps) {
           >
             <motion.img
               src={config.spreadRightImage}
-              alt="Sổ tay và ly cà phê trong những buổi học nhóm"
+              alt="Khoảnh khắc rạng rỡ cầm bằng cử nhân trên sân trường HUB"
               initial={{ scale: 1.14 }}
               whileInView={{ scale: 1 }}
               viewport={{ once: true, amount: 0.25 }}

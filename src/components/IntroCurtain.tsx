@@ -102,8 +102,8 @@ export function IntroCurtain({
             className="h-full w-full"
           >
             <img
-              src={config.heroImage}
-              alt="Ảnh mở đầu lễ tốt nghiệp"
+              src={config.introCoverImage || config.heroImage}
+              alt="Kỷ vật bằng cử nhân, dải sash đỏ và hoa tốt nghiệp"
               draggable={false}
               className="editorial-photo animate-ken-burns h-full w-full object-cover object-center select-none"
             />

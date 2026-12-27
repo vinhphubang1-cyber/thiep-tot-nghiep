@@ -190,8 +190,8 @@ export function ClosingPortrait({ wishes, onOpenRsvp }: ClosingPortraitProps) {
           >
             <img
               src={config.closingImage}
-              alt="Ảnh tốt nghiệp dưới ánh nắng hoàng hôn"
-              className="editorial-photo animate-ken-burns h-full w-full object-cover object-center"
+              alt="Khoảnh khắc hướng về mái trường HUB khép lại bốn năm đại học"
+              className="editorial-photo animate-ken-burns h-full w-full object-cover object-[50%_42%]"
             />
           </motion.div>
 
@@ -208,7 +208,7 @@ export function ClosingPortrait({ wishes, onOpenRsvp }: ClosingPortraitProps) {
           />
 
           {/* Layered Closing Thank You Overlay with Staggered Poetic Reveal */}
-          <div className="absolute inset-x-0 bottom-0 px-7 pb-32 text-center text-white">
+          <div className="absolute inset-x-0 bottom-0 px-7 pb-24 text-center text-white">
             <motion.p
               initial={{ opacity: 0, y: 24, scale: 0.95 }}
               whileInView={{ opacity: 1, y: 0, scale: 1 }}

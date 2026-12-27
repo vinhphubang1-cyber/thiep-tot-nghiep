@@ -167,6 +167,7 @@ export interface InvitationConfig {
   closingScriptWord: string
   closingMessage: string
 
+  introCoverImage: string
   heroImage: string
   spreadLeftImage: string
   spreadRightImage: string
@@ -200,7 +201,7 @@ export const DEFAULT_INVITATION_CONFIG: InvitationConfig = {
     'Những cột mốc nhỏ gói trọn cả một hành trình trưởng thành rực rỡ.',
   achievementsQuote:
     'Bốn năm không chỉ là tấm bằng, mà là phiên bản vững vàng hơn của chính mình.',
-  achievementsCutoutImage: '/assets/stickers/graduate-cutout-sample.png',
+  achievementsCutoutImage: '/assets/stickers/pbv-cutout.png',
   achievements: DEFAULT_ACHIEVEMENTS.map((a) => ({ ...a })),
 
   secretNoteEyebrow: 'SECRET NOTE · BÍ MẬT NHỎ',
@@ -237,6 +238,7 @@ export const DEFAULT_INVITATION_CONFIG: InvitationConfig = {
   closingScriptWord: CLOSING_SECTION.scriptWord,
   closingMessage: CLOSING_SECTION.message,
 
+  introCoverImage: INVITATION_INFO.introCoverImage,
   heroImage: INVITATION_INFO.heroImage,
   spreadLeftImage: INVITATION_INFO.spreadLeftImage,
   spreadRightImage: INVITATION_INFO.spreadRightImage,
@@ -254,6 +256,8 @@ export function mergeInvitationConfig(
   return {
     ...base,
     ...override,
+    introCoverImage:
+      override.introCoverImage?.trim() || base.introCoverImage,
     beforeAfter: {
       ...base.beforeAfter,
       ...(override.beforeAfter ?? {}),
