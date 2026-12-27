@@ -11,13 +11,19 @@ import {
   CalendarClock,
   Camera,
   Check,
+  ChevronLeft,
+  ChevronRight,
   Download,
+  Expand,
   FlipHorizontal2,
+  Frame,
   ImagePlus,
+  LayoutGrid,
+  Music,
   RotateCcw,
   Send,
+  SlidersHorizontal,
   Sparkles,
-  Music,
   SwitchCamera,
   Type,
   X,
@@ -43,7 +49,7 @@ import {
   type PhotoboothFrameKey,
   type PhotoboothLayoutKey,
 } from '../utils/photoboothTemplates'
-import { playCameraShutter, playRevealChime } from '../utils/soundEffects'
+import { playCameraShutter, playQuietPress, playRevealChime } from '../utils/soundEffects'
 
 interface PhotoboothStudioProps {
   guestName: string
@@ -56,9 +62,27 @@ interface PhotoboothStudioProps {
 }
 
 type CameraFacing = 'user' | 'environment'
+type BoothToolTab = 'frame' | 'layout' | 'filter' | 'caption'
 
 const MAX_SLOTS = 6
 const EASE_CINEMA = [0.22, 1, 0.36, 1] as const
+
+const SHORT_FRAME_LABELS: Record<PhotoboothFrameKey, string> = {
+  'velvet-ribbon': 'Nhung Đỏ',
+  'coquette-bouquet': 'Gấu & Hoa',
+  'giay-khen': 'Giấy Khen',
+  'spotify-2026': 'Spotify',
+  'cinema-caramel': 'Vé Phim',
+  'airmail-saigon': 'Bưu Thiếp',
+}
+
+const SHORT_LAYOUT_LABELS: Record<PhotoboothLayoutKey, string> = {
+  'grid-2x2': '2×2',
+  'strip-4': '4-Cut',
+  'strip-3': '3-Cut',
+  'big-2': '2-Cut',
+  'grid-2x3': '2×3',
+}
 
 function LayoutMiniIcon({
   cols,
@@ -74,7 +98,7 @@ function LayoutMiniIcon({
     <span
       aria-hidden="true"
       className={`inline-grid rounded-[3px] border p-[2px] ${
-        isStrip ? 'h-[26px] w-[13px]' : 'h-[26px] w-[20px]'
+        isStrip ? 'h-[24px] w-[12px]' : 'h-[24px] w-[18px]'
       } ${
         active
           ? 'border-champagne-soft/80 bg-white/10'
@@ -99,13 +123,11 @@ function LayoutMiniIcon({
 }
 
 /**
- * Boutique Korean Photobooth Studio running 100% in the browser:
- * - 5 Standard Photobooth Layouts (2x2 Grid 4x6", 4-Cut 2x6", 3-Cut 2x6", 2-Cut 4x6", 2x3 Grid 4x6")
- * - 6 Pinterest-inspired Signature Designer Frames (Velvet Ribbon, Coquette Bear & Bouquet, Giấy Khen 2026,
- *   Spotify Batch of 2026 synced with live music, Caramel Cinema Ticket, Airmail Postcard)
- * - Live Custom Caption + Toggleable 35mm Analog Film Date Stamp ('27 08 15)
- * - Front/Back live camera with mirror toggle, iOS/Zalo inline recovery, 3-2-1 countdown & flash
- * - Unified WYSIWYG Canvas Preview & 300-DPI PNG Export
+ * Compact Boutique Korean Photobooth Studio running 100% in the browser:
+ * - Single-screen Preview-First stage with quick prev/next frame arrows & full-screen zoom preview
+ * - Compact 4-tab thumb dock (Khung · Bố cục · Màu · Chữ) right below live WYSIWYG preview
+ * - 5 Standard Photobooth Layouts + 6 Pinterest Signature Frames + 4 Film Filters + 35mm Date Stamp
+ * - Front/Back live camera always mounted inline for iOS Safari & Zalo WKWebView compatibility
  */
 export function PhotoboothStudio({
   guestName,
@@ -125,6 +147,8 @@ export function PhotoboothStudio({
   const [filterKey, setFilterKey] = useState<FilmFilterKey>('kodak')
   const [customCaption, setCustomCaption] = useState('')
   const [showFilmDateStamp, setShowFilmDateStamp] = useState(true)
+  const [activeToolTab, setActiveToolTab] = useState<BoothToolTab>('frame')
+  const [zoomPreviewUrl, setZoomPreviewUrl] = useState<string | null>(null)
 
   const [isCameraActive, setIsCameraActive] = useState(false)
   const [cameraFacing, setCameraFacing] = useState<CameraFacing>('user')
@@ -153,12 +177,45 @@ export function PhotoboothStudio({
     () => getLayoutGeometry(layoutKey, frameKey),
     [layoutKey, frameKey],
   )
+  const activeFrameIndex = Math.max(
+    0,
+    PHOTOBOOTH_FRAMES.findIndex((item) => item.key === frameKey),
+  )
+  const activeFrameSpec =
+    PHOTOBOOTH_FRAMES[activeFrameIndex] ?? PHOTOBOOTH_FRAMES[0]
   const activeFilter =
     FILM_FILTER_OPTIONS.find((item) => item.key === filterKey) ??
     FILM_FILTER_OPTIONS[0]
 
   const visiblePhotos = photos.slice(0, activeLayout.count)
   const filledCount = visiblePhotos.filter(Boolean).length
+
+  // Keep stage snug (~300px tall for 4x6 grids, ~324px for tall 2x6 strips) while keeping 1:1 hitbox ratio
+  const isTallStrip = layoutKey === 'strip-4' || layoutKey === 'strip-3'
+  const stageTargetHeight = isTallStrip ? 324 : 300
+  const stageWidthPx = Math.min(
+    activeLayout.previewMaxWidth,
+    Math.round(stageTargetHeight * (activeGeo.canvasW / activeGeo.canvasH)),
+  )
+
+  const stepFrame = (delta: number) => {
+    playQuietPress()
+    const nextIdx =
+      (activeFrameIndex + delta + PHOTOBOOTH_FRAMES.length) %
+      PHOTOBOOTH_FRAMES.length
+    setFrameKey(PHOTOBOOTH_FRAMES[nextIdx].key)
+  }
+
+  const handleOpenZoomPreview = () => {
+    const canvas = previewCanvasRef.current
+    if (!canvas) return
+    playQuietPress()
+    try {
+      setZoomPreviewUrl(canvas.toDataURL('image/png'))
+    } catch {
+      // Ignore tainted canvas errors if any
+    }
+  }
 
   const qrTargetUrl = useMemo(() => {
     if (typeof window === 'undefined') {
@@ -715,497 +772,721 @@ export function PhotoboothStudio({
     <section
       id="photobooth-studio"
       aria-label="Trạm chụp ảnh Photobooth kỷ yếu nhiều khung chuẩn studio"
-      className="relative overflow-hidden bg-alabaster px-5 py-16 text-center"
+      className="relative overflow-hidden bg-alabaster px-4 py-12 text-center"
     >
+      {/* Compact Editorial Section Header */}
       <motion.header
-        initial={{ opacity: 0, y: 16 }}
+        initial={{ opacity: 0, y: 14 }}
         whileInView={{ opacity: 1, y: 0 }}
         viewport={{ once: true, amount: 0.35 }}
-        transition={{ duration: 0.85, ease: EASE_CINEMA }}
+        transition={{ duration: 0.8, ease: EASE_CINEMA }}
       >
         <p className="font-geo text-[9.5px] font-medium tracking-[0.28em] text-champagne uppercase">
           GRADUATION PHOTO BOOTH
         </p>
-        <h2 className="mt-1.5 font-serif text-[27px] leading-snug font-light text-ink">
+        <h2 className="mt-1 font-serif text-[26px] leading-snug font-light text-ink">
           Photobooth Kỷ Yếu Mini
         </h2>
-        <p className="mx-auto mt-1.5 max-w-[320px] text-[12.5px] leading-relaxed font-light text-muted">
-          Chọn chuẩn khung Photobooth, mẫu thiết kế độc quyền và dòng chữ riêng
-          của bạn
+        <p className="mx-auto mt-1 max-w-[320px] text-[12px] leading-relaxed font-light text-muted">
+          Chụp ảnh hoặc tải ảnh từ máy, đổi mẫu khung xem trực tiếp ngay dưới đây
         </p>
       </motion.header>
 
-      {/* Studio Capture / Upload Action Bar */}
-      <div className="mt-6 flex flex-wrap items-center justify-center gap-2">
-        <button
-          type="button"
-          onClick={isCameraActive ? stopCamera : handleOpenCamera}
-          className="cta-sheen inline-flex cursor-pointer items-center gap-1.5 rounded-full bg-obsidian px-4 py-2 text-[11.5px] font-medium text-white shadow-sm transition-opacity hover:opacity-92"
-        >
-          <Camera className="h-3.5 w-3.5 text-champagne-soft" strokeWidth={1.7} />
-          <span>{isCameraActive ? 'Tắt camera' : 'Mở camera chụp'}</span>
-        </button>
+      {/* Unified Compact Studio Console Card — fits comfortably in a single viewport */}
+      <div className="mt-5 rounded-[18px] border border-ink/8 bg-canvas p-3 shadow-[0_20px_50px_-28px_rgba(26,27,30,0.18)]">
+        {/* Row 1: Single-line Capture / Upload / Quick Demo Bar */}
+        <div className="flex items-center justify-between gap-1.5">
+          <div className="flex items-center gap-1.5">
+            <button
+              type="button"
+              onClick={isCameraActive ? stopCamera : handleOpenCamera}
+              className="cta-sheen inline-flex cursor-pointer items-center gap-1.5 rounded-full bg-obsidian px-3.5 py-1.5 text-[11px] font-medium text-white shadow-xs transition-opacity hover:opacity-92"
+            >
+              <Camera
+                className="h-3.5 w-3.5 text-champagne-soft"
+                strokeWidth={1.75}
+              />
+              <span>{isCameraActive ? 'Tắt cam' : 'Mở camera'}</span>
+            </button>
 
-        <button
-          type="button"
-          onClick={() => openFilePickerForSlot(null)}
-          className="inline-flex cursor-pointer items-center gap-1.5 rounded-full border border-ink/20 bg-canvas px-4 py-2 text-[11.5px] font-medium text-ink transition-colors hover:border-ink"
-        >
-          <ImagePlus className="h-3.5 w-3.5 text-champagne" strokeWidth={1.7} />
-          <span>Chọn ảnh từ máy</span>
-        </button>
+            <button
+              type="button"
+              onClick={() => openFilePickerForSlot(null)}
+              className="inline-flex cursor-pointer items-center gap-1.5 rounded-full border border-ink/15 bg-alabaster/75 px-3 py-1.5 text-[11px] font-medium text-ink transition-colors hover:border-ink"
+            >
+              <ImagePlus
+                className="h-3.5 w-3.5 text-champagne"
+                strokeWidth={1.75}
+              />
+              <span>Chọn ảnh</span>
+            </button>
+          </div>
 
-        {filledCount === 0 && (
-          <button
-            type="button"
-            onClick={handleFillSamplePhotos}
-            className="inline-flex cursor-pointer items-center gap-1 rounded-full border border-champagne/40 bg-canvas px-3.5 py-2 text-[11.5px] font-medium text-champagne transition-colors hover:border-champagne"
-          >
-            <Sparkles className="h-3 w-3" strokeWidth={1.7} />
-            <span>Thử ảnh mẫu</span>
-          </button>
+          <div className="flex items-center gap-1.5">
+            {filledCount === 0 ? (
+              <button
+                type="button"
+                onClick={handleFillSamplePhotos}
+                className="inline-flex cursor-pointer items-center gap-1 rounded-full border border-champagne/40 bg-alabaster/60 px-2.5 py-1.5 text-[11px] font-medium text-champagne transition-colors hover:border-champagne hover:bg-canvas"
+              >
+                <Sparkles className="h-3 w-3" strokeWidth={1.75} />
+                <span>Ảnh mẫu</span>
+              </button>
+            ) : (
+              <>
+                <span className="rounded-full bg-alabaster px-2.5 py-1 font-geo text-[10px] font-medium text-muted tabular-nums">
+                  {filledCount}/{activeLayout.count} ảnh
+                </span>
+                <button
+                  type="button"
+                  onClick={handleResetAll}
+                  aria-label="Xóa ảnh làm lại"
+                  title="Làm lại"
+                  className="flex h-7 w-7 cursor-pointer items-center justify-center rounded-full border border-ink/12 bg-alabaster/75 text-muted transition-colors hover:border-ink hover:text-ink"
+                >
+                  <RotateCcw className="h-3.5 w-3.5" strokeWidth={1.75} />
+                </button>
+              </>
+            )}
+          </div>
+
+          <input
+            ref={fileInputRef}
+            type="file"
+            accept="image/*"
+            multiple
+            onChange={handleFileUpload}
+            className="hidden"
+          />
+        </div>
+
+        {cameraError && (
+          <p className="mt-2.5 rounded-[8px] border border-accent-wine/20 bg-alabaster/70 px-3 py-1.5 text-[11px] leading-relaxed text-accent-wine">
+            {cameraError}
+          </p>
         )}
 
-        <input
-          ref={fileInputRef}
-          type="file"
-          accept="image/*"
-          multiple
-          onChange={handleFileUpload}
-          className="hidden"
-        />
-      </div>
+        {/* Row 2: Unified Visual Stage (Camera OR Live WYSIWYG Printed Preview) */}
+        <div className="relative mt-2.5 rounded-[12px] bg-alabaster/85 px-2.5 py-3">
+          {/* Live Camera Viewfinder (always mounted so iOS/Zalo WKWebView honors inline playback) */}
+          <div className={isCameraActive ? 'block' : 'hidden'}>
+            <div className="relative mx-auto overflow-hidden rounded-[10px] border border-ink/15 bg-black shadow-md">
+              <div className="relative overflow-hidden">
+                <video
+                  ref={videoRef}
+                  autoPlay
+                  playsInline
+                  muted
+                  controls={false}
+                  disablePictureInPicture
+                  disableRemotePlayback
+                  onLoadedMetadata={(e) => {
+                    e.currentTarget.muted = true
+                    e.currentTarget.play().catch(() => {})
+                  }}
+                  style={{
+                    filter: activeFilter.cssFilter,
+                    transform: isMirrored ? 'scaleX(-1)' : 'none',
+                    WebkitTransform: isMirrored ? 'scaleX(-1)' : 'none',
+                  }}
+                  className="booth-video pointer-events-none block aspect-[4/3] w-full object-cover select-none"
+                />
 
-      {cameraError && (
-        <p className="mx-auto mt-3 max-w-[330px] rounded-[8px] border border-accent-wine/20 bg-canvas px-3.5 py-2 text-[11.5px] leading-relaxed text-accent-wine">
-          {cameraError}
-        </p>
-      )}
-
-      {/* Live Camera Viewfinder (always mounted so iOS/Zalo WKWebView honors inline playback before stream attaches) */}
-      <div className={isCameraActive ? 'mt-5 block' : 'hidden'}>
-        <div className="relative mx-auto overflow-hidden rounded-[10px] border border-ink/15 bg-black shadow-lg">
-          <div className="relative overflow-hidden">
-            <video
-              ref={videoRef}
-              autoPlay
-              playsInline
-              muted
-              controls={false}
-              disablePictureInPicture
-              disableRemotePlayback
-              onLoadedMetadata={(e) => {
-                e.currentTarget.muted = true
-                e.currentTarget.play().catch(() => {})
-              }}
-              style={{
-                filter: activeFilter.cssFilter,
-                transform: isMirrored ? 'scaleX(-1)' : 'none',
-                WebkitTransform: isMirrored ? 'scaleX(-1)' : 'none',
-              }}
-              className="booth-video pointer-events-none block aspect-[4/3] w-full object-cover select-none"
-            />
-
-            <div className="pointer-events-none absolute inset-x-0 top-2.5 flex items-center justify-between gap-2 px-3">
-              <span className="rounded-full bg-obsidian/65 px-2.5 py-1 font-geo text-[9.5px] font-medium tracking-[0.14em] text-champagne-soft uppercase backdrop-blur-md">
-                {cameraFacing === 'user' ? 'Cam trước' : 'Cam sau'}
-              </span>
-
-              <div className="pointer-events-auto flex items-center gap-1.5">
-                <button
-                  type="button"
-                  onClick={() => setIsMirrored((prev) => !prev)}
-                  disabled={countdown !== null}
-                  aria-label="Lật gương khung hình camera"
-                  title="Lật gương"
-                  className={`inline-flex cursor-pointer items-center gap-1 rounded-full border px-2.5 py-1.5 text-[11px] font-medium backdrop-blur-md transition-colors disabled:opacity-50 ${
-                    isMirrored
-                      ? 'border-champagne-soft/45 bg-obsidian/80 text-champagne-soft'
-                      : 'border-white/25 bg-obsidian/65 text-white/90 hover:bg-obsidian/85'
-                  }`}
-                >
-                  <FlipHorizontal2 className="h-3.5 w-3.5" strokeWidth={1.7} />
-                  <span>Lật</span>
-                </button>
-
-                <button
-                  type="button"
-                  onClick={() => void handleSwitchCamera()}
-                  disabled={isSwitchingCamera || countdown !== null}
-                  aria-label={
-                    cameraFacing === 'user'
-                      ? 'Chuyển sang camera sau'
-                      : 'Chuyển sang camera trước'
-                  }
-                  className="inline-flex cursor-pointer items-center gap-1.5 rounded-full border border-white/25 bg-obsidian/70 px-3 py-1.5 text-[11px] font-medium text-white backdrop-blur-md transition-colors hover:bg-obsidian/90 disabled:opacity-50"
-                >
-                  <SwitchCamera
-                    className="h-3.5 w-3.5 text-champagne-soft"
-                    strokeWidth={1.7}
-                  />
-                  <span>
-                    {isSwitchingCamera
-                      ? 'Đang đổi...'
-                      : cameraFacing === 'user'
-                        ? 'Cam sau'
-                        : 'Cam trước'}
+                <div className="pointer-events-none absolute inset-x-0 top-2 flex items-center justify-between gap-2 px-2.5">
+                  <span className="rounded-full bg-obsidian/65 px-2.5 py-0.5 font-geo text-[9px] font-medium tracking-[0.14em] text-champagne-soft uppercase backdrop-blur-md">
+                    {cameraFacing === 'user' ? 'Cam trước' : 'Cam sau'}
                   </span>
-                </button>
+
+                  <div className="pointer-events-auto flex items-center gap-1.5">
+                    <button
+                      type="button"
+                      onClick={() => setIsMirrored((prev) => !prev)}
+                      disabled={countdown !== null}
+                      aria-label="Lật gương khung hình camera"
+                      title="Lật gương"
+                      className={`inline-flex cursor-pointer items-center gap-1 rounded-full border px-2 py-1 text-[10.5px] font-medium backdrop-blur-md transition-colors disabled:opacity-50 ${
+                        isMirrored
+                          ? 'border-champagne-soft/45 bg-obsidian/80 text-champagne-soft'
+                          : 'border-white/25 bg-obsidian/65 text-white/90 hover:bg-obsidian/85'
+                      }`}
+                    >
+                      <FlipHorizontal2 className="h-3 w-3" strokeWidth={1.7} />
+                      <span>Lật</span>
+                    </button>
+
+                    <button
+                      type="button"
+                      onClick={() => void handleSwitchCamera()}
+                      disabled={isSwitchingCamera || countdown !== null}
+                      aria-label={
+                        cameraFacing === 'user'
+                          ? 'Chuyển sang camera sau'
+                          : 'Chuyển sang camera trước'
+                      }
+                      className="inline-flex cursor-pointer items-center gap-1 rounded-full border border-white/25 bg-obsidian/70 px-2.5 py-1 text-[10.5px] font-medium text-white backdrop-blur-md transition-colors hover:bg-obsidian/90 disabled:opacity-50"
+                    >
+                      <SwitchCamera
+                        className="h-3 w-3 text-champagne-soft"
+                        strokeWidth={1.7}
+                      />
+                      <span>
+                        {isSwitchingCamera
+                          ? 'Đang đổi...'
+                          : cameraFacing === 'user'
+                            ? 'Cam sau'
+                            : 'Cam trước'}
+                      </span>
+                    </button>
+                  </div>
+                </div>
+
+                <AnimatePresence>
+                  {showFlash && (
+                    <motion.div
+                      initial={{ opacity: 0.95 }}
+                      animate={{ opacity: 0 }}
+                      exit={{ opacity: 0 }}
+                      transition={{ duration: 0.2 }}
+                      className="pointer-events-none absolute inset-0 bg-white"
+                    />
+                  )}
+                </AnimatePresence>
+
+                <AnimatePresence>
+                  {countdown !== null && (
+                    <motion.div
+                      key={countdown}
+                      initial={{ scale: 1.5, opacity: 0 }}
+                      animate={{ scale: 1, opacity: 1 }}
+                      exit={{ scale: 0.8, opacity: 0 }}
+                      transition={{ duration: 0.35 }}
+                      className="pointer-events-none absolute inset-0 flex items-center justify-center bg-black/25 font-geo text-[60px] font-extralight text-white drop-shadow-lg"
+                    >
+                      {countdown}
+                    </motion.div>
+                  )}
+                </AnimatePresence>
+              </div>
+
+              <div className="flex items-center justify-between gap-2 bg-obsidian/92 px-3 py-2 text-white">
+                <span className="font-geo text-[9.5px] tracking-[0.16em] text-champagne-soft uppercase tabular-nums">
+                  Đã chụp {filledCount}/{activeLayout.count}
+                </span>
+                <div className="flex items-center gap-1.5">
+                  {filledCount > 0 && (
+                    <button
+                      type="button"
+                      onClick={stopCamera}
+                      className="cursor-pointer rounded-full border border-white/25 px-3 py-1 text-[10.5px] font-medium text-white/90 hover:bg-white/10"
+                    >
+                      Xem khung
+                    </button>
+                  )}
+                  <button
+                    type="button"
+                    onClick={handleCaptureWithCountdown}
+                    disabled={countdown !== null}
+                    className="cursor-pointer rounded-full bg-champagne px-3.5 py-1 font-geo text-[10px] font-medium tracking-[0.14em] text-white uppercase transition-opacity hover:opacity-90 disabled:opacity-50"
+                  >
+                    {countdown !== null ? 'Chuẩn bị...' : 'Chụp (3s)'}
+                  </button>
+                </div>
               </div>
             </div>
 
-            <AnimatePresence>
-              {showFlash && (
-                <motion.div
-                  initial={{ opacity: 0.95 }}
-                  animate={{ opacity: 0 }}
-                  exit={{ opacity: 0 }}
-                  transition={{ duration: 0.2 }}
-                  className="pointer-events-none absolute inset-0 bg-white"
-                />
-              )}
-            </AnimatePresence>
-
-            <AnimatePresence>
-              {countdown !== null && (
-                <motion.div
-                  key={countdown}
-                  initial={{ scale: 1.5, opacity: 0 }}
-                  animate={{ scale: 1, opacity: 1 }}
-                  exit={{ scale: 0.8, opacity: 0 }}
-                  transition={{ duration: 0.35 }}
-                  className="pointer-events-none absolute inset-0 flex items-center justify-center bg-black/25 font-geo text-[64px] font-extralight text-white drop-shadow-lg"
-                >
-                  {countdown}
-                </motion.div>
-              )}
-            </AnimatePresence>
-          </div>
-
-          <div className="flex items-center justify-between bg-obsidian/90 px-4 py-2.5 text-white">
-            <span className="font-geo text-[10px] tracking-[0.18em] text-champagne-soft uppercase tabular-nums">
-              Đã chụp {filledCount} / {activeLayout.count} khung
-            </span>
-            <button
-              type="button"
-              onClick={handleCaptureWithCountdown}
-              disabled={countdown !== null}
-              className="cursor-pointer rounded-full bg-champagne px-4 py-1.5 font-geo text-[10.5px] font-medium tracking-[0.14em] text-white uppercase transition-opacity hover:opacity-90 disabled:opacity-50"
-            >
-              {countdown !== null ? 'Chuẩn bị...' : 'Chụp (3 giây)'}
-            </button>
-          </div>
-        </div>
-      </div>
-
-      {/* Step 1: Standard Photobooth Layouts */}
-      <div className="mt-6 text-left">
-        <p className="mb-2 text-center font-geo text-[9.5px] font-medium tracking-[0.22em] text-muted uppercase">
-          1. Bố cục chuẩn Photobooth
-        </p>
-        <div className="no-scrollbar flex gap-2 overflow-x-auto pb-1">
-          {PHOTOBOOTH_LAYOUTS.map((item) => {
-            const active = layoutKey === item.key
-            return (
-              <button
-                key={item.key}
-                type="button"
-                onClick={() => setLayoutKey(item.key)}
-                aria-pressed={active}
-                className={`flex shrink-0 cursor-pointer items-center gap-2 rounded-[10px] border px-3 py-2 text-left transition-all ${
-                  active
-                    ? 'border-obsidian bg-obsidian text-white shadow-sm'
-                    : 'border-ink/12 bg-canvas text-ink hover:border-champagne'
-                }`}
-              >
-                <LayoutMiniIcon
-                  cols={item.cols}
-                  rows={item.rows}
-                  active={active}
-                />
-                <div className="leading-tight">
-                  <p className="text-[11px] font-medium">{item.label}</p>
-                  <p
-                    className={`mt-0.5 text-[9.5px] ${
-                      active ? 'text-champagne-soft/85' : 'text-muted'
-                    }`}
+            {/* Compact captured-slot thumbnails while camera is open */}
+            {filledCount > 0 && (
+              <div className="mt-2.5 flex items-center justify-center gap-1.5">
+                {visiblePhotos.map((shot, idx) => (
+                  <div
+                    key={`cam-slot-${idx}`}
+                    className="relative h-10 w-10 overflow-hidden rounded-[6px] border border-ink/12 bg-canvas"
                   >
-                    {item.sublabel}
-                  </p>
-                </div>
-              </button>
-            )
-          })}
-        </div>
-      </div>
+                    {shot ? (
+                      <>
+                        <img
+                          src={shot}
+                          alt={`Ảnh ${idx + 1}`}
+                          className="h-full w-full object-cover"
+                        />
+                        <button
+                          type="button"
+                          onClick={() => handleClearSlot(idx)}
+                          aria-label={`Chụp lại ô ${idx + 1}`}
+                          className="absolute top-0.5 right-0.5 flex h-4 w-4 cursor-pointer items-center justify-center rounded-full bg-black/65 text-white"
+                        >
+                          <X className="h-2.5 w-2.5" />
+                        </button>
+                      </>
+                    ) : (
+                      <span className="flex h-full w-full items-center justify-center font-geo text-[9.5px] text-muted/50">
+                        {idx + 1}
+                      </span>
+                    )}
+                  </div>
+                ))}
+              </div>
+            )}
+          </div>
 
-      {/* Step 2: 6 Pinterest-Grade Boutique Frames */}
-      <div className="mt-4">
-        <p className="mb-2 text-center font-geo text-[9.5px] font-medium tracking-[0.22em] text-muted uppercase">
-          2. Bộ sưu tập 6 mẫu khung thiết kế
-        </p>
-        <div className="grid grid-cols-2 gap-2">
-          {PHOTOBOOTH_FRAMES.map((frame) => {
-            const active = frameKey === frame.key
-            return (
-              <button
-                key={frame.key}
-                type="button"
-                onClick={() => setFrameKey(frame.key)}
-                aria-pressed={active}
-                className={`flex cursor-pointer items-center gap-2.5 rounded-[10px] border px-3 py-2 text-left transition-all ${
-                  active
-                    ? 'border-obsidian bg-canvas shadow-[0_6px_18px_-10px_rgba(26,27,30,0.35)] ring-1 ring-obsidian/15'
-                    : 'border-ink/10 bg-canvas/75 hover:border-champagne'
-                }`}
-              >
+          {/* Live WYSIWYG Printed Photobooth Preview (stays mounted cleanly when camera toggles) */}
+          <div className={isCameraActive ? 'hidden' : 'block'}>
+            {/* Compact Top Stage Status Strip */}
+            <div className="mb-2 flex items-center justify-between gap-2 px-0.5">
+              <div className="inline-flex min-w-0 items-center gap-1.5 rounded-full border border-ink/8 bg-canvas/90 px-2.5 py-0.5">
                 <span
                   aria-hidden="true"
                   style={{
-                    backgroundColor: frame.swatchBg,
-                    borderColor: frame.swatchAccent,
+                    backgroundColor: activeFrameSpec.swatchBg,
+                    borderColor: activeFrameSpec.swatchAccent,
                   }}
-                  className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full border-2 shadow-inner"
-                >
-                  <span
-                    style={{ backgroundColor: frame.swatchAccent }}
-                    className="h-2.5 w-2.5 rounded-full"
-                  />
+                  className="h-2.5 w-2.5 shrink-0 rounded-full border"
+                />
+                <span className="truncate text-[10.5px] font-medium text-ink">
+                  {activeFrameSpec.label}
                 </span>
-                <div className="min-w-0 leading-tight">
-                  <p className="truncate text-[11.5px] font-medium text-ink">
-                    {frame.label}
-                  </p>
-                  <p className="mt-0.5 truncate text-[10px] font-light text-muted">
-                    {frame.tagline}
-                  </p>
-                </div>
-              </button>
-            )
-          })}
-        </div>
-
-        {/* Live-synced Spotify track switcher when Spotify frame is selected */}
-        {frameKey === 'spotify-2026' && allTracks && allTracks.length > 0 && (
-          <div className="mt-3 rounded-[10px] border border-obsidian/12 bg-obsidian/[0.04] p-2.5 text-left">
-            <div className="flex items-center justify-between gap-2 px-0.5">
-              <span className="inline-flex items-center gap-1.5 text-[11px] font-medium text-ink">
-                <Music className="h-3.5 w-3.5 text-[#1DB954]" strokeWidth={2} />
-                <span>Bài nhạc in trên khung Spotify</span>
-              </span>
-              {currentTrack && (
-                <span className="font-geo text-[10px] font-medium text-muted tabular-nums">
-                  {currentTrack.durationLabel}
+                <span className="font-geo text-[9.5px] text-muted tabular-nums">
+                  · {activeFrameIndex + 1}/{PHOTOBOOTH_FRAMES.length}
                 </span>
-              )}
-            </div>
-            <div className="no-scrollbar mt-2 flex gap-1.5 overflow-x-auto pb-0.5">
-              {allTracks.map((track) => {
-                const isSelected = currentTrack?.id === track.id
-                return (
-                  <button
-                    key={track.id}
-                    type="button"
-                    onClick={() => onSelectTrack?.(track.id)}
-                    aria-pressed={isSelected}
-                    className={`inline-flex shrink-0 cursor-pointer items-center gap-1.5 rounded-full border px-2.5 py-1 text-[11px] transition-all ${
-                      isSelected
-                        ? 'border-obsidian bg-obsidian font-medium text-white shadow-xs'
-                        : 'border-ink/12 bg-canvas text-muted hover:border-champagne hover:text-ink'
-                    }`}
-                  >
-                    {isSelected && (
-                      <span
-                        aria-hidden="true"
-                        className="h-1.5 w-1.5 rounded-full bg-[#1DB954]"
-                      />
-                    )}
-                    <span>{track.title}</span>
-                  </button>
-                )
-              })}
-            </div>
-          </div>
-        )}
-      </div>
-
-      {/* Step 3: Film Color Filters + 35mm Date Stamp Toggle */}
-      <div className="mt-4 flex flex-wrap items-center justify-center gap-1.5">
-        {FILM_FILTER_OPTIONS.map((opt) => {
-          const active = filterKey === opt.key
-          return (
-            <button
-              key={opt.key}
-              type="button"
-              onClick={() => setFilterKey(opt.key)}
-              aria-pressed={active}
-              className={`cursor-pointer rounded-full px-3 py-1 text-[11px] font-medium transition-colors ${
-                active
-                  ? 'bg-obsidian text-champagne-soft'
-                  : 'border border-ink/12 bg-canvas text-muted hover:text-ink'
-              }`}
-            >
-              {opt.label}
-            </button>
-          )
-        })}
-
-        <button
-          type="button"
-          onClick={() => setShowFilmDateStamp((prev) => !prev)}
-          aria-pressed={showFilmDateStamp}
-          className={`inline-flex cursor-pointer items-center gap-1 rounded-full border px-3 py-1 text-[11px] font-medium transition-colors ${
-            showFilmDateStamp
-              ? 'border-champagne bg-champagne/15 text-ink'
-              : 'border-ink/12 bg-canvas text-muted hover:text-ink'
-          }`}
-        >
-          <CalendarClock className="h-3 w-3 text-champagne" strokeWidth={1.8} />
-          <span>Dấu ngày 35mm</span>
-        </button>
-      </div>
-
-      {/* Step 4: Custom Caption Printed Live Onto The Frame */}
-      <div className="mx-auto mt-3.5 max-w-[350px] space-y-2 text-left">
-        <div className="relative">
-          <Type
-            className="pointer-events-none absolute top-1/2 left-3 h-3.5 w-3.5 -translate-y-1/2 text-champagne"
-            strokeWidth={1.7}
-          />
-          <input
-            type="text"
-            maxLength={36}
-            value={customCaption}
-            onChange={(e) => setCustomCaption(e.target.value)}
-            placeholder="Viết dòng chữ in lên khung ảnh (tùy chọn)..."
-            aria-label="Dòng chữ in lên khung photobooth"
-            className="w-full rounded-full border border-ink/12 bg-canvas py-2 pr-8 pl-8.5 text-[12px] text-ink placeholder:text-muted/60 focus:border-champagne focus:outline-none"
-          />
-          {customCaption && (
-            <button
-              type="button"
-              onClick={() => setCustomCaption('')}
-              aria-label="Xóa dòng chữ"
-              className="absolute top-1/2 right-2.5 flex h-5 w-5 -translate-y-1/2 cursor-pointer items-center justify-center rounded-full text-muted hover:text-ink"
-            >
-              <X className="h-3 w-3" />
-            </button>
-          )}
-        </div>
-
-        <div className="no-scrollbar flex gap-1.5 overflow-x-auto pb-0.5">
-          {QUICK_BOOTH_CAPTIONS.map((chip) => {
-            const active = customCaption === chip
-            return (
-              <button
-                key={chip}
-                type="button"
-                onClick={() => setCustomCaption(active ? '' : chip)}
-                className={`shrink-0 cursor-pointer rounded-full border px-2.5 py-1 text-[10.5px] transition-colors ${
-                  active
-                    ? 'border-obsidian bg-obsidian text-white'
-                    : 'border-ink/10 bg-canvas/85 text-muted hover:border-champagne hover:text-ink'
-                }`}
-              >
-                {chip}
-              </button>
-            )
-          })}
-        </div>
-      </div>
-
-      {/* Live WYSIWYG Printed Photobooth Preview with Interactive Photo Slot Hitboxes */}
-      <motion.div
-        key={`${layoutKey}-${frameKey}`}
-        initial={{ opacity: 0.78, scale: 0.985 }}
-        animate={{ opacity: 1, scale: 1 }}
-        transition={{ duration: 0.35, ease: EASE_CINEMA }}
-        style={{ maxWidth: `${activeLayout.previewMaxWidth}px` }}
-        className="relative mx-auto mt-6 w-full"
-      >
-        <div
-          className="relative w-full drop-shadow-[0_24px_38px_rgba(26,27,30,0.24)]"
-          style={{
-            aspectRatio: `${activeGeo.canvasW} / ${activeGeo.canvasH}`,
-          }}
-        >
-          <canvas
-            ref={previewCanvasRef}
-            aria-label={`Bản xem trước khung Photobooth ${activeLayout.label}`}
-            className="block h-full w-full rounded-[6px]"
-          />
-
-          {/* Interactive overlay buttons aligned 1:1 with canvas photo slot geometry */}
-          {activeGeo.slots.map((slot) => {
-            const hasPhoto = Boolean(photos[slot.index])
-            return (
-              <div
-                key={`slot-hit-${slot.index}`}
-                style={{
-                  left: `${(slot.x / activeGeo.canvasW) * 100}%`,
-                  top: `${(slot.y / activeGeo.canvasH) * 100}%`,
-                  width: `${(slot.w / activeGeo.canvasW) * 100}%`,
-                  height: `${(slot.h / activeGeo.canvasH) * 100}%`,
-                }}
-                className="absolute"
-              >
-                {!hasPhoto ? (
-                  <button
-                    type="button"
-                    onClick={() => openFilePickerForSlot(slot.index)}
-                    aria-label={`Thêm ảnh vào khung ${slot.index + 1}`}
-                    className="h-full w-full cursor-pointer rounded-[4px] bg-transparent transition-colors hover:bg-black/5"
-                  />
-                ) : (
-                  <button
-                    type="button"
-                    onClick={() => handleClearSlot(slot.index)}
-                    aria-label={`Xóa ảnh khung ${slot.index + 1}`}
-                    className="absolute top-1 right-1 flex h-5 w-5 cursor-pointer items-center justify-center rounded-full bg-black/60 text-white shadow-sm transition-transform hover:scale-105 hover:bg-black"
-                  >
-                    <X className="h-3 w-3" />
-                  </button>
-                )}
               </div>
-            )
-          })}
+
+              <button
+                type="button"
+                onClick={handleOpenZoomPreview}
+                aria-label="Phóng to xem khung ảnh rõ hơn"
+                title="Xem phóng to"
+                className="inline-flex h-7 w-7 shrink-0 cursor-pointer items-center justify-center rounded-full border border-ink/10 bg-canvas/90 text-muted transition-colors hover:border-obsidian hover:text-ink"
+              >
+                <Expand className="h-3.5 w-3.5" strokeWidth={1.75} />
+              </button>
+            </div>
+
+            {/* Preview Canvas with Quick Left/Right Frame-Flip Arrows */}
+            <div className="relative flex min-h-[296px] items-center justify-center px-9">
+              <button
+                type="button"
+                onClick={() => stepFrame(-1)}
+                aria-label="Mẫu khung trước"
+                className="absolute top-1/2 left-0 z-10 flex h-8 w-8 -translate-y-1/2 cursor-pointer items-center justify-center rounded-full border border-ink/10 bg-canvas/95 text-ink shadow-xs transition-all hover:border-obsidian active:scale-92"
+              >
+                <ChevronLeft className="h-4 w-4" strokeWidth={1.8} />
+              </button>
+
+              <motion.div
+                key={`${layoutKey}-${frameKey}`}
+                initial={{ opacity: 0.78, scale: 0.985 }}
+                animate={{ opacity: 1, scale: 1 }}
+                transition={{ duration: 0.28, ease: EASE_CINEMA }}
+                style={{ width: `${stageWidthPx}px` }}
+                className="relative max-w-full"
+              >
+                <div
+                  className="relative w-full drop-shadow-[0_18px_30px_rgba(26,27,30,0.22)]"
+                  style={{
+                    aspectRatio: `${activeGeo.canvasW} / ${activeGeo.canvasH}`,
+                  }}
+                >
+                  <canvas
+                    ref={previewCanvasRef}
+                    aria-label={`Bản xem trước khung Photobooth ${activeLayout.label}`}
+                    className="block h-full w-full rounded-[5px]"
+                  />
+
+                  {/* Interactive overlay buttons aligned 1:1 with canvas photo slot geometry */}
+                  {activeGeo.slots.map((slot) => {
+                    const hasPhoto = Boolean(photos[slot.index])
+                    return (
+                      <div
+                        key={`slot-hit-${slot.index}`}
+                        style={{
+                          left: `${(slot.x / activeGeo.canvasW) * 100}%`,
+                          top: `${(slot.y / activeGeo.canvasH) * 100}%`,
+                          width: `${(slot.w / activeGeo.canvasW) * 100}%`,
+                          height: `${(slot.h / activeGeo.canvasH) * 100}%`,
+                        }}
+                        className="absolute"
+                      >
+                        {!hasPhoto ? (
+                          <button
+                            type="button"
+                            onClick={() => openFilePickerForSlot(slot.index)}
+                            aria-label={`Thêm ảnh vào khung ${slot.index + 1}`}
+                            className="h-full w-full cursor-pointer rounded-[3px] bg-transparent transition-colors hover:bg-black/5"
+                          />
+                        ) : (
+                          <button
+                            type="button"
+                            onClick={() => handleClearSlot(slot.index)}
+                            aria-label={`Xóa ảnh khung ${slot.index + 1}`}
+                            className="absolute top-1 right-1 flex h-4.5 w-4.5 cursor-pointer items-center justify-center rounded-full bg-black/65 text-white shadow-sm transition-transform hover:scale-105 hover:bg-black"
+                          >
+                            <X className="h-2.5 w-2.5" />
+                          </button>
+                        )}
+                      </div>
+                    )
+                  })}
+                </div>
+              </motion.div>
+
+              <button
+                type="button"
+                onClick={() => stepFrame(1)}
+                aria-label="Mẫu khung tiếp theo"
+                className="absolute top-1/2 right-0 z-10 flex h-8 w-8 -translate-y-1/2 cursor-pointer items-center justify-center rounded-full border border-ink/10 bg-canvas/95 text-ink shadow-xs transition-all hover:border-obsidian active:scale-92"
+              >
+                <ChevronRight className="h-4 w-4" strokeWidth={1.8} />
+              </button>
+            </div>
+
+            {filledCount === 0 && (
+              <p className="mt-2 text-[10.5px] font-light text-muted/80">
+                Chạm trực tiếp vào từng ô trống để chèn ảnh hoặc bấm{' '}
+                <button
+                  type="button"
+                  onClick={handleFillSamplePhotos}
+                  className="cursor-pointer font-medium text-champagne underline underline-offset-2"
+                >
+                  Ảnh mẫu
+                </button>{' '}
+                xem thử
+              </p>
+            )}
+          </div>
         </div>
-      </motion.div>
 
-      {/* Publish / Download / Reset Actions */}
-      <div className="mt-6 flex flex-wrap items-center justify-center gap-2">
-        <button
-          type="button"
-          onClick={() => void handlePublishToGallery()}
-          disabled={isPublishing}
-          className="cta-sheen inline-flex cursor-pointer items-center gap-1.5 rounded-full bg-accent-wine px-4.5 py-2.5 font-geo text-[10.5px] font-medium tracking-[0.14em] text-white uppercase shadow-md transition-opacity hover:opacity-95 disabled:opacity-55"
-        >
-          <Send className="h-3.5 w-3.5 text-champagne-soft" strokeWidth={1.8} />
-          <span>{isPublishing ? 'Đang đăng...' : 'Đăng lên Kho Ảnh'}</span>
-        </button>
+        {/* Row 3: Compact 4-Tab Thumb Dock directly below the preview (zero scrolling!) */}
+        <div className="mt-3 rounded-[12px] border border-ink/8 bg-alabaster/65 p-2 text-left">
+          <div
+            role="tablist"
+            aria-label="Tùy chỉnh Photobooth"
+            className="grid grid-cols-4 gap-1 rounded-[9px] bg-ink/[0.045] p-1"
+          >
+            {(
+              [
+                {
+                  key: 'frame',
+                  label: 'Khung',
+                  icon: (
+                    <Frame className="h-3 w-3 shrink-0" strokeWidth={1.8} />
+                  ),
+                },
+                {
+                  key: 'layout',
+                  label: SHORT_LAYOUT_LABELS[layoutKey],
+                  icon: (
+                    <LayoutGrid className="h-3 w-3 shrink-0" strokeWidth={1.8} />
+                  ),
+                },
+                {
+                  key: 'filter',
+                  label: 'Màu',
+                  icon: (
+                    <SlidersHorizontal
+                      className="h-3 w-3 shrink-0"
+                      strokeWidth={1.8}
+                    />
+                  ),
+                },
+                {
+                  key: 'caption',
+                  label: 'Chữ',
+                  icon: <Type className="h-3 w-3 shrink-0" strokeWidth={1.8} />,
+                },
+              ] as const
+            ).map((tab) => {
+              const active = activeToolTab === tab.key
+              return (
+                <button
+                  key={tab.key}
+                  role="tab"
+                  type="button"
+                  aria-selected={active}
+                  onClick={() => {
+                    playQuietPress()
+                    setActiveToolTab(tab.key)
+                  }}
+                  className={`relative flex cursor-pointer items-center justify-center gap-1 rounded-[7px] px-1.5 py-1.5 text-[11px] font-medium transition-all ${
+                    active
+                      ? 'bg-obsidian text-white shadow-xs'
+                      : 'text-muted hover:text-ink'
+                  }`}
+                >
+                  {tab.icon}
+                  <span className="truncate">{tab.label}</span>
+                  {tab.key === 'caption' && customCaption.trim().length > 0 && (
+                    <span
+                      aria-hidden="true"
+                      className={`h-1.5 w-1.5 rounded-full ${
+                        active ? 'bg-champagne-soft' : 'bg-accent-wine'
+                      }`}
+                    />
+                  )}
+                </button>
+              )
+            })}
+          </div>
 
-        <button
-          type="button"
-          onClick={handleDownloadStrip}
-          disabled={filledCount === 0 || isExporting}
-          className="inline-flex cursor-pointer items-center gap-1.5 rounded-full bg-obsidian px-4.5 py-2.5 font-geo text-[10.5px] font-medium tracking-[0.14em] text-white uppercase shadow-md transition-opacity hover:opacity-95 disabled:cursor-not-allowed disabled:opacity-35"
-        >
-          <Download className="h-3.5 w-3.5 text-champagne-soft" strokeWidth={1.7} />
-          <span>
-            {isExporting ? 'Đang xuất...' : 'Tải ảnh về máy'}
-          </span>
-        </button>
+          {/* Active Compact Tray Content */}
+          <div className="mt-2">
+            {activeToolTab === 'frame' && (
+              <div>
+                <div className="no-scrollbar flex gap-1.5 overflow-x-auto pb-0.5">
+                  {PHOTOBOOTH_FRAMES.map((frame) => {
+                    const active = frameKey === frame.key
+                    return (
+                      <button
+                        key={frame.key}
+                        type="button"
+                        onClick={() => {
+                          playQuietPress()
+                          setFrameKey(frame.key)
+                        }}
+                        aria-pressed={active}
+                        className={`flex w-[76px] shrink-0 cursor-pointer flex-col items-center rounded-[9px] border px-1.5 py-1.5 transition-all ${
+                          active
+                            ? 'border-obsidian bg-canvas shadow-xs ring-1 ring-obsidian/15'
+                            : 'border-ink/10 bg-canvas/70 hover:border-champagne'
+                        }`}
+                      >
+                        {/* Miniature visual frame preview silhouette */}
+                        <span
+                          aria-hidden="true"
+                          style={{
+                            backgroundColor: frame.swatchBg,
+                            borderColor: frame.swatchAccent,
+                          }}
+                          className="relative flex h-9 w-7 flex-col justify-between rounded-[4px] border-[1.5px] p-[3px] shadow-inner"
+                        >
+                          <span className="grid flex-1 grid-cols-2 gap-[2px]">
+                            <span className="rounded-[1px] bg-white/85" />
+                            <span className="rounded-[1px] bg-white/85" />
+                            <span className="rounded-[1px] bg-white/85" />
+                            <span className="rounded-[1px] bg-white/85" />
+                          </span>
+                          <span
+                            style={{ backgroundColor: frame.swatchAccent }}
+                            className="mx-auto mt-[2px] h-[2.5px] w-3 rounded-full"
+                          />
+                        </span>
+                        <span
+                          className={`mt-1 w-full truncate text-center text-[10px] leading-tight ${
+                            active ? 'font-semibold text-ink' : 'font-normal text-muted'
+                          }`}
+                        >
+                          {SHORT_FRAME_LABELS[frame.key]}
+                        </span>
+                      </button>
+                    )
+                  })}
+                </div>
 
-        {filledCount > 0 && (
+                {/* Live-synced 1-line Spotify track switcher when Spotify frame is selected */}
+                {frameKey === 'spotify-2026' &&
+                  allTracks &&
+                  allTracks.length > 0 && (
+                    <div className="mt-2 flex items-center gap-1.5 border-t border-ink/8 pt-2">
+                      <Music
+                        className="h-3.5 w-3.5 shrink-0 text-[#1DB954]"
+                        strokeWidth={2}
+                      />
+                      <div className="no-scrollbar flex flex-1 gap-1.5 overflow-x-auto">
+                        {allTracks.map((track) => {
+                          const isSelected = currentTrack?.id === track.id
+                          return (
+                            <button
+                              key={track.id}
+                              type="button"
+                              onClick={() => onSelectTrack?.(track.id)}
+                              aria-pressed={isSelected}
+                              className={`inline-flex shrink-0 cursor-pointer items-center gap-1 rounded-full border px-2.5 py-0.5 text-[10.5px] transition-all ${
+                                isSelected
+                                  ? 'border-obsidian bg-obsidian font-medium text-white'
+                                  : 'border-ink/12 bg-canvas text-muted hover:border-champagne hover:text-ink'
+                              }`}
+                            >
+                              {isSelected && (
+                                <span
+                                  aria-hidden="true"
+                                  className="h-1.5 w-1.5 rounded-full bg-[#1DB954]"
+                                />
+                              )}
+                              <span>{track.title}</span>
+                            </button>
+                          )
+                        })}
+                      </div>
+                    </div>
+                  )}
+              </div>
+            )}
+
+            {activeToolTab === 'layout' && (
+              <div className="no-scrollbar flex gap-1.5 overflow-x-auto pb-0.5">
+                {PHOTOBOOTH_LAYOUTS.map((item) => {
+                  const active = layoutKey === item.key
+                  return (
+                    <button
+                      key={item.key}
+                      type="button"
+                      onClick={() => {
+                        playQuietPress()
+                        setLayoutKey(item.key)
+                      }}
+                      aria-pressed={active}
+                      className={`flex shrink-0 cursor-pointer items-center gap-2 rounded-[9px] border px-2.5 py-1.5 text-left transition-all ${
+                        active
+                          ? 'border-obsidian bg-obsidian text-white shadow-xs'
+                          : 'border-ink/10 bg-canvas text-ink hover:border-champagne'
+                      }`}
+                    >
+                      <LayoutMiniIcon
+                        cols={item.cols}
+                        rows={item.rows}
+                        active={active}
+                      />
+                      <div className="leading-tight">
+                        <p className="text-[11px] font-medium">{item.label}</p>
+                        <p
+                          className={`mt-0.5 text-[9.5px] ${
+                            active ? 'text-champagne-soft/85' : 'text-muted'
+                          }`}
+                        >
+                          {item.sublabel}
+                        </p>
+                      </div>
+                    </button>
+                  )
+                })}
+              </div>
+            )}
+
+            {activeToolTab === 'filter' && (
+              <div className="flex flex-wrap items-center justify-center gap-1.5 py-0.5">
+                {FILM_FILTER_OPTIONS.map((opt) => {
+                  const active = filterKey === opt.key
+                  return (
+                    <button
+                      key={opt.key}
+                      type="button"
+                      onClick={() => {
+                        playQuietPress()
+                        setFilterKey(opt.key)
+                      }}
+                      aria-pressed={active}
+                      className={`cursor-pointer rounded-full px-3 py-1 text-[11px] font-medium transition-colors ${
+                        active
+                          ? 'bg-obsidian text-champagne-soft'
+                          : 'border border-ink/12 bg-canvas text-muted hover:text-ink'
+                      }`}
+                    >
+                      {opt.label}
+                    </button>
+                  )
+                })}
+
+                <button
+                  type="button"
+                  onClick={() => {
+                    playQuietPress()
+                    setShowFilmDateStamp((prev) => !prev)
+                  }}
+                  aria-pressed={showFilmDateStamp}
+                  className={`inline-flex cursor-pointer items-center gap-1 rounded-full border px-3 py-1 text-[11px] font-medium transition-colors ${
+                    showFilmDateStamp
+                      ? 'border-champagne bg-champagne/18 text-ink'
+                      : 'border-ink/12 bg-canvas text-muted hover:text-ink'
+                  }`}
+                >
+                  <CalendarClock
+                    className="h-3 w-3 text-champagne"
+                    strokeWidth={1.8}
+                  />
+                  <span>Dấu ngày 35mm</span>
+                </button>
+              </div>
+            )}
+
+            {activeToolTab === 'caption' && (
+              <div className="space-y-2">
+                <div className="relative">
+                  <Type
+                    className="pointer-events-none absolute top-1/2 left-3 h-3.5 w-3.5 -translate-y-1/2 text-champagne"
+                    strokeWidth={1.7}
+                  />
+                  <input
+                    type="text"
+                    maxLength={36}
+                    value={customCaption}
+                    onChange={(e) => setCustomCaption(e.target.value)}
+                    placeholder="Viết dòng chữ in lên khung ảnh..."
+                    aria-label="Dòng chữ in lên khung photobooth"
+                    className="w-full rounded-full border border-ink/12 bg-canvas py-1.5 pr-8 pl-8 text-[12px] text-ink placeholder:text-muted/60 focus:border-champagne focus:outline-none"
+                  />
+                  {customCaption && (
+                    <button
+                      type="button"
+                      onClick={() => setCustomCaption('')}
+                      aria-label="Xóa dòng chữ"
+                      className="absolute top-1/2 right-2.5 flex h-5 w-5 -translate-y-1/2 cursor-pointer items-center justify-center rounded-full text-muted hover:text-ink"
+                    >
+                      <X className="h-3 w-3" />
+                    </button>
+                  )}
+                </div>
+
+                <div className="no-scrollbar flex gap-1.5 overflow-x-auto pb-0.5">
+                  {QUICK_BOOTH_CAPTIONS.map((chip) => {
+                    const active = customCaption === chip
+                    return (
+                      <button
+                        key={chip}
+                        type="button"
+                        onClick={() => setCustomCaption(active ? '' : chip)}
+                        className={`shrink-0 cursor-pointer rounded-full border px-2.5 py-1 text-[10.5px] transition-colors ${
+                          active
+                            ? 'border-obsidian bg-obsidian text-white'
+                            : 'border-ink/10 bg-canvas text-muted hover:border-champagne hover:text-ink'
+                        }`}
+                      >
+                        {chip}
+                      </button>
+                    )
+                  })}
+                </div>
+              </div>
+            )}
+          </div>
+        </div>
+
+        {/* Row 4: Clean Dual Action Footer inside the Studio Card */}
+        <div className="mt-3 grid grid-cols-2 gap-2">
           <button
             type="button"
-            onClick={handleResetAll}
-            className="inline-flex cursor-pointer items-center gap-1 rounded-full border border-ink/15 bg-canvas px-3.5 py-2.5 text-[11.5px] font-medium text-muted transition-colors hover:border-ink hover:text-ink"
+            onClick={() => void handlePublishToGallery()}
+            disabled={isPublishing}
+            className="cta-sheen inline-flex cursor-pointer items-center justify-center gap-1.5 rounded-full bg-accent-wine px-3 py-2.5 font-geo text-[10px] font-medium tracking-[0.14em] text-white uppercase shadow-sm transition-opacity hover:opacity-95 disabled:opacity-55"
           >
-            <RotateCcw className="h-3.5 w-3.5" strokeWidth={1.7} />
-            <span>Làm lại</span>
+            <Send
+              className="h-3.5 w-3.5 text-champagne-soft"
+              strokeWidth={1.8}
+            />
+            <span>{isPublishing ? 'Đang đăng...' : 'Đăng Kho Ảnh'}</span>
           </button>
-        )}
+
+          <button
+            type="button"
+            onClick={handleDownloadStrip}
+            disabled={filledCount === 0 || isExporting}
+            className="inline-flex cursor-pointer items-center justify-center gap-1.5 rounded-full bg-obsidian px-3 py-2.5 font-geo text-[10px] font-medium tracking-[0.14em] text-white uppercase shadow-sm transition-opacity hover:opacity-95 disabled:cursor-not-allowed disabled:opacity-35"
+          >
+            <Download
+              className="h-3.5 w-3.5 text-champagne-soft"
+              strokeWidth={1.75}
+            />
+            <span>{isExporting ? 'Đang xuất...' : 'Tải ảnh về máy'}</span>
+          </button>
+        </div>
       </div>
 
       {publishNotice && (
@@ -1236,6 +1517,66 @@ export function PhotoboothStudio({
           {publishError}
         </p>
       )}
+
+      {/* Full-Size Crisp Photobooth Zoom Preview Lightbox */}
+      <AnimatePresence>
+        {zoomPreviewUrl && (
+          <motion.div
+            role="dialog"
+            aria-modal="true"
+            aria-label="Xem phóng to khung ảnh Photobooth"
+            initial={{ opacity: 0 }}
+            animate={{ opacity: 1 }}
+            exit={{ opacity: 0 }}
+            transition={{ duration: 0.22 }}
+            onClick={() => setZoomPreviewUrl(null)}
+            className="fixed inset-0 z-50 flex items-center justify-center bg-black/88 p-4 backdrop-blur-sm"
+          >
+            <motion.div
+              initial={{ scale: 0.93, opacity: 0 }}
+              animate={{ scale: 1, opacity: 1 }}
+              exit={{ scale: 0.95, opacity: 0 }}
+              transition={{ duration: 0.28, ease: EASE_CINEMA }}
+              onClick={(e) => e.stopPropagation()}
+              className="relative flex w-full max-w-[360px] flex-col items-center"
+            >
+              <div className="mb-3 flex w-full items-center justify-between px-1 text-white">
+                <span className="font-geo text-[10.5px] font-medium tracking-[0.2em] text-champagne-soft uppercase">
+                  {activeFrameSpec.label} · {activeLayout.label}
+                </span>
+                <button
+                  type="button"
+                  onClick={() => setZoomPreviewUrl(null)}
+                  aria-label="Đóng xem phóng to"
+                  className="flex h-8 w-8 cursor-pointer items-center justify-center rounded-full border border-white/25 bg-white/10 text-white hover:bg-white/20"
+                >
+                  <X className="h-4 w-4" strokeWidth={1.7} />
+                </button>
+              </div>
+
+              <img
+                src={zoomPreviewUrl}
+                alt={`Khung ảnh ${activeFrameSpec.label}`}
+                className="max-h-[72dvh] w-auto rounded-[8px] object-contain shadow-2xl"
+              />
+
+              {filledCount > 0 && (
+                <button
+                  type="button"
+                  onClick={() => {
+                    setZoomPreviewUrl(null)
+                    void handleDownloadStrip()
+                  }}
+                  className="cta-sheen mt-4 inline-flex cursor-pointer items-center gap-2 rounded-full bg-champagne px-5 py-2.5 font-geo text-[10.5px] font-medium tracking-[0.16em] text-white uppercase shadow-lg"
+                >
+                  <Download className="h-3.5 w-3.5" strokeWidth={1.8} />
+                  <span>Tải ảnh sắc nét về máy</span>
+                </button>
+              )}
+            </motion.div>
+          </motion.div>
+        )}
+      </AnimatePresence>
 
       {/* Warm Graduation-Day Promise Modal when guest taps "Đăng lên Kho Ảnh" before the ceremony */}
       <AnimatePresence>
