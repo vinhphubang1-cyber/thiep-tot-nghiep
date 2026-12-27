@@ -69,24 +69,24 @@ function DeckPhotoCard({
     offset === 0
       ? 0
       : offset === 1
-        ? 30
+        ? 20
         : offset === -1
-          ? -30
+          ? -20
           : offset > 0
-            ? 48
-            : -48
-  const targetY = offset === 0 ? 0 : absOffset === 1 ? 11 : 21
+            ? 32
+            : -32
+  const targetY = offset === 0 ? 0 : absOffset === 1 ? 10 : 18
   const targetRotate =
     offset === 0
       ? 0
       : offset === 1
-        ? 5.2
+        ? 3.8
         : offset === -1
-          ? -5.2
+          ? -3.8
           : offset > 0
-            ? 8.5
-            : -8.5
-  const targetScale = offset === 0 ? 1 : absOffset === 1 ? 0.92 : 0.85
+            ? 6.4
+            : -6.4
+  const targetScale = offset === 0 ? 1 : absOffset === 1 ? 0.93 : 0.87
   const targetOpacity = offset === 0 ? 1 : absOffset === 1 ? 0.96 : 0.52
   const zIndex = offset === 0 ? 30 : absOffset === 1 ? 20 : 10
 
@@ -141,7 +141,7 @@ function DeckPhotoCard({
       }}
       transition={CARD_SPRING}
       style={{ zIndex }}
-      className="pointer-events-none absolute inset-x-0 top-1 mx-auto w-[294px] will-change-transform"
+      className="pointer-events-none absolute inset-x-0 top-1 mx-auto w-[min(344px,calc(100%-36px))] will-change-transform"
     >
       <motion.div
         drag={isFocused ? 'x' : false}
@@ -186,14 +186,14 @@ function DeckPhotoCard({
             ? `Ảnh ${index + 1}/${total}: ${frame.caption}. Vuốt ngang để lật ảnh hoặc chạm để phóng to`
             : `Chuyển tới ảnh ${index + 1}: ${frame.caption}`
         }
-        className={`group pointer-events-auto rounded-[14px] border border-ink/8 p-2.5 pb-3.5 text-left transition-colors duration-300 select-none focus:outline-none ${
+        className={`group pointer-events-auto rounded-[13px] border border-ink/8 p-2 pb-3 text-left transition-colors duration-300 select-none focus:outline-none ${
           isFocused
             ? 'cursor-grab bg-canvas shadow-[0_24px_48px_-20px_rgba(26,27,30,0.34)] active:cursor-grabbing'
             : 'cursor-pointer bg-alabaster shadow-[0_14px_30px_-18px_rgba(26,27,30,0.24)]'
         }`}
       >
-        {/* Crisp Editorial Photograph */}
-        <div className="relative aspect-[4/3.55] w-full overflow-hidden rounded-[9px] bg-alabaster">
+        {/* Crisp 16:9 Widescreen Cinema Photograph */}
+        <div className="relative aspect-video w-full overflow-hidden rounded-[8px] bg-alabaster">
           <img
             src={frame.src}
             alt={frame.alt}
@@ -209,7 +209,7 @@ function DeckPhotoCard({
           {isFocused && (
             <span
               aria-hidden="true"
-              className="pointer-events-none absolute inset-2 rounded-[5px] border border-white/32"
+              className="pointer-events-none absolute inset-2 rounded-[4px] border border-white/32"
             />
           )}
 
@@ -233,9 +233,9 @@ function DeckPhotoCard({
         </div>
 
         {/* Museum-Print White Bottom Strip with Caption moving physically with the card */}
-        <div className="mt-3 px-1">
+        <div className="mt-2.5 px-1">
           <p
-            className={`line-clamp-2 min-h-[38px] font-serif text-[14.5px] leading-[1.35] font-light italic transition-colors duration-300 ${
+            className={`line-clamp-2 min-h-[36px] font-serif text-[14px] leading-[1.35] font-light italic transition-colors duration-300 ${
               isFocused ? 'text-ink' : 'text-muted/65'
             }`}
           >
@@ -386,15 +386,15 @@ export function KodakFilmStrip() {
         </p>
       </motion.header>
 
-      {/* Compact Side-Fanned Editorial Print Stack */}
+      {/* Compact 16:9 Widescreen Side-Fanned Editorial Print Stack */}
       <motion.div
         initial={{ opacity: 0, y: 18 }}
         whileInView={{ opacity: 1, y: 0 }}
         viewport={{ once: true, amount: 0.2 }}
         transition={{ duration: 0.85, ease: EASE_CINEMA }}
-        className="relative mx-auto w-full px-4"
+        className="relative mx-auto w-full px-3"
       >
-        <div className="relative mx-auto h-[350px] w-full max-w-[398px]">
+        <div className="relative mx-auto h-[274px] w-full max-w-[404px]">
           <AnimatePresence initial={false}>
             {visibleDeck.map(({ frame, index, offset }) => (
               <DeckPhotoCard
@@ -414,8 +414,8 @@ export function KodakFilmStrip() {
           </AnimatePresence>
         </div>
 
-        {/* Sleek Mini-Thumbnail Filmstrip Scrubber + Prev/Next */}
-        <div className="mx-auto mt-3 flex max-w-[376px] items-center gap-2">
+        {/* Sleek 16:9 Mini-Thumbnail Filmstrip Scrubber + Prev/Next */}
+        <div className="mx-auto mt-2.5 flex max-w-[384px] items-center gap-2">
           <button
             type="button"
             onClick={() => stepFocus(-1)}
@@ -441,7 +441,7 @@ export function KodakFilmStrip() {
                   onClick={() => jumpToIndex(i)}
                   aria-label={`Xem ảnh ${i + 1}: ${frame.caption}`}
                   aria-pressed={active}
-                  className={`relative h-10 w-8 shrink-0 cursor-pointer overflow-hidden rounded-[6px] transition-all duration-250 ${
+                  className={`relative h-8 w-[54px] shrink-0 cursor-pointer overflow-hidden rounded-[5px] transition-all duration-250 ${
                     active
                       ? 'scale-105 opacity-100 ring-2 ring-obsidian ring-offset-1 ring-offset-canvas'
                       : 'opacity-48 hover:opacity-85'
@@ -469,7 +469,7 @@ export function KodakFilmStrip() {
         </div>
       </motion.div>
 
-      {/* Swipeable Full-Screen Lightbox across all memories */}
+      {/* Swipeable Full-Screen Lightbox across all memories (uncropped 16:9 widescreen) */}
       <AnimatePresence>
         {activeLightboxFrame && lightboxIdx !== null && (
           <motion.div
@@ -481,7 +481,7 @@ export function KodakFilmStrip() {
             exit={{ opacity: 0 }}
             transition={{ duration: 0.25 }}
             onClick={() => setLightboxIdx(null)}
-            className="fixed inset-0 z-50 flex items-center justify-center bg-black/92 p-5 backdrop-blur-sm"
+            className="fixed inset-0 z-50 flex items-center justify-center bg-black/92 p-4 backdrop-blur-sm"
           >
             <motion.div
               initial={{ scale: 0.92, opacity: 0 }}
@@ -489,7 +489,7 @@ export function KodakFilmStrip() {
               exit={{ scale: 0.95, opacity: 0 }}
               transition={{ duration: 0.32, ease: EASE_CINEMA }}
               onClick={(e) => e.stopPropagation()}
-              className="relative w-full max-w-[400px]"
+              className="relative w-full max-w-[420px]"
             >
               <div className="mb-3 flex items-center justify-between px-1">
                 <span className="font-geo text-[11px] font-medium tracking-[0.22em] text-champagne-soft tabular-nums">
@@ -530,7 +530,7 @@ export function KodakFilmStrip() {
                     }}
                     transition={{ duration: 0.28, ease: EASE_CINEMA }}
                     style={{ touchAction: 'pan-y' }}
-                    className="aspect-[4/3] w-full cursor-grab object-cover shadow-2xl active:cursor-grabbing"
+                    className="aspect-video max-h-[72dvh] w-full cursor-grab bg-black object-contain shadow-2xl active:cursor-grabbing"
                   />
                 </AnimatePresence>
 
