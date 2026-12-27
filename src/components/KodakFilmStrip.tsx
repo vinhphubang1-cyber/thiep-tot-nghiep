@@ -395,8 +395,8 @@ export function KodakFilmStrip() {
         <h2 className="relative mt-1 font-script text-[50px] leading-none text-champagne">
           Our Story
         </h2>
-        <p className="relative mt-1.5 text-[12px] font-light text-muted">
-          Vuốt thẻ ảnh sang trái / phải để lật trọn {total} khoảnh khắc
+        <p className="relative mx-auto mt-2 max-w-[310px] text-[12.5px] leading-relaxed font-light text-balance text-muted">
+          Những mái ấm thanh xuân của {config.graduateName} tại HUB
         </p>
       </motion.header>
 
