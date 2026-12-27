@@ -13,19 +13,50 @@ interface MoteSpec {
   maxOpacity: number
 }
 
-// Sunlit champagne dust motes & subtle 4-point light glints framing the outer margins
+interface FoilSpec {
+  id: string
+  left: string
+  width: number
+  height: number
+  sway: number
+  drift: number
+  duration: number
+  delay: number
+  opacity: number
+  rotate: number
+  tone: 'champagne' | 'pearl' | 'wine'
+  shape: 'petal' | 'flake'
+}
+
+// Balanced sunlit bokeh & 4-point light glints along outer margins
 const ATMOSPHERE_MOTES: MoteSpec[] = [
-  { id: 1, kind: 'orb', top: '10%', left: '5%', size: 22, driftX: 16, driftY: -36, duration: 11, delay: 0, maxOpacity: 0.48 },
-  { id: 2, kind: 'glint', top: '16%', left: '89%', size: 13, driftX: -12, driftY: -24, duration: 7.5, delay: 0.8, maxOpacity: 0.72 },
-  { id: 3, kind: 'orb', top: '28%', left: '90%', size: 18, driftX: -18, driftY: -32, duration: 13, delay: 1.4, maxOpacity: 0.44 },
-  { id: 4, kind: 'glint', top: '36%', left: '4%', size: 11, driftX: 14, driftY: -22, duration: 8.2, delay: 2.2, maxOpacity: 0.65 },
-  { id: 5, kind: 'orb', top: '48%', left: '6%', size: 26, driftX: 18, driftY: -40, duration: 14, delay: 0.5, maxOpacity: 0.4 },
-  { id: 6, kind: 'glint', top: '55%', left: '92%', size: 14, driftX: -10, driftY: -28, duration: 7, delay: 3.1, maxOpacity: 0.7 },
-  { id: 7, kind: 'orb', top: '67%', left: '88%', size: 20, driftX: -16, driftY: -34, duration: 12, delay: 2.6, maxOpacity: 0.45 },
-  { id: 8, kind: 'glint', top: '76%', left: '7%', size: 12, driftX: 12, driftY: -26, duration: 8.8, delay: 1.9, maxOpacity: 0.68 },
-  { id: 9, kind: 'orb', top: '84%', left: '10%', size: 15, driftX: 14, driftY: -30, duration: 10.5, delay: 3.8, maxOpacity: 0.46 },
-  { id: 10, kind: 'glint', top: '22%', left: '8%', size: 9, driftX: 10, driftY: -20, duration: 6.5, delay: 4.2, maxOpacity: 0.6 },
+  { id: 1, kind: 'orb', top: '12%', left: '5%', size: 22, driftX: 16, driftY: -36, duration: 11.5, delay: 0, maxOpacity: 0.44 },
+  { id: 2, kind: 'glint', top: '18%', left: '90%', size: 12, driftX: -12, driftY: -24, duration: 7.8, delay: 0.8, maxOpacity: 0.68 },
+  { id: 3, kind: 'orb', top: '44%', left: '91%', size: 18, driftX: -16, driftY: -32, duration: 13.5, delay: 1.6, maxOpacity: 0.4 },
+  { id: 4, kind: 'glint', top: '54%', left: '4%', size: 11, driftX: 14, driftY: -22, duration: 8.6, delay: 2.3, maxOpacity: 0.62 },
+  { id: 5, kind: 'orb', top: '76%', left: '6%', size: 20, driftX: 14, driftY: -30, duration: 12.2, delay: 1.1, maxOpacity: 0.42 },
+  { id: 6, kind: 'glint', top: '82%', left: '89%', size: 13, driftX: -10, driftY: -26, duration: 7.4, delay: 3.0, maxOpacity: 0.64 },
 ]
+
+// Sparse slow-tumbling metallic Champagne & HUB Wine foil petals (pure CSS GPU, unobstructed center)
+const DRIFTING_FOILS: FoilSpec[] = [
+  { id: 'f1', left: '9%', width: 6, height: 14, sway: 22, drift: 12, duration: 14.5, delay: -2.2, opacity: 0.72, rotate: 18, tone: 'champagne', shape: 'petal' },
+  { id: 'f2', left: '88%', width: 6, height: 13, sway: -24, drift: -10, duration: 16.2, delay: -7.6, opacity: 0.68, rotate: -26, tone: 'wine', shape: 'petal' },
+  { id: 'f3', left: '21%', width: 5, height: 10, sway: 18, drift: 8, duration: 13.4, delay: -10.8, opacity: 0.64, rotate: 32, tone: 'pearl', shape: 'flake' },
+  { id: 'f4', left: '78%', width: 7, height: 15, sway: -20, drift: -14, duration: 17.5, delay: -4.4, opacity: 0.74, rotate: -14, tone: 'champagne', shape: 'petal' },
+  { id: 'f5', left: '14%', width: 5, height: 12, sway: 20, drift: 14, duration: 15.6, delay: -13.1, opacity: 0.62, rotate: -34, tone: 'wine', shape: 'flake' },
+  { id: 'f6', left: '83%', width: 5.5, height: 11, sway: -18, drift: -8, duration: 14.0, delay: -0.9, opacity: 0.66, rotate: 24, tone: 'pearl', shape: 'petal' },
+  { id: 'f7', left: '62%', width: 5.5, height: 12, sway: -16, drift: 10, duration: 16.8, delay: -9.5, opacity: 0.56, rotate: 12, tone: 'champagne', shape: 'flake' },
+]
+
+const FOIL_GRADIENTS: Record<FoilSpec['tone'], string> = {
+  champagne:
+    'linear-gradient(135deg, #F6E9CE 0%, #C5A372 52%, #8F6F42 100%)',
+  pearl:
+    'linear-gradient(135deg, #FFFFFF 0%, #EADBC2 55%, #C4A77D 100%)',
+  wine:
+    'linear-gradient(135deg, #BA5A59 0%, #8C3B3A 58%, #632423 100%)',
+}
 
 export function AmbientBokeh() {
   return (
@@ -70,6 +101,33 @@ export function AmbientBokeh() {
               fill="#B89768"
             />
           </svg>
+        )
+      })}
+
+      {DRIFTING_FOILS.map((foil) => {
+        const foilStyle = {
+          top: '-22px',
+          left: foil.left,
+          width: `${foil.width}px`,
+          height: `${foil.height}px`,
+          background: FOIL_GRADIENTS[foil.tone],
+          borderRadius:
+            foil.shape === 'petal' ? '999px 2px 999px 2px' : '2px',
+          boxShadow: 'inset 0 0 0 0.5px rgba(255,255,255,0.42)',
+          '--foil-sway': `${foil.sway}px`,
+          '--foil-drift': `${foil.drift}px`,
+          '--foil-dur': `${foil.duration}s`,
+          '--foil-delay': `${foil.delay}s`,
+          '--foil-opacity': String(foil.opacity),
+          '--foil-rot': `${foil.rotate}deg`,
+        } as CSSProperties
+
+        return (
+          <span
+            key={foil.id}
+            className="animate-foil-petal absolute opacity-0"
+            style={foilStyle}
+          />
         )
       })}
     </div>

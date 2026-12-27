@@ -226,6 +226,35 @@
   }
 }
 
+@keyframes foil-petal-fall {
+  0% {
+    opacity: 0;
+    transform: perspective(260px) translate3d(0, -4vh, 0) rotateX(0deg) rotateY(0deg) rotateZ(var(--foil-rot, 18deg));
+  }
+  9% {
+    opacity: var(--foil-opacity, 0.7);
+  }
+  30% {
+    transform: perspective(260px) translate3d(var(--foil-sway, 20px), 29vh, 0) rotateX(155deg) rotateY(95deg) rotateZ(calc(var(--foil-rot, 18deg) + 34deg));
+  }
+  58% {
+    opacity: var(--foil-opacity, 0.7);
+    transform: perspective(260px) translate3d(calc(var(--foil-sway, 20px) * -0.65), 60vh, 0) rotateX(325deg) rotateY(210deg) rotateZ(calc(var(--foil-rot, 18deg) - 24deg));
+  }
+  84% {
+    opacity: calc(var(--foil-opacity, 0.7) * 0.82);
+    transform: perspective(260px) translate3d(calc(var(--foil-sway, 20px) * 0.75), 88vh, 0) rotateX(495deg) rotateY(320deg) rotateZ(calc(var(--foil-rot, 18deg) + 42deg));
+  }
+  95% {
+    opacity: 0;
+    transform: perspective(260px) translate3d(var(--foil-drift, 10px), 104vh, 0) rotateX(600deg) rotateY(390deg) rotateZ(calc(var(--foil-rot, 18deg) + 16deg));
+  }
+  100% {
+    opacity: 0;
+    transform: perspective(260px) translate3d(var(--foil-drift, 10px), 107vh, 0) rotateX(620deg) rotateY(410deg) rotateZ(calc(var(--foil-rot, 18deg) + 18deg));
+  }
+}
+
 .animate-bokeh-orb {
   animation: bokeh-orb-float var(--mote-dur, 12s) ease-in-out var(--mote-delay, 0s) infinite;
   will-change: transform, opacity;
@@ -233,6 +262,11 @@
 
 .animate-bokeh-glint {
   animation: bokeh-glint-float var(--mote-dur, 8s) ease-in-out var(--mote-delay, 0s) infinite;
+  will-change: transform, opacity;
+}
+
+.animate-foil-petal {
+  animation: foil-petal-fall var(--foil-dur, 15s) linear var(--foil-delay, 0s) infinite;
   will-change: transform, opacity;
 }
 
@@ -244,7 +278,8 @@
   .animate-vinyl-spin,
   .animate-eq-bar,
   .animate-bokeh-orb,
-  .animate-bokeh-glint {
+  .animate-bokeh-glint,
+  .animate-foil-petal {
     animation: none;
   }
 }

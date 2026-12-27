@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useState } from 'react'
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { AchievementsSpread } from './components/AchievementsSpread'
 import { AmbientBokeh } from './components/AmbientBokeh'
 import { ClosingPortrait } from './components/ClosingPortrait'
@@ -36,6 +36,7 @@ import {
   type PhotoboothPost,
   type RsvpSubmission,
 } from './lib/rsvpApi'
+import { fireOpeningCelebration } from './utils/confetti'
 import { getInviteContextFromUrl } from './utils/inviteLink'
 import { setFoleyEnabled } from './utils/soundEffects'
 
@@ -193,6 +194,16 @@ function App() {
     }
   }, [isHostMode, hasEntered])
 
+  const openingBurstTimerRef = useRef<number | null>(null)
+
+  useEffect(() => {
+    return () => {
+      if (openingBurstTimerRef.current !== null) {
+        window.clearTimeout(openingBurstTimerRef.current)
+      }
+    }
+  }, [])
+
   // Sync studio micro-sounds cleanly with the master sound toggle once inside
   useEffect(() => {
     if (hasEntered) {
@@ -224,6 +235,13 @@ function App() {
     window.scrollTo(0, 0)
     setFoleyEnabled(true)
     startAudio()
+    if (openingBurstTimerRef.current !== null) {
+      window.clearTimeout(openingBurstTimerRef.current)
+    }
+    openingBurstTimerRef.current = window.setTimeout(() => {
+      openingBurstTimerRef.current = null
+      fireOpeningCelebration()
+    }, 320)
   }
 
   const handleEnterComplete = () => {
