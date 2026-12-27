@@ -12,6 +12,7 @@ export interface TimelineItem {
   time: string
   title: string
   description: string
+  session?: 'morning' | 'afternoon' | 'both'
 }
 
 export interface DresscodeSwatch {
@@ -266,16 +267,31 @@ export const EVENT_TICKET = {
       time: '08:30',
       title: 'Lễ trao bằng chính thức',
       description: 'Đón khách & nghi thức trao bằng tại hội trường lớn',
+      session: 'morning',
     },
     {
       time: '10:00',
-      title: 'Chụp ảnh kỷ niệm',
+      title: 'Chụp ảnh kỷ niệm buổi sáng',
       description: 'Lưu giữ khoảnh khắc cùng gia đình và bạn bè tại sảnh chính',
+      session: 'morning',
     },
     {
       time: '11:30',
       title: 'Bữa trưa thân mật',
       description: 'Cùng nâng ly chúc mừng khép lại chặng đường bốn năm',
+      session: 'morning',
+    },
+    {
+      time: '13:30',
+      title: 'Đón khách & gặp gỡ buổi chiều',
+      description: 'Check-in, trò chuyện và chụp ảnh tại khuôn viên HUB Thủ Đức',
+      session: 'afternoon',
+    },
+    {
+      time: '15:00',
+      title: 'Chụp ảnh kỷ niệm & lưu bút',
+      description: 'Tặng hoa, ký lưu bút và chụp ảnh cùng bạn bè dưới nắng chiều',
+      session: 'afternoon',
     },
   ] satisfies TimelineItem[],
   dresscodeHeading: 'Gợi ý trang phục',

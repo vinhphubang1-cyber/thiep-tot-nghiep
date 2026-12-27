@@ -16,6 +16,8 @@ import {
   Save,
   ShieldCheck,
   SlidersHorizontal,
+  Sun,
+  Sunset,
   Trash2,
   Unlock,
   Users,
@@ -36,6 +38,7 @@ import {
   hostHideSeedWishes,
   hostLoginWithPin,
   hostSetGallerySettings,
+  hostSetGuestSession,
   hostSyncGuestLinks,
   hostToggleGuestSent,
   hostTogglePhotoboothHidden,
@@ -45,6 +48,12 @@ import {
   type PhotoboothPost,
   type RsvpSubmission,
 } from '../lib/rsvpApi'
+import {
+  getGuestSessionLabel,
+  getGuestSessionTimeDisplay,
+  normalizeGuestSession,
+  type GuestInviteSession,
+} from '../utils/guestSession'
 import {
   buildPersonalizedInviteUrl,
   deriveStableInviteCode,
@@ -96,6 +105,9 @@ export function HostStudioPanel({
   const [gallerySaveNotice, setGallerySaveNotice] = useState('')
   const [guestLinks, setGuestLinks] = useState<HostGuestLink[]>([])
   const [guestListRaw, setGuestListRaw] = useState('')
+  const [sessionFilter, setSessionFilter] = useState<
+    'everyone' | GuestInviteSession
+  >('everyone')
   const [messageTemplate, setMessageTemplate] = useState(DEFAULT_ZALO_TEMPLATE)
   const [isSavingLinks, setIsSavingLinks] = useState(false)
   const [linksSavedNotice, setLinksSavedNotice] = useState('')
@@ -181,6 +193,14 @@ export function HostStudioPanel({
     return map
   }, [guestLinks])
 
+  const sessionMap = useMemo(() => {
+    const map: Record<string, GuestInviteSession> = {}
+    guestLinks.forEach((g) => {
+      map[g.guestName] = normalizeGuestSession(g.inviteSession)
+    })
+    return map
+  }, [guestLinks])
+
   const savedCodeMap = useMemo(() => {
     const map: Record<string, string> = {}
     guestLinks.forEach((g) => {
@@ -201,6 +221,26 @@ export function HostStudioPanel({
         .filter(Boolean),
     [guestListRaw],
   )
+
+  const sessionCounts = useMemo(() => {
+    let morning = 0
+    let afternoon = 0
+    let all = 0
+    guestNames.forEach((name) => {
+      const s = sessionMap[name] ?? 'all'
+      if (s === 'morning') morning += 1
+      else if (s === 'afternoon') afternoon += 1
+      else all += 1
+    })
+    return { morning, afternoon, all }
+  }, [guestNames, sessionMap])
+
+  const filteredGuestNames = useMemo(() => {
+    if (sessionFilter === 'everyone') return guestNames
+    return guestNames.filter(
+      (name) => (sessionMap[name] ?? 'all') === sessionFilter,
+    )
+  }, [guestNames, sessionFilter, sessionMap])
 
   const baseUrl =
     typeof window !== 'undefined'
@@ -258,7 +298,13 @@ export function HostStudioPanel({
       if (!exists) {
         return [
           ...prev,
-          { id: `tmp-${name}`, guestName: name, isSent: nextVal, sortOrder: prev.length },
+          {
+            id: `tmp-${name}`,
+            guestName: name,
+            inviteSession: 'all',
+            isSent: nextVal,
+            sortOrder: prev.length,
+          },
         ]
       }
       return prev.map((g) =>
@@ -273,6 +319,43 @@ export function HostStudioPanel({
     }
   }
 
+  const handleChangeGuestSession = async (
+    name: string,
+    nextSession: GuestInviteSession,
+  ) => {
+    if (!hostToken) return
+    setGuestLinks((prev) => {
+      const exists = prev.some((g) => g.guestName === name)
+      if (!exists) {
+        return [
+          ...prev,
+          {
+            id: `tmp-${name}`,
+            guestName: name,
+            inviteSession: nextSession,
+            isSent: false,
+            sortOrder: prev.length,
+          },
+        ]
+      }
+      return prev.map((g) =>
+        g.guestName === name ? { ...g, inviteSession: nextSession } : g,
+      )
+    })
+
+    try {
+      if (!savedCodeMap[name]) {
+        await hostSyncGuestLinks(hostToken, guestNames, messageTemplate)
+      }
+      await hostSetGuestSession(hostToken, name, nextSession)
+      if (!savedCodeMap[name]) {
+        void loadDashboard(hostToken)
+      }
+    } catch {
+      void loadDashboard(hostToken)
+    }
+  }
+
   const handleCopyGuestInvite = async (
     name: string,
     mode: 'url' | 'msg',
@@ -281,12 +364,17 @@ export function HostStudioPanel({
     try {
       const persistedCode = await ensurePersistedGuestCode(name)
       const guestUrl = makeGuestUrl(name, persistedCode)
+      const guestSession = sessionMap[name] ?? 'all'
+      const sessionLabel = getGuestSessionLabel(guestSession).toLowerCase()
+      const sessionTime = getGuestSessionTimeDisplay(config, guestSession)
       const textToCopy =
         mode === 'url'
           ? guestUrl
           : messageTemplate
               .replace(/\{ten\}/g, name)
               .replace(/\{link\}/g, guestUrl)
+              .replace(/\{ca\}/g, sessionLabel)
+              .replace(/\{gio\}/g, sessionTime)
       try {
         await navigator.clipboard.writeText(textToCopy)
       } catch {
@@ -674,7 +762,7 @@ export function HostStudioPanel({
                 >
                   Mẫu tin nhắn gửi Zalo / Messenger{' '}
                   <span className="font-light text-muted">
-                    (giữ nguyên {'{ten}'} và {'{link}'})
+                    (hỗ trợ {'{ten}'}, {'{link}'}, {'{ca}'}, {'{gio}'})
                   </span>
                 </label>
                 <textarea
@@ -709,7 +797,7 @@ export function HostStudioPanel({
               </div>
 
               <div>
-                <div className="mb-2.5 flex items-center justify-between text-[12px]">
+                <div className="mb-2.5 flex flex-wrap items-center justify-between gap-2 text-[12px]">
                   <span className="font-medium text-ink">
                     Danh sách link cá nhân hóa ({guestNames.length} người)
                   </span>
@@ -719,113 +807,218 @@ export function HostStudioPanel({
                   </span>
                 </div>
 
+                {/* Session Filter Pills & Quick Counts */}
+                <div className="mb-3 flex flex-wrap items-center gap-1.5">
+                  {(
+                    [
+                      {
+                        key: 'everyone',
+                        label: `Tất cả (${guestNames.length})`,
+                      },
+                      {
+                        key: 'morning',
+                        label: `Buổi sáng (${sessionCounts.morning})`,
+                      },
+                      {
+                        key: 'afternoon',
+                        label: `Buổi chiều (${sessionCounts.afternoon})`,
+                      },
+                      {
+                        key: 'all',
+                        label: `Cả ngày (${sessionCounts.all})`,
+                      },
+                    ] as const
+                  ).map((item) => (
+                    <button
+                      key={item.key}
+                      type="button"
+                      onClick={() => setSessionFilter(item.key)}
+                      className={`cursor-pointer rounded-full border px-2.5 py-1 text-[11px] font-medium transition-colors tabular-nums ${
+                        sessionFilter === item.key
+                          ? 'border-obsidian bg-obsidian text-white'
+                          : 'border-ink/12 bg-canvas text-muted hover:border-champagne hover:text-ink'
+                      }`}
+                    >
+                      {item.label}
+                    </button>
+                  ))}
+                </div>
+
                 <ul className="divide-y divide-ink/8 rounded-[10px] border border-ink/10 bg-alabaster/40">
-                  {guestNames.map((name) => {
-                    const persistedCode = savedCodeMap[name]
-                    const guestUrl = persistedCode
-                      ? makeGuestUrl(name, persistedCode)
-                      : ''
-                    const isSent = Boolean(sentMap[name])
+                  {filteredGuestNames.length === 0 ? (
+                    <li className="px-4 py-6 text-center text-[12px] font-light text-muted">
+                      Chưa có khách nào thuộc nhóm này.
+                    </li>
+                  ) : (
+                    filteredGuestNames.map((name) => {
+                      const persistedCode = savedCodeMap[name]
+                      const guestUrl = persistedCode
+                        ? makeGuestUrl(name, persistedCode)
+                        : ''
+                      const isSent = Boolean(sentMap[name])
+                      const currentSession = sessionMap[name] ?? 'all'
 
-                    return (
-                      <li
-                        key={name}
-                        className="flex flex-wrap items-center justify-between gap-2 px-3.5 py-3"
-                      >
-                        <label className="flex min-w-[140px] cursor-pointer items-center gap-2.5">
-                          <input
-                            type="checkbox"
-                            checked={isSent}
-                            onChange={() => void handleToggleSent(name)}
-                            className="h-4 w-4 accent-obsidian"
-                          />
-                          <div className="flex flex-wrap items-center gap-1.5">
-                            <span
-                              className={`text-[13.5px] font-medium ${
-                                isSent ? 'text-muted line-through' : 'text-ink'
-                              }`}
+                      return (
+                        <li
+                          key={name}
+                          className="flex flex-col gap-2.5 px-3.5 py-3 sm:flex-row sm:flex-wrap sm:items-center sm:justify-between"
+                        >
+                          <div className="flex flex-wrap items-center gap-2.5">
+                            <label className="flex cursor-pointer items-center gap-2.5">
+                              <input
+                                type="checkbox"
+                                checked={isSent}
+                                onChange={() => void handleToggleSent(name)}
+                                className="h-4 w-4 accent-obsidian"
+                              />
+                              <div className="flex flex-wrap items-center gap-1.5">
+                                <span
+                                  className={`text-[13.5px] font-medium ${
+                                    isSent
+                                      ? 'text-muted line-through'
+                                      : 'text-ink'
+                                  }`}
+                                >
+                                  {name}
+                                </span>
+                                <span className="rounded border border-ink/10 bg-canvas px-1.5 py-0.5 font-geo text-[10px] font-medium tracking-[0.06em] text-muted">
+                                  {persistedCode
+                                    ? `-${persistedCode}`
+                                    : 'Chưa lưu'}
+                                </span>
+                              </div>
+                            </label>
+
+                            {/* Per-Guest Session Switcher (Sáng / Chiều / Cả ngày) */}
+                            <div
+                              role="group"
+                              aria-label={`Chọn buổi mời cho ${name}`}
+                              className="inline-flex items-center rounded-full border border-ink/12 bg-canvas p-0.5"
                             >
-                              {name}
-                            </span>
-                            <span className="rounded border border-ink/10 bg-canvas px-1.5 py-0.5 font-geo text-[10px] font-medium tracking-[0.06em] text-muted">
-                              {persistedCode ? `-${persistedCode}` : 'Chưa lưu'}
-                            </span>
+                              <button
+                                type="button"
+                                onClick={() =>
+                                  void handleChangeGuestSession(name, 'morning')
+                                }
+                                className={`inline-flex cursor-pointer items-center gap-1 rounded-full px-2 py-0.5 text-[10.5px] font-medium transition-colors ${
+                                  currentSession === 'morning'
+                                    ? 'bg-champagne text-white shadow-2xs'
+                                    : 'text-muted hover:text-ink'
+                                }`}
+                              >
+                                <Sun className="h-2.5 w-2.5" strokeWidth={2} />
+                                <span>Sáng</span>
+                              </button>
+                              <button
+                                type="button"
+                                onClick={() =>
+                                  void handleChangeGuestSession(
+                                    name,
+                                    'afternoon',
+                                  )
+                                }
+                                className={`inline-flex cursor-pointer items-center gap-1 rounded-full px-2 py-0.5 text-[10.5px] font-medium transition-colors ${
+                                  currentSession === 'afternoon'
+                                    ? 'bg-accent-wine text-white shadow-2xs'
+                                    : 'text-muted hover:text-ink'
+                                }`}
+                              >
+                                <Sunset
+                                  className="h-2.5 w-2.5"
+                                  strokeWidth={2}
+                                />
+                                <span>Chiều</span>
+                              </button>
+                              <button
+                                type="button"
+                                onClick={() =>
+                                  void handleChangeGuestSession(name, 'all')
+                                }
+                                className={`cursor-pointer rounded-full px-2 py-0.5 text-[10.5px] font-medium transition-colors ${
+                                  currentSession === 'all'
+                                    ? 'bg-obsidian text-white shadow-2xs'
+                                    : 'text-muted hover:text-ink'
+                                }`}
+                              >
+                                Cả ngày
+                              </button>
+                            </div>
                           </div>
-                        </label>
 
-                        <div className="flex flex-wrap items-center gap-1.5">
-                          <button
-                            type="button"
-                            onClick={() =>
-                              void handleCopyGuestInvite(name, 'url')
-                            }
-                            className="inline-flex cursor-pointer items-center gap-1 rounded-full border border-ink/15 bg-canvas px-2.5 py-1 text-[11px] font-medium text-ink hover:border-obsidian"
-                          >
-                            {copiedId === `url-${name}` ? (
-                              <Check className="h-3 w-3 text-accent-wine" />
-                            ) : (
-                              <Copy className="h-3 w-3 text-champagne" />
-                            )}
-                            <span>
-                              {copiedId === `url-${name}`
-                                ? 'Đã copy'
-                                : 'Copy link'}
-                            </span>
-                          </button>
-
-                          <button
-                            type="button"
-                            onClick={() =>
-                              void handleCopyGuestInvite(name, 'msg')
-                            }
-                            className="inline-flex cursor-pointer items-center gap-1 rounded-full bg-obsidian px-2.5 py-1 text-[11px] font-medium text-white hover:opacity-90"
-                          >
-                            {copiedId === `msg-${name}` ? (
-                              <Check className="h-3 w-3 text-champagne-soft" />
-                            ) : (
-                              <MessageSquare className="h-3 w-3 text-champagne-soft" />
-                            )}
-                            <span>
-                              {copiedId === `msg-${name}`
-                                ? 'Đã copy tin'
-                                : 'Copy tin Zalo'}
-                            </span>
-                          </button>
-
-                          {guestUrl ? (
-                            <a
-                              href={guestUrl}
-                              target="_blank"
-                              rel="noopener noreferrer"
-                              aria-label={`Mở thử thiệp của ${name}`}
-                              className="inline-flex h-7 w-7 items-center justify-center rounded-full border border-ink/15 bg-canvas text-muted hover:text-ink"
-                            >
-                              <ExternalLink className="h-3 w-3" />
-                            </a>
-                          ) : (
+                          <div className="flex flex-wrap items-center gap-1.5">
                             <button
                               type="button"
-                              onClick={() => {
-                                void ensurePersistedGuestCode(name).then(
-                                  (code) => {
-                                    window.open(
-                                      makeGuestUrl(name, code),
-                                      '_blank',
-                                      'noopener,noreferrer',
-                                    )
-                                  },
-                                )
-                              }}
-                              aria-label={`Lưu và mở thử thiệp của ${name}`}
-                              className="inline-flex h-7 w-7 cursor-pointer items-center justify-center rounded-full border border-ink/15 bg-canvas text-muted hover:text-ink"
+                              onClick={() =>
+                                void handleCopyGuestInvite(name, 'url')
+                              }
+                              className="inline-flex cursor-pointer items-center gap-1 rounded-full border border-ink/15 bg-canvas px-2.5 py-1 text-[11px] font-medium text-ink hover:border-obsidian"
                             >
-                              <ExternalLink className="h-3 w-3" />
+                              {copiedId === `url-${name}` ? (
+                                <Check className="h-3 w-3 text-accent-wine" />
+                              ) : (
+                                <Copy className="h-3 w-3 text-champagne" />
+                              )}
+                              <span>
+                                {copiedId === `url-${name}`
+                                  ? 'Đã copy'
+                                  : 'Copy link'}
+                              </span>
                             </button>
-                          )}
-                        </div>
-                      </li>
-                    )
-                  })}
+
+                            <button
+                              type="button"
+                              onClick={() =>
+                                void handleCopyGuestInvite(name, 'msg')
+                              }
+                              className="inline-flex cursor-pointer items-center gap-1 rounded-full bg-obsidian px-2.5 py-1 text-[11px] font-medium text-white hover:opacity-90"
+                            >
+                              {copiedId === `msg-${name}` ? (
+                                <Check className="h-3 w-3 text-champagne-soft" />
+                              ) : (
+                                <MessageSquare className="h-3 w-3 text-champagne-soft" />
+                              )}
+                              <span>
+                                {copiedId === `msg-${name}`
+                                  ? 'Đã copy tin'
+                                  : 'Copy tin Zalo'}
+                              </span>
+                            </button>
+
+                            {guestUrl ? (
+                              <a
+                                href={guestUrl}
+                                target="_blank"
+                                rel="noopener noreferrer"
+                                aria-label={`Mở thử thiệp của ${name}`}
+                                className="inline-flex h-7 w-7 items-center justify-center rounded-full border border-ink/15 bg-canvas text-muted hover:text-ink"
+                              >
+                                <ExternalLink className="h-3 w-3" />
+                              </a>
+                            ) : (
+                              <button
+                                type="button"
+                                onClick={() => {
+                                  void ensurePersistedGuestCode(name).then(
+                                    (code) => {
+                                      window.open(
+                                        makeGuestUrl(name, code),
+                                        '_blank',
+                                        'noopener,noreferrer',
+                                      )
+                                    },
+                                  )
+                                }}
+                                aria-label={`Lưu và mở thử thiệp của ${name}`}
+                                className="inline-flex h-7 w-7 cursor-pointer items-center justify-center rounded-full border border-ink/15 bg-canvas text-muted hover:text-ink"
+                              >
+                                <ExternalLink className="h-3 w-3" />
+                              </button>
+                            )}
+                          </div>
+                        </li>
+                      )
+                    })
+                  )}
                 </ul>
               </div>
             </div>

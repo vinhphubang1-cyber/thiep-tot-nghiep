@@ -8,7 +8,15 @@ import {
 import { CalendarPlus, Compass, ExternalLink, Map, MapPin } from 'lucide-react'
 import { useInvitationConfig } from '../context/InvitationConfigContext'
 import { downloadCeremonyIcs } from '../utils/calendar'
+import {
+  applyGuestSessionToConfig,
+  type GuestInviteSession,
+} from '../utils/guestSession'
 import { HubCampusMap } from './HubCampusMap'
+
+interface SaveTheDateSectionProps {
+  guestSession?: GuestInviteSession
+}
 
 const EASE_CINEMA = [0.22, 1, 0.36, 1] as const
 const WEEKDAYS = ['T2', 'T3', 'T4', 'T5', 'T6', 'T7', 'CN']
@@ -70,8 +78,14 @@ function AnimatedCountdownValue({ value }: { value: string }) {
   )
 }
 
-export function SaveTheDateSection() {
-  const { config } = useInvitationConfig()
+export function SaveTheDateSection({
+  guestSession = 'all',
+}: SaveTheDateSectionProps) {
+  const { config: rawConfig } = useInvitationConfig()
+  const config = useMemo(
+    () => applyGuestSessionToConfig(rawConfig, guestSession),
+    [rawConfig, guestSession],
+  )
   const [countdown, setCountdown] = useState<CountdownParts>(() =>
     getCountdownParts(config.startIso),
   )
@@ -296,7 +310,11 @@ export function SaveTheDateSection() {
           transition={{ duration: 0.7, ease: EASE_CINEMA }}
           className="text-center font-geo text-[9.5px] font-medium tracking-[0.28em] text-muted uppercase"
         >
-          TIMELINE · LỊCH TRÌNH
+          {guestSession === 'morning'
+            ? 'TIMELINE · LỊCH TRÌNH BUỔI SÁNG'
+            : guestSession === 'afternoon'
+              ? 'TIMELINE · LỊCH TRÌNH BUỔI CHIỀU'
+              : 'TIMELINE · LỊCH TRÌNH'}
         </motion.p>
 
         <div className="relative mt-5 border-y border-ink/8 py-2">
@@ -314,7 +332,7 @@ export function SaveTheDateSection() {
           <ol className="divide-y divide-ink/8">
             {config.timeline.map((item, idx) => (
               <motion.li
-                key={item.time}
+                key={`${item.time}-${idx}`}
                 initial={{ opacity: 0, x: 24 }}
                 whileInView={{ opacity: 1, x: 0 }}
                 viewport={{ once: true, amount: 0.35 }}

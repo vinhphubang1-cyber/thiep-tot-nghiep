@@ -3,6 +3,10 @@ import {
   DEFAULT_GUESTBOOK_WISHES,
   type GuestbookWish,
 } from '../data/invitation'
+import {
+  normalizeGuestSession,
+  type GuestInviteSession,
+} from '../utils/guestSession'
 import type { InvitationConfig } from './invitationConfig'
 import { supabase } from './supabaseClient'
 
@@ -36,6 +40,7 @@ export interface HostGuestLink {
   id: string
   guestName: string
   inviteCode?: string
+  inviteSession?: GuestInviteSession
   isSent: boolean
   sortOrder: number
 }
@@ -44,6 +49,7 @@ export interface VerifiedGuestInvite {
   valid: boolean
   guestName?: string
   inviteCode?: string
+  inviteSession?: GuestInviteSession
 }
 
 export interface PhotoboothGallerySettings {
@@ -195,12 +201,14 @@ export async function verifyGuestInvite(
       valid?: boolean
       guestName?: string
       inviteCode?: string
+      inviteSession?: string
     }
     if (res.valid && res.guestName && res.inviteCode) {
       return {
         valid: true,
         guestName: res.guestName,
         inviteCode: res.inviteCode,
+        inviteSession: normalizeGuestSession(res.inviteSession),
       }
     }
     return { valid: false }
@@ -403,6 +411,20 @@ export async function hostToggleGuestSent(
     p_token: token,
     p_guest_name: guestName,
     p_force_sent: forceSent ?? null,
+  })
+  if (error) throw new Error(error.message)
+}
+
+export async function hostSetGuestSession(
+  token: string,
+  guestName: string,
+  session: GuestInviteSession,
+): Promise<void> {
+  if (!supabase) throw new Error('SUPABASE_NOT_CONFIGURED')
+  const { error } = await supabase.rpc('host_set_guest_session', {
+    p_token: token,
+    p_guest_name: guestName,
+    p_session: session,
   })
   if (error) throw new Error(error.message)
 }

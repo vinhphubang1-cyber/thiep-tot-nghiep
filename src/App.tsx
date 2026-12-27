@@ -37,6 +37,7 @@ import {
   type RsvpSubmission,
 } from './lib/rsvpApi'
 import { fireOpeningCelebration } from './utils/confetti'
+import type { GuestInviteSession } from './utils/guestSession'
 import { getInviteContextFromUrl } from './utils/inviteLink'
 import { setFoleyEnabled } from './utils/soundEffects'
 
@@ -72,6 +73,7 @@ function App() {
   const [verifiedInvite, setVerifiedInvite] = useState<{
     guestName: string
     inviteCode: string
+    inviteSession: GuestInviteSession
   } | null>(null)
   const [isVerifyingInvite, setIsVerifyingInvite] = useState<boolean>(
     () => hasCandidateInvite,
@@ -123,6 +125,7 @@ function App() {
           setVerifiedInvite({
             guestName: result.guestName,
             inviteCode: result.inviteCode,
+            inviteSession: result.inviteSession ?? 'all',
           })
         } else {
           setVerifiedInvite(null)
@@ -140,6 +143,7 @@ function App() {
 
   const guestName = verifiedInvite?.guestName || config.defaultGuestName
   const verifiedInviteCode = verifiedInvite?.inviteCode || ''
+  const guestSession: GuestInviteSession = verifiedInvite?.inviteSession ?? 'all'
   const matchingSavedRsvp =
     savedRsvp && savedRsvp.guestName.trim() === guestName.trim()
       ? savedRsvp
@@ -274,7 +278,7 @@ function App() {
         <ScratchRevealCard guestName={guestName} />
         <KodakFilmStrip />
         <EditorialLookbookGallery />
-        <SaveTheDateSection />
+        <SaveTheDateSection guestSession={guestSession} />
         <PhotoboothStudio
           guestName={guestName}
           inviteCode={verifiedInviteCode}
@@ -310,6 +314,7 @@ function App() {
         <InteractiveVipPass
           guestName={guestName}
           inviteCode={verifiedInviteCode}
+          guestSession={guestSession}
           savedRsvp={matchingSavedRsvp}
           onOpenRsvp={() => setIsRsvpOpen(true)}
         />
@@ -334,6 +339,7 @@ function App() {
           <FloatingActionBar
             guestName={guestName}
             inviteCode={verifiedInviteCode}
+            guestSession={guestSession}
             wishes={wishes}
             onOpenRsvp={() => setIsRsvpOpen(true)}
           />
@@ -362,6 +368,7 @@ function App() {
         isOpen={isRsvpOpen}
         initialGuestName={guestName}
         lockedGuestName={guestName}
+        guestSession={guestSession}
         onClose={() => setIsRsvpOpen(false)}
         onWishesUpdated={setWishes}
         onSubmissionSaved={(submission) => {

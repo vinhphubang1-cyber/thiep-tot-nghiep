@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState, type ChangeEvent, type FormEvent } from 'react'
+import { useEffect, useMemo, useRef, useState, type ChangeEvent, type FormEvent } from 'react'
 import { AnimatePresence, motion } from 'framer-motion'
 import {
   Check,
@@ -23,6 +23,10 @@ import {
   type RsvpSubmission,
 } from '../lib/rsvpApi'
 import { fireRsvpCelebration } from '../utils/confetti'
+import {
+  applyGuestSessionToConfig,
+  type GuestInviteSession,
+} from '../utils/guestSession'
 import { playCameraShutter, playQuietPress } from '../utils/soundEffects'
 import { downloadGuestTicketPng } from '../utils/ticketCanvas'
 import { SignaturePad } from './SignaturePad'
@@ -31,6 +35,7 @@ interface RsvpModalProps {
   isOpen: boolean
   initialGuestName: string
   lockedGuestName?: string
+  guestSession?: GuestInviteSession
   onClose: () => void
   onWishesUpdated: (wishes: GuestbookWish[]) => void
   onSubmissionSaved: (submission: RsvpSubmission) => void
@@ -60,7 +65,7 @@ function compressImageFile(file: File): Promise<string> {
           return
         }
         ctx.drawImage(img, 0, 0, w, h)
-        resolve(canvas.toDataURL('image/jpeg', 0.78))
+        resolve(canvas.toDataURL('image/jpeg', 0.82))
       }
       img.src = typeof reader.result === 'string' ? reader.result : ''
     }
@@ -72,11 +77,16 @@ export function RsvpModal({
   isOpen,
   initialGuestName,
   lockedGuestName = '',
+  guestSession = 'all',
   onClose,
   onWishesUpdated,
   onSubmissionSaved,
 }: RsvpModalProps) {
-  const { config } = useInvitationConfig()
+  const { config: rawConfig } = useInvitationConfig()
+  const config = useMemo(
+    () => applyGuestSessionToConfig(rawConfig, guestSession),
+    [rawConfig, guestSession],
+  )
   const fixedName = lockedGuestName.trim()
   const isNameLocked = fixedName.length > 0
 

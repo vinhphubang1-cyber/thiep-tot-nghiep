@@ -21,6 +21,10 @@ import {
   isoToLocalDatetimeInput,
   type InvitationConfig,
 } from '../lib/invitationConfig'
+import {
+  inferTimelineItemSession,
+  type TimelineSessionTag,
+} from '../utils/guestSession'
 import { formatLrcTimestamp, parseLyrics } from '../utils/lyrics'
 
 interface HostContentEditorProps {
@@ -530,13 +534,43 @@ export function HostContentEditor({
 
           <div>
             <label htmlFor="edit-time-display" className={LABEL_CLASS}>
-              Khung giờ hiển thị
+              Khung giờ hiển thị (Cả ngày / mặc định)
             </label>
             <input
               id="edit-time-display"
               type="text"
               value={draft.timeDisplay}
               onChange={(e) => updateField('timeDisplay', e.target.value)}
+              className={INPUT_CLASS}
+            />
+          </div>
+
+          <div>
+            <label htmlFor="edit-morning-time" className={LABEL_CLASS}>
+              Khung giờ khách Buổi sáng
+            </label>
+            <input
+              id="edit-morning-time"
+              type="text"
+              value={draft.morningTimeDisplay}
+              placeholder="08:30 — 12:00"
+              onChange={(e) => updateField('morningTimeDisplay', e.target.value)}
+              className={INPUT_CLASS}
+            />
+          </div>
+
+          <div>
+            <label htmlFor="edit-afternoon-time" className={LABEL_CLASS}>
+              Khung giờ khách Buổi chiều
+            </label>
+            <input
+              id="edit-afternoon-time"
+              type="text"
+              value={draft.afternoonTimeDisplay}
+              placeholder="13:30 — 17:00"
+              onChange={(e) =>
+                updateField('afternoonTimeDisplay', e.target.value)
+              }
               className={INPUT_CLASS}
             />
           </div>
@@ -942,84 +976,138 @@ export function HostContentEditor({
       {/* SECTION 5: LỊCH TRÌNH (TIMELINE) & TRANG PHỤC (DRESSCODE) */}
       <fieldset className="space-y-3 rounded-[10px] border border-ink/10 bg-canvas p-4">
         <legend className="px-2 font-geo text-[10px] font-semibold tracking-[0.22em] text-champagne uppercase">
-          5. Lịch trình buổi lễ & Dresscode
+          5. Lịch trình buổi lễ (Sáng / Chiều) & Dresscode
         </legend>
 
-        <div className="space-y-2.5">
-          {draft.timeline.map((item, idx) => (
-            <div
-              key={`tl-${idx}`}
-              className="grid grid-cols-[76px_1fr_auto] items-start gap-2 rounded-[8px] border border-ink/8 bg-alabaster/50 p-2.5"
-            >
-              <input
-                type="text"
-                aria-label={`Giờ mốc ${idx + 1}`}
-                value={item.time}
-                onChange={(e) => {
-                  const next = draft.timeline.map((t, i) =>
-                    i === idx ? { ...t, time: e.target.value } : t,
-                  )
-                  updateField('timeline', next)
-                }}
-                className="rounded border border-ink/12 bg-canvas px-2 py-1.5 font-geo text-[12px] font-semibold text-champagne"
-              />
-              <div className="space-y-1.5">
-                <input
-                  type="text"
-                  aria-label={`Tiêu đề mốc ${idx + 1}`}
-                  value={item.title}
-                  onChange={(e) => {
-                    const next = draft.timeline.map((t, i) =>
-                      i === idx ? { ...t, title: e.target.value } : t,
-                    )
-                    updateField('timeline', next)
-                  }}
-                  className="w-full rounded border border-ink/12 bg-canvas px-2 py-1 text-[12.5px] font-medium text-ink"
-                />
-                <input
-                  type="text"
-                  aria-label={`Mô tả mốc ${idx + 1}`}
-                  value={item.description}
-                  onChange={(e) => {
-                    const next = draft.timeline.map((t, i) =>
-                      i === idx ? { ...t, description: e.target.value } : t,
-                    )
-                    updateField('timeline', next)
-                  }}
-                  className="w-full rounded border border-ink/12 bg-canvas px-2 py-1 text-[11.5px] text-muted"
-                />
-              </div>
-              {draft.timeline.length > 1 && (
-                <button
-                  type="button"
-                  onClick={() =>
-                    updateField(
-                      'timeline',
-                      draft.timeline.filter((_, i) => i !== idx),
-                    )
-                  }
-                  aria-label="Xóa mốc lịch trình"
-                  className="mt-1 cursor-pointer p-1 text-muted hover:text-accent-wine"
-                >
-                  <Trash2 className="h-3.5 w-3.5" />
-                </button>
-              )}
-            </div>
-          ))}
+        <p className="text-[11.5px] leading-relaxed font-light text-muted">
+          Gắn nhãn <strong className="font-medium text-ink">Buổi sáng</strong>{' '}
+          hoặc <strong className="font-medium text-ink">Buổi chiều</strong> cho
+          từng mốc — khách được phân ca ở tab <em>Tạo link mời</em> sẽ chỉ thấy
+          đúng lịch trình buổi của mình.
+        </p>
 
-          <button
-            type="button"
-            onClick={() =>
-              updateField('timeline', [
-                ...draft.timeline,
-                { time: '12:30', title: 'Hoạt động tiếp theo', description: 'Mô tả ngắn gọn...' },
-              ])
-            }
-            className="inline-flex cursor-pointer items-center gap-1 rounded-full border border-dashed border-ink/25 px-3 py-1 text-[11.5px] font-medium text-muted hover:border-champagne hover:text-ink"
-          >
-            <Plus className="h-3 w-3" />
-            <span>Thêm mốc lịch trình</span>
-          </button>
+        <div className="space-y-2.5">
+          {draft.timeline.map((item, idx) => {
+            const currentTag = inferTimelineItemSession(item)
+            return (
+              <div
+                key={`tl-${idx}`}
+                className="grid grid-cols-[96px_1fr_auto] items-start gap-2 rounded-[8px] border border-ink/8 bg-alabaster/50 p-2.5"
+              >
+                <div className="space-y-1.5">
+                  <input
+                    type="text"
+                    aria-label={`Giờ mốc ${idx + 1}`}
+                    value={item.time}
+                    onChange={(e) => {
+                      const next = draft.timeline.map((t, i) =>
+                        i === idx ? { ...t, time: e.target.value } : t,
+                      )
+                      updateField('timeline', next)
+                    }}
+                    className="w-full rounded border border-ink/12 bg-canvas px-2 py-1.5 font-geo text-[12px] font-semibold text-champagne"
+                  />
+                  <select
+                    aria-label={`Buổi áp dụng cho mốc ${idx + 1}`}
+                    value={currentTag}
+                    onChange={(e) => {
+                      const nextSession = e.target.value as TimelineSessionTag
+                      const next = draft.timeline.map((t, i) =>
+                        i === idx ? { ...t, session: nextSession } : t,
+                      )
+                      updateField('timeline', next)
+                    }}
+                    className="w-full cursor-pointer rounded border border-ink/12 bg-canvas px-1.5 py-1 text-[10.5px] font-medium text-ink focus:border-champagne focus:outline-none"
+                  >
+                    <option value="morning">Buổi sáng</option>
+                    <option value="afternoon">Buổi chiều</option>
+                    <option value="both">Cả 2 buổi</option>
+                  </select>
+                </div>
+
+                <div className="space-y-1.5">
+                  <input
+                    type="text"
+                    aria-label={`Tiêu đề mốc ${idx + 1}`}
+                    value={item.title}
+                    onChange={(e) => {
+                      const next = draft.timeline.map((t, i) =>
+                        i === idx ? { ...t, title: e.target.value } : t,
+                      )
+                      updateField('timeline', next)
+                    }}
+                    className="w-full rounded border border-ink/12 bg-canvas px-2 py-1 text-[12.5px] font-medium text-ink"
+                  />
+                  <input
+                    type="text"
+                    aria-label={`Mô tả mốc ${idx + 1}`}
+                    value={item.description}
+                    onChange={(e) => {
+                      const next = draft.timeline.map((t, i) =>
+                        i === idx ? { ...t, description: e.target.value } : t,
+                      )
+                      updateField('timeline', next)
+                    }}
+                    className="w-full rounded border border-ink/12 bg-canvas px-2 py-1 text-[11.5px] text-muted"
+                  />
+                </div>
+                {draft.timeline.length > 1 && (
+                  <button
+                    type="button"
+                    onClick={() =>
+                      updateField(
+                        'timeline',
+                        draft.timeline.filter((_, i) => i !== idx),
+                      )
+                    }
+                    aria-label="Xóa mốc lịch trình"
+                    className="mt-1 cursor-pointer p-1 text-muted hover:text-accent-wine"
+                  >
+                    <Trash2 className="h-3.5 w-3.5" />
+                  </button>
+                )}
+              </div>
+            )
+          })}
+
+          <div className="flex flex-wrap gap-2">
+            <button
+              type="button"
+              onClick={() =>
+                updateField('timeline', [
+                  ...draft.timeline,
+                  {
+                    time: '10:30',
+                    title: 'Hoạt động buổi sáng',
+                    description: 'Mô tả ngắn gọn...',
+                    session: 'morning',
+                  },
+                ])
+              }
+              className="inline-flex cursor-pointer items-center gap-1 rounded-full border border-dashed border-champagne/55 px-3 py-1 text-[11.5px] font-medium text-ink/80 hover:border-champagne hover:bg-alabaster"
+            >
+              <Plus className="h-3 w-3 text-champagne" />
+              <span>Thêm mốc Buổi sáng</span>
+            </button>
+            <button
+              type="button"
+              onClick={() =>
+                updateField('timeline', [
+                  ...draft.timeline,
+                  {
+                    time: '14:30',
+                    title: 'Hoạt động buổi chiều',
+                    description: 'Mô tả ngắn gọn...',
+                    session: 'afternoon',
+                  },
+                ])
+              }
+              className="inline-flex cursor-pointer items-center gap-1 rounded-full border border-dashed border-accent-wine/40 px-3 py-1 text-[11.5px] font-medium text-accent-wine hover:border-accent-wine hover:bg-accent-wine/5"
+            >
+              <Plus className="h-3 w-3" />
+              <span>Thêm mốc Buổi chiều</span>
+            </button>
+          </div>
         </div>
 
         <div className="border-t border-ink/8 pt-3">

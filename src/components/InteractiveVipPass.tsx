@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react'
+import { useEffect, useMemo, useRef, useState } from 'react'
 import {
   motion,
   useMotionTemplate,
@@ -9,12 +9,17 @@ import { CalendarCheck2, Download, Sparkles } from 'lucide-react'
 import QRCode from 'qrcode'
 import { useInvitationConfig } from '../context/InvitationConfigContext'
 import type { RsvpSubmission } from '../lib/rsvpApi'
+import {
+  applyGuestSessionToConfig,
+  type GuestInviteSession,
+} from '../utils/guestSession'
 import { buildPersonalizedInviteUrl } from '../utils/inviteLink'
 import { downloadGuestTicketPng } from '../utils/ticketCanvas'
 
 interface InteractiveVipPassProps {
   guestName: string
   inviteCode?: string
+  guestSession?: GuestInviteSession
   savedRsvp: RsvpSubmission | null
   onOpenRsvp: () => void
 }
@@ -28,10 +33,15 @@ const EASE_CINEMA = [0.22, 1, 0.36, 1] as const
 export function InteractiveVipPass({
   guestName,
   inviteCode,
+  guestSession = 'all',
   savedRsvp,
   onOpenRsvp,
 }: InteractiveVipPassProps) {
-  const { config } = useInvitationConfig()
+  const { config: rawConfig } = useInvitationConfig()
+  const config = useMemo(
+    () => applyGuestSessionToConfig(rawConfig, guestSession),
+    [rawConfig, guestSession],
+  )
   const cardRef = useRef<HTMLDivElement | null>(null)
   const [qrDataUrl, setQrDataUrl] = useState('')
   const [isDownloading, setIsDownloading] = useState(false)

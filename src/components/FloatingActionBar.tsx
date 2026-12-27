@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState, type MouseEvent } from 'react'
+import { useEffect, useMemo, useRef, useState, type MouseEvent } from 'react'
 import { AnimatePresence, motion } from 'framer-motion'
 import {
   CalendarPlus,
@@ -18,11 +18,16 @@ import {
 } from '../lib/rsvpApi'
 import { downloadCeremonyIcs } from '../utils/calendar'
 import { fireChampagneBurst } from '../utils/confetti'
+import {
+  applyGuestSessionToConfig,
+  type GuestInviteSession,
+} from '../utils/guestSession'
 import { buildPersonalizedInviteUrl } from '../utils/inviteLink'
 
 interface FloatingActionBarProps {
   guestName: string
   inviteCode?: string
+  guestSession?: GuestInviteSession
   wishes: GuestbookWish[]
   onOpenRsvp: () => void
 }
@@ -45,10 +50,15 @@ const BASE_CHEERS = 48
 export function FloatingActionBar({
   guestName,
   inviteCode,
+  guestSession = 'all',
   wishes,
   onOpenRsvp,
 }: FloatingActionBarProps) {
-  const { config } = useInvitationConfig()
+  const { config: rawConfig } = useInvitationConfig()
+  const config = useMemo(
+    () => applyGuestSessionToConfig(rawConfig, guestSession),
+    [rawConfig, guestSession],
+  )
   const [showBubbles, setShowBubbles] = useState(true)
   const [hasScrolledPastHero, setHasScrolledPastHero] = useState(false)
   const [activeWishIndex, setActiveWishIndex] = useState(0)

@@ -146,6 +146,8 @@ export interface InvitationConfig {
   dateDots: string
   dateDisplay: string
   timeDisplay: string
+  morningTimeDisplay: string
+  afternoonTimeDisplay: string
   startIso: string
   endIso: string
   calendarMonthLabel: string
@@ -217,6 +219,8 @@ export const DEFAULT_INVITATION_CONFIG: InvitationConfig = {
   dateDots: INVITATION_INFO.dateDots,
   dateDisplay: EVENT_TICKET.dateDisplay,
   timeDisplay: EVENT_TICKET.timeDisplay,
+  morningTimeDisplay: '08:30 — 12:00',
+  afternoonTimeDisplay: '13:30 — 17:00',
   startIso: EVENT_TICKET.startIso,
   endIso: EVENT_TICKET.endIso,
   calendarMonthLabel: EVENT_TICKET.calendarMonthLabel,
@@ -256,6 +260,10 @@ export function mergeInvitationConfig(
   return {
     ...base,
     ...override,
+    morningTimeDisplay:
+      override.morningTimeDisplay?.trim() || base.morningTimeDisplay,
+    afternoonTimeDisplay:
+      override.afternoonTimeDisplay?.trim() || base.afternoonTimeDisplay,
     introCoverImage:
       override.introCoverImage?.trim() || base.introCoverImage,
     beforeAfter: {
