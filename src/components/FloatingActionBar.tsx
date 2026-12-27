@@ -18,10 +18,7 @@ import {
 } from '../lib/rsvpApi'
 import { downloadCeremonyIcs } from '../utils/calendar'
 import { fireChampagneBurst } from '../utils/confetti'
-import {
-  buildPersonalizedInviteUrl,
-  generateInviteCode,
-} from '../utils/inviteLink'
+import { buildPersonalizedInviteUrl } from '../utils/inviteLink'
 
 interface FloatingActionBarProps {
   guestName: string
@@ -43,7 +40,7 @@ const BASE_CHEERS = 48
  * - RSVP trigger
  * - Champagne foil confetti + floating hearts + live celebration counter
  * - Save .ics calendar
- * - Personalized Invite Link & Mini QR generator popover (?to=...)
+ * - Share invitation link & mini QR popover (locked to verified link or clean root URL)
  */
 export function FloatingActionBar({
   guestName,
@@ -69,24 +66,13 @@ export function FloatingActionBar({
     }
   }, [])
   const [isShareOpen, setIsShareOpen] = useState(false)
-  const [shareTargetName, setShareTargetName] = useState(guestName)
-  const [customShareCode, setCustomShareCode] = useState(() =>
-    generateInviteCode(),
-  )
   const [shareQrUrl, setShareQrUrl] = useState('')
   const [copied, setCopied] = useState(false)
 
   const heartIdRef = useRef(0)
   const cheerTimerRef = useRef<number | null>(null)
 
-  useEffect(() => {
-    setShareTargetName(guestName)
-  }, [guestName])
-
-  const activeShareCode =
-    shareTargetName.trim() === guestName.trim() && inviteCode?.trim()
-      ? inviteCode.trim()
-      : customShareCode
+  const verifiedCode = inviteCode?.trim() || ''
 
   useEffect(() => {
     const onScroll = () => {
@@ -109,18 +95,18 @@ export function FloatingActionBar({
     return () => window.clearInterval(timer)
   }, [showBubbles, wishes.length])
 
-  const buildPersonalizedUrl = (name: string): string => {
+  const shareUrl = (() => {
     if (typeof window === 'undefined') return ''
     const base = window.location.origin + window.location.pathname
-    return buildPersonalizedInviteUrl(base, name, activeShareCode)
-  }
-
-  const personalizedShareUrl = buildPersonalizedUrl(shareTargetName)
+    return verifiedCode
+      ? buildPersonalizedInviteUrl(base, guestName, verifiedCode)
+      : base
+  })()
 
   useEffect(() => {
-    if (!isShareOpen || !personalizedShareUrl) return
+    if (!isShareOpen || !shareUrl) return
     let cancelled = false
-    QRCode.toDataURL(personalizedShareUrl, {
+    QRCode.toDataURL(shareUrl, {
       width: 112,
       margin: 1,
       color: {
@@ -135,7 +121,7 @@ export function FloatingActionBar({
     return () => {
       cancelled = true
     }
-  }, [isShareOpen, personalizedShareUrl])
+  }, [isShareOpen, shareUrl])
 
   const handleCelebrateHeart = (event: MouseEvent<HTMLButtonElement>) => {
     const rect = event.currentTarget.getBoundingClientRect()
@@ -167,10 +153,10 @@ export function FloatingActionBar({
     }, 2400)
   }
 
-  const handleCopyPersonalizedLink = async () => {
+  const handleCopyShareLink = async () => {
     try {
-      if (navigator.clipboard && personalizedShareUrl) {
-        await navigator.clipboard.writeText(personalizedShareUrl)
+      if (navigator.clipboard && shareUrl) {
+        await navigator.clipboard.writeText(shareUrl)
       }
       setCopied(true)
       window.setTimeout(() => setCopied(false), 2000)
@@ -184,12 +170,12 @@ export function FloatingActionBar({
 
   return (
     <div className="pointer-events-none fixed inset-x-0 bottom-0 z-40 mx-auto w-full max-w-[430px] px-3.5 pb-4">
-      {/* Personalized Share Link & Live QR Generator Popover */}
+      {/* Share Link & Live QR Popover */}
       <AnimatePresence>
         {isShareOpen && (
           <motion.div
             role="region"
-            aria-label="Tạo link mời cá nhân hóa theo tên"
+            aria-label="Chia sẻ đường dẫn thiệp mời"
             initial={{ opacity: 0, y: 14, scale: 0.96 }}
             animate={{ opacity: 1, y: 0, scale: 1 }}
             exit={{ opacity: 0, y: 12, scale: 0.96 }}
@@ -199,16 +185,18 @@ export function FloatingActionBar({
             <div className="flex items-center justify-between gap-2">
               <div>
                 <p className="font-geo text-[9px] font-medium tracking-[0.24em] text-champagne uppercase">
-                  PERSONAL INVITE LINK
+                  SHARE INVITATION
                 </p>
                 <p className="mt-0.5 text-[13px] font-medium text-ink">
-                  Tạo link mời riêng theo tên khách
+                  {verifiedCode
+                    ? `Thiệp mời dành cho ${guestName}`
+                    : 'Chia sẻ thiệp mời lễ tốt nghiệp'}
                 </p>
               </div>
               <button
                 type="button"
                 onClick={() => setIsShareOpen(false)}
-                aria-label="Đóng hộp tạo link"
+                aria-label="Đóng hộp chia sẻ"
                 className="flex h-7 w-7 cursor-pointer items-center justify-center rounded-full bg-alabaster text-muted hover:text-ink"
               >
                 <X className="h-3.5 w-3.5" />
@@ -217,20 +205,12 @@ export function FloatingActionBar({
 
             <div className="mt-3 flex items-center gap-3">
               <div className="min-w-0 flex-1 space-y-2">
-                <input
-                  type="text"
-                  value={shareTargetName}
-                  onChange={(e) => setShareTargetName(e.target.value)}
-                  placeholder="Gõ tên bạn bè (VD: Minh Anh)..."
-                  aria-label="Tên người nhận link mời"
-                  className="w-full rounded-[8px] border border-ink/15 bg-alabaster/80 px-3 py-2 text-[13px] text-ink placeholder:text-muted/60 focus:border-champagne focus:bg-canvas focus:outline-none"
-                />
-                <p className="truncate font-geo text-[10.5px] font-light text-muted">
-                  {personalizedShareUrl}
+                <p className="truncate rounded-[8px] border border-ink/10 bg-alabaster/80 px-3 py-2 font-geo text-[11px] font-normal text-muted">
+                  {shareUrl}
                 </p>
                 <button
                   type="button"
-                  onClick={handleCopyPersonalizedLink}
+                  onClick={handleCopyShareLink}
                   className="inline-flex w-full cursor-pointer items-center justify-center gap-1.5 rounded-full bg-obsidian px-3.5 py-2 font-geo text-[10.5px] font-medium tracking-[0.14em] text-white uppercase transition-opacity hover:opacity-90"
                 >
                   {copied ? (
@@ -239,12 +219,12 @@ export function FloatingActionBar({
                         className="h-3.5 w-3.5 text-champagne-soft"
                         strokeWidth={2}
                       />
-                      <span>Đã sao chép link!</span>
+                      <span>Đã sao chép đường dẫn!</span>
                     </>
                   ) : (
                     <>
                       <Copy className="h-3.5 w-3.5 text-champagne-soft" strokeWidth={1.7} />
-                      <span>Sao chép link mời</span>
+                      <span>Sao chép đường dẫn</span>
                     </>
                   )}
                 </button>
@@ -254,7 +234,7 @@ export function FloatingActionBar({
                 <div className="shrink-0 rounded-[8px] border border-ink/10 bg-canvas p-1.5 shadow-sm">
                   <img
                     src={shareQrUrl}
-                    alt="Mã QR đường link mời cá nhân hóa"
+                    alt="Mã QR mở thiệp mời"
                     className="block h-[76px] w-[76px]"
                   />
                 </div>
@@ -388,20 +368,13 @@ export function FloatingActionBar({
           <CalendarPlus className="h-4 w-4" strokeWidth={1.6} />
         </button>
 
-        {/* Personalized Share Link & QR Generator Toggle */}
+        {/* Share Link & QR Toggle */}
         <button
           type="button"
-          onClick={() =>
-            setIsShareOpen((prev) => {
-              if (!prev) {
-                setCustomShareCode(generateInviteCode())
-              }
-              return !prev
-            })
-          }
+          onClick={() => setIsShareOpen((prev) => !prev)}
           aria-expanded={isShareOpen}
-          aria-label="Tạo link mời cá nhân hóa"
-          title="Tạo link mời theo tên"
+          aria-label="Chia sẻ đường dẫn thiệp mời"
+          title="Chia sẻ đường dẫn & mã QR"
           className={`flex h-9 w-9 cursor-pointer items-center justify-center rounded-full transition-colors active:scale-92 ${
             isShareOpen
               ? 'bg-champagne text-white'

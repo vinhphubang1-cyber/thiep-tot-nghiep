@@ -184,7 +184,9 @@ export function HostStudioPanel({
   const savedCodeMap = useMemo(() => {
     const map: Record<string, string> = {}
     guestLinks.forEach((g) => {
-      if (g.id && !g.id.startsWith('tmp-')) {
+      if (g.inviteCode && /^[A-Za-z0-9]{5}$/.test(g.inviteCode)) {
+        map[g.guestName] = g.inviteCode
+      } else if (g.id && !g.id.startsWith('tmp-')) {
         map[g.guestName] = deriveStableInviteCode(g.id)
       }
     })
@@ -211,8 +213,28 @@ export function HostStudioPanel({
     return deriveStableInviteCode(`${draftSessionSalt}:${name}`)
   }
 
-  const makeGuestUrl = (name: string) => {
-    return buildPersonalizedInviteUrl(baseUrl, name, getGuestCode(name))
+  const makeGuestUrl = (name: string, explicitCode?: string) => {
+    return buildPersonalizedInviteUrl(
+      baseUrl,
+      name,
+      explicitCode || getGuestCode(name),
+    )
+  }
+
+  const ensurePersistedGuestCode = async (name: string): Promise<string> => {
+    const existing = savedCodeMap[name]
+    if (existing) return existing
+    if (!hostToken) return getGuestCode(name)
+
+    await hostSyncGuestLinks(hostToken, guestNames, messageTemplate)
+    const fresh = await hostFetchDashboard(hostToken)
+    const freshLinks = fresh.guestLinks ?? []
+    setGuestLinks(freshLinks)
+    setGuestListRaw(freshLinks.map((item) => item.guestName).join('\n'))
+    const matched = freshLinks.find((item) => item.guestName === name)
+    if (matched?.inviteCode) return matched.inviteCode
+    if (matched?.id) return deriveStableInviteCode(matched.id)
+    return getGuestCode(name)
   }
 
   const handleSaveGuestLinks = async () => {
@@ -251,17 +273,33 @@ export function HostStudioPanel({
     }
   }
 
-  const copyText = async (text: string, id: string, markSentName?: string) => {
+  const handleCopyGuestInvite = async (
+    name: string,
+    mode: 'url' | 'msg',
+  ) => {
+    const id = `${mode}-${name}`
     try {
-      await navigator.clipboard.writeText(text)
-    } catch {
-      // Ignore clipboard restriction
-    }
-    setCopiedId(id)
-    window.setTimeout(() => setCopiedId(''), 1800)
+      const persistedCode = await ensurePersistedGuestCode(name)
+      const guestUrl = makeGuestUrl(name, persistedCode)
+      const textToCopy =
+        mode === 'url'
+          ? guestUrl
+          : messageTemplate
+              .replace(/\{ten\}/g, name)
+              .replace(/\{link\}/g, guestUrl)
+      try {
+        await navigator.clipboard.writeText(textToCopy)
+      } catch {
+        // Ignore clipboard restriction
+      }
+      setCopiedId(id)
+      window.setTimeout(() => setCopiedId(''), 1800)
 
-    if (markSentName && !sentMap[markSentName]) {
-      void handleToggleSent(markSentName, true)
+      if (!sentMap[name]) {
+        void handleToggleSent(name, true)
+      }
+    } catch {
+      // Keep UI responsive if sync fails
     }
   }
 
@@ -683,11 +721,10 @@ export function HostStudioPanel({
 
                 <ul className="divide-y divide-ink/8 rounded-[10px] border border-ink/10 bg-alabaster/40">
                   {guestNames.map((name) => {
-                    const guestCode = getGuestCode(name)
-                    const guestUrl = makeGuestUrl(name)
-                    const zaloText = messageTemplate
-                      .replace(/\{ten\}/g, name)
-                      .replace(/\{link\}/g, guestUrl)
+                    const persistedCode = savedCodeMap[name]
+                    const guestUrl = persistedCode
+                      ? makeGuestUrl(name, persistedCode)
+                      : ''
                     const isSent = Boolean(sentMap[name])
 
                     return (
@@ -710,8 +747,8 @@ export function HostStudioPanel({
                             >
                               {name}
                             </span>
-                            <span className="rounded bg-canvas px-1.5 py-0.5 font-geo text-[10px] font-medium tracking-[0.06em] text-muted border border-ink/10">
-                              -{guestCode}
+                            <span className="rounded border border-ink/10 bg-canvas px-1.5 py-0.5 font-geo text-[10px] font-medium tracking-[0.06em] text-muted">
+                              {persistedCode ? `-${persistedCode}` : 'Chưa lưu'}
                             </span>
                           </div>
                         </label>
@@ -720,7 +757,7 @@ export function HostStudioPanel({
                           <button
                             type="button"
                             onClick={() =>
-                              void copyText(guestUrl, `url-${name}`, name)
+                              void handleCopyGuestInvite(name, 'url')
                             }
                             className="inline-flex cursor-pointer items-center gap-1 rounded-full border border-ink/15 bg-canvas px-2.5 py-1 text-[11px] font-medium text-ink hover:border-obsidian"
                           >
@@ -739,7 +776,7 @@ export function HostStudioPanel({
                           <button
                             type="button"
                             onClick={() =>
-                              void copyText(zaloText, `msg-${name}`, name)
+                              void handleCopyGuestInvite(name, 'msg')
                             }
                             className="inline-flex cursor-pointer items-center gap-1 rounded-full bg-obsidian px-2.5 py-1 text-[11px] font-medium text-white hover:opacity-90"
                           >
@@ -755,15 +792,36 @@ export function HostStudioPanel({
                             </span>
                           </button>
 
-                          <a
-                            href={guestUrl}
-                            target="_blank"
-                            rel="noopener noreferrer"
-                            aria-label={`Mở thử thiệp của ${name}`}
-                            className="inline-flex h-7 w-7 items-center justify-center rounded-full border border-ink/15 bg-canvas text-muted hover:text-ink"
-                          >
-                            <ExternalLink className="h-3 w-3" />
-                          </a>
+                          {guestUrl ? (
+                            <a
+                              href={guestUrl}
+                              target="_blank"
+                              rel="noopener noreferrer"
+                              aria-label={`Mở thử thiệp của ${name}`}
+                              className="inline-flex h-7 w-7 items-center justify-center rounded-full border border-ink/15 bg-canvas text-muted hover:text-ink"
+                            >
+                              <ExternalLink className="h-3 w-3" />
+                            </a>
+                          ) : (
+                            <button
+                              type="button"
+                              onClick={() => {
+                                void ensurePersistedGuestCode(name).then(
+                                  (code) => {
+                                    window.open(
+                                      makeGuestUrl(name, code),
+                                      '_blank',
+                                      'noopener,noreferrer',
+                                    )
+                                  },
+                                )
+                              }}
+                              aria-label={`Lưu và mở thử thiệp của ${name}`}
+                              className="inline-flex h-7 w-7 cursor-pointer items-center justify-center rounded-full border border-ink/15 bg-canvas text-muted hover:text-ink"
+                            >
+                              <ExternalLink className="h-3 w-3" />
+                            </button>
+                          )}
                         </div>
                       </li>
                     )

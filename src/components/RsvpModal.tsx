@@ -269,29 +269,15 @@ export function RsvpModal({
             {!showTicket ? (
               <form onSubmit={handleSubmit} className="space-y-4 text-left">
                 <div>
-                  <label
-                    htmlFor="modal-guest-name"
-                    className="block text-[12px] font-medium text-muted"
+                  <span className="block text-[12px] font-medium text-muted">
+                    Tên khách mời
+                  </span>
+                  <div
+                    aria-label={`Khách mời: ${guestName}`}
+                    className="mt-1.5 w-full rounded-[8px] border border-ink/12 bg-alabaster px-3.5 py-2.5 text-[14px] font-medium text-ink/90 select-none"
                   >
-                    Tên của bạn
-                  </label>
-                  <input
-                    id="modal-guest-name"
-                    type="text"
-                    readOnly={isNameLocked}
-                    value={guestName}
-                    onChange={(e) => {
-                      if (isNameLocked) return
-                      setGuestName(e.target.value)
-                      if (nameError) setNameError('')
-                    }}
-                    placeholder="Nhập tên để in lên vé mời..."
-                    className={`mt-1.5 w-full rounded-[8px] border border-ink/15 px-3.5 py-2.5 text-[14px] text-ink placeholder:text-muted/60 focus:outline-none ${
-                      isNameLocked
-                        ? 'cursor-default bg-alabaster font-medium text-ink/85'
-                        : 'bg-alabaster/70 focus:border-ink focus:bg-canvas'
-                    }`}
-                  />
+                    {guestName || config.defaultGuestName}
+                  </div>
                   {nameError && (
                     <p className="mt-1 text-[12px] text-accent-wine">
                       {nameError}

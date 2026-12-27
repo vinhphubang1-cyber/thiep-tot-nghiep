@@ -35,8 +35,15 @@ export interface SubmitRsvpInput {
 export interface HostGuestLink {
   id: string
   guestName: string
+  inviteCode?: string
   isSent: boolean
   sortOrder: number
+}
+
+export interface VerifiedGuestInvite {
+  valid: boolean
+  guestName?: string
+  inviteCode?: string
 }
 
 export interface PhotoboothGallerySettings {
@@ -164,6 +171,41 @@ export async function fetchVisibleWishes(): Promise<GuestbookWish[]> {
     return (data as DbWishRow[]).map(mapWishRow)
   } catch {
     return DEFAULT_GUESTBOOK_WISHES
+  }
+}
+
+export async function verifyGuestInvite(
+  guestName: string,
+  inviteCode: string,
+): Promise<VerifiedGuestInvite> {
+  const cleanName = guestName.trim()
+  const cleanCode = inviteCode.trim()
+  if (!supabase || !cleanName || !cleanCode) {
+    return { valid: false }
+  }
+
+  try {
+    const { data, error } = await supabase.rpc('verify_guest_invite', {
+      p_guest_name: cleanName,
+      p_invite_code: cleanCode,
+    })
+
+    if (error || !data) return { valid: false }
+    const res = data as {
+      valid?: boolean
+      guestName?: string
+      inviteCode?: string
+    }
+    if (res.valid && res.guestName && res.inviteCode) {
+      return {
+        valid: true,
+        guestName: res.guestName,
+        inviteCode: res.inviteCode,
+      }
+    }
+    return { valid: false }
+  } catch {
+    return { valid: false }
   }
 }
 

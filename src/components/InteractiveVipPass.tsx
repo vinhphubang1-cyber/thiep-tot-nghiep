@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import {
   motion,
   useMotionTemplate,
@@ -9,10 +9,7 @@ import { Download, PenTool, Sparkles } from 'lucide-react'
 import QRCode from 'qrcode'
 import { useInvitationConfig } from '../context/InvitationConfigContext'
 import type { RsvpSubmission } from '../lib/rsvpApi'
-import {
-  buildPersonalizedInviteUrl,
-  generateInviteCode,
-} from '../utils/inviteLink'
+import { buildPersonalizedInviteUrl } from '../utils/inviteLink'
 import { downloadGuestTicketPng } from '../utils/ticketCanvas'
 
 interface InteractiveVipPassProps {
@@ -39,8 +36,7 @@ export function InteractiveVipPass({
   const [qrDataUrl, setQrDataUrl] = useState('')
   const [isDownloading, setIsDownloading] = useState(false)
   const [isInteracting, setIsInteracting] = useState(false)
-  const fallbackInviteCode = useMemo(() => generateInviteCode(), [])
-  const activeInviteCode = inviteCode?.trim() || fallbackInviteCode
+  const verifiedCode = inviteCode?.trim() || ''
 
   const displayName = savedRsvp?.guestName || guestName
   const ticketCode = savedRsvp?.ticketCode || 'VIP · 26'
@@ -61,11 +57,10 @@ export function InteractiveVipPass({
 
   useEffect(() => {
     if (typeof window === 'undefined') return
-    const qrUrl = buildPersonalizedInviteUrl(
-      window.location.origin + window.location.pathname,
-      displayName,
-      activeInviteCode,
-    )
+    const base = window.location.origin + window.location.pathname
+    const qrUrl = verifiedCode
+      ? buildPersonalizedInviteUrl(base, displayName, verifiedCode)
+      : base
 
     let cancelled = false
     QRCode.toDataURL(qrUrl, {
@@ -84,7 +79,7 @@ export function InteractiveVipPass({
     return () => {
       cancelled = true
     }
-  }, [displayName, activeInviteCode])
+  }, [displayName, verifiedCode])
 
   const updateTiltFromClientPoint = (clientX: number, clientY: number) => {
     const el = cardRef.current

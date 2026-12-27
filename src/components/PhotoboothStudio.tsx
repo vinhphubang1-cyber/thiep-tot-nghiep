@@ -28,7 +28,7 @@ import {
   type PhotoboothPost,
 } from '../lib/rsvpApi'
 import { fireChampagneBurst } from '../utils/confetti'
-import { buildPersonalizedInviteUrl, generateInviteCode } from '../utils/inviteLink'
+import { buildPersonalizedInviteUrl } from '../utils/inviteLink'
 import {
   FILM_FILTER_OPTIONS,
   getLayoutGeometry,
@@ -138,7 +138,7 @@ export function PhotoboothStudio({
   const targetSlotRef = useRef<number | null>(null)
   const countdownTimerRef = useRef<number | null>(null)
   const previewCanvasRef = useRef<HTMLCanvasElement | null>(null)
-  const fallbackInviteCode = useMemo(() => generateInviteCode(), [])
+  const verifiedCode = inviteCode?.trim() || ''
 
   const activeLayout = useMemo(() => getLayoutSpec(layoutKey), [layoutKey])
   const activeGeo = useMemo(
@@ -156,12 +156,11 @@ export function PhotoboothStudio({
     if (typeof window === 'undefined') {
       return 'https://thiep-tot-nghiep-orpin.vercel.app/'
     }
-    return buildPersonalizedInviteUrl(
-      window.location.origin + window.location.pathname,
-      guestName,
-      inviteCode?.trim() || fallbackInviteCode,
-    )
-  }, [guestName, inviteCode, fallbackInviteCode])
+    const base = window.location.origin + window.location.pathname
+    return verifiedCode
+      ? buildPersonalizedInviteUrl(base, guestName, verifiedCode)
+      : base
+  }, [guestName, verifiedCode])
 
   // Trigger a crisp canvas repaint as soon as Google Fonts finish loading
   useEffect(() => {

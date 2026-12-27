@@ -31,6 +31,7 @@ import {
   fetchVisiblePhotoboothPosts,
   fetchVisibleWishes,
   loadMySavedRsvp,
+  verifyGuestInvite,
   type PhotoboothGallerySettings,
   type PhotoboothPost,
   type RsvpSubmission,
@@ -44,16 +45,35 @@ function isHostQueryEnabled(): boolean {
   return val === '1' || val === 'true'
 }
 
+function stripToParamFromUrl(): void {
+  if (typeof window === 'undefined') return
+  try {
+    const url = new URL(window.location.href)
+    if (!url.searchParams.has('to')) return
+    url.searchParams.delete('to')
+    const cleanSearch = url.searchParams.toString()
+    const nextUrl = `${url.pathname}${cleanSearch ? `?${cleanSearch}` : ''}${url.hash}`
+    window.history.replaceState(null, '', nextUrl)
+  } catch {
+    // Ignore history API restrictions
+  }
+}
+
 function App() {
   const { config, refreshConfig } = useInvitationConfig()
   const inviteContext = useMemo(() => getInviteContextFromUrl(), [])
-  const initialUrlName = inviteContext.guestName
-  const initialUrlCode = inviteContext.inviteCode
+  const hasCandidateInvite = Boolean(
+    inviteContext.guestName && inviteContext.inviteCode,
+  )
   const [isHostMode, setIsHostMode] = useState<boolean>(() =>
     isHostQueryEnabled(),
   )
-  const [guestName, setGuestName] = useState<string>(
-    () => initialUrlName || config.defaultGuestName,
+  const [verifiedInvite, setVerifiedInvite] = useState<{
+    guestName: string
+    inviteCode: string
+  } | null>(null)
+  const [isVerifyingInvite, setIsVerifyingInvite] = useState<boolean>(
+    () => hasCandidateInvite,
   )
   const [hasEntered, setHasEntered] = useState(false)
   const [isRsvpOpen, setIsRsvpOpen] = useState(false)
@@ -68,6 +88,48 @@ function App() {
   const [photoboothPosts, setPhotoboothPosts] = useState<PhotoboothPost[]>([])
   const [isRefreshingGallery, setIsRefreshingGallery] = useState(false)
   const { isPlaying, startAudio, toggleAudio } = useBackgroundAudio()
+
+  useEffect(() => {
+    if (!inviteContext.rawTo) return
+
+    if (!hasCandidateInvite) {
+      stripToParamFromUrl()
+      setVerifiedInvite(null)
+      setIsVerifyingInvite(false)
+      return
+    }
+
+    let active = true
+    setIsVerifyingInvite(true)
+
+    void verifyGuestInvite(inviteContext.guestName, inviteContext.inviteCode)
+      .then((result) => {
+        if (!active) return
+        if (result.valid && result.guestName && result.inviteCode) {
+          setVerifiedInvite({
+            guestName: result.guestName,
+            inviteCode: result.inviteCode,
+          })
+        } else {
+          setVerifiedInvite(null)
+          stripToParamFromUrl()
+        }
+      })
+      .finally(() => {
+        if (active) setIsVerifyingInvite(false)
+      })
+
+    return () => {
+      active = false
+    }
+  }, [inviteContext, hasCandidateInvite])
+
+  const guestName = verifiedInvite?.guestName || config.defaultGuestName
+  const verifiedInviteCode = verifiedInvite?.inviteCode || ''
+  const matchingSavedRsvp =
+    savedRsvp && savedRsvp.guestName.trim() === guestName.trim()
+      ? savedRsvp
+      : null
 
   const refreshPublicWishes = useCallback(async () => {
     const remoteWishes = await fetchVisibleWishes()
@@ -120,8 +182,7 @@ function App() {
     )
   }
 
-  const handlePrepareEnter = (enteredName: string) => {
-    setGuestName(enteredName)
+  const handlePrepareEnter = () => {
     setFoleyEnabled(true)
     startAudio()
   }
@@ -135,7 +196,8 @@ function App() {
       {/* Luminous Opening Screen parting smoothly like a hardcover book */}
       {!hasEntered && (
         <IntroCurtain
-          initialUrlName={initialUrlName}
+          guestName={guestName}
+          isVerifying={isVerifyingInvite}
           onPrepareEnter={handlePrepareEnter}
           onEnterComplete={handleEnterComplete}
         />
@@ -153,7 +215,7 @@ function App() {
         <SaveTheDateSection />
         <PhotoboothStudio
           guestName={guestName}
-          inviteCode={initialUrlCode}
+          inviteCode={verifiedInviteCode}
           gallerySettings={gallerySettings}
           onPostPublished={(post) => {
             setPhotoboothPosts((prev) => [
@@ -182,14 +244,8 @@ function App() {
         />
         <InteractiveVipPass
           guestName={guestName}
-          inviteCode={initialUrlCode}
-          savedRsvp={
-            initialUrlName &&
-            savedRsvp &&
-            savedRsvp.guestName.trim() !== initialUrlName.trim()
-              ? null
-              : savedRsvp
-          }
+          inviteCode={verifiedInviteCode}
+          savedRsvp={matchingSavedRsvp}
           onOpenRsvp={() => setIsRsvpOpen(true)}
         />
         <ClosingPortrait
@@ -210,11 +266,11 @@ function App() {
           />
           <FloatingActionBar
             guestName={guestName}
-            inviteCode={initialUrlCode}
+            inviteCode={verifiedInviteCode}
             wishes={wishes}
             onOpenRsvp={() => setIsRsvpOpen(true)}
           />
-          <DesktopQrCard guestName={guestName} inviteCode={initialUrlCode} />
+          <DesktopQrCard guestName={guestName} inviteCode={verifiedInviteCode} />
         </>
       )}
 
@@ -222,14 +278,11 @@ function App() {
       <RsvpModal
         isOpen={isRsvpOpen}
         initialGuestName={guestName}
-        lockedGuestName={initialUrlName}
+        lockedGuestName={guestName}
         onClose={() => setIsRsvpOpen(false)}
         onWishesUpdated={setWishes}
         onSubmissionSaved={(submission) => {
           setSavedRsvp(submission)
-          if (!initialUrlName && submission.guestName.trim()) {
-            setGuestName(submission.guestName.trim())
-          }
         }}
       />
     </div>

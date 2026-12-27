@@ -1,44 +1,36 @@
-import { useRef, useState, type FormEvent } from 'react'
+import { useState, type FormEvent } from 'react'
 import { motion } from 'framer-motion'
 import { ArrowRight, Music } from 'lucide-react'
 import { useInvitationConfig } from '../context/InvitationConfigContext'
 import { playPaperSlide } from '../utils/soundEffects'
 
 interface IntroCurtainProps {
-  initialUrlName: string
-  onPrepareEnter: (guestName: string) => void
+  guestName: string
+  isVerifying?: boolean
+  onPrepareEnter: () => void
   onEnterComplete: () => void
 }
 
 const EASE_CINEMA = [0.22, 1, 0.36, 1] as const
 
 export function IntroCurtain({
-  initialUrlName,
+  guestName,
+  isVerifying = false,
   onPrepareEnter,
   onEnterComplete,
 }: IntroCurtainProps) {
   const { config } = useInvitationConfig()
-  const lockedUrlName = initialUrlName.trim()
-  const isLockedByLink = lockedUrlName.length > 0
-  const [nameInput, setNameInput] = useState(lockedUrlName)
-  const [showError, setShowError] = useState(false)
   const [isSplitting, setIsSplitting] = useState(false)
-  const inputRef = useRef<HTMLInputElement | null>(null)
 
-  const trimmedName = isLockedByLink ? lockedUrlName : nameInput.trim()
-  const canOpen = trimmedName.length > 0
+  const displayName = guestName.trim() || config.defaultGuestName
+  const canOpen = !isVerifying && displayName.length > 0
 
   const handleSubmit = (event: FormEvent) => {
     event.preventDefault()
-    if (isSplitting) return
-    if (!canOpen) {
-      setShowError(true)
-      inputRef.current?.focus()
-      return
-    }
+    if (isSplitting || !canOpen) return
 
-    // Trigger guest name sync + background audio + subtle hardcover slide sound synchronously on user gesture
-    onPrepareEnter(trimmedName)
+    // Trigger background audio + subtle hardcover slide sound synchronously on user gesture
+    onPrepareEnter()
     playPaperSlide()
     setIsSplitting(true)
 
@@ -132,7 +124,7 @@ export function IntroCurtain({
           </motion.div>
         </div>
 
-        {/* Lower Luminous Pure-White Personalization Form with Staggered Editorial Reveal */}
+        {/* Lower Luminous Pure-White Invitation Cover with Staggered Editorial Reveal */}
         <form
           onSubmit={handleSubmit}
           className="relative -mt-12 flex flex-1 flex-col items-center justify-between px-7 pb-9 text-center"
@@ -166,66 +158,38 @@ export function IntroCurtain({
               className="my-5 h-[1px] w-12 origin-center bg-champagne/55"
             />
 
-            {/* Required Guest Name Input directly beneath "Trân trọng kính mời" */}
+            {/* Fixed Personalized Guest Name directly beneath "Trân trọng kính mời" */}
             <motion.div
               initial={{ opacity: 0, y: 14 }}
               animate={{ opacity: 1, y: 0 }}
               transition={{ duration: 0.8, delay: 0.42, ease: EASE_CINEMA }}
               className="flex w-full flex-col items-center"
             >
-              <label
-                htmlFor="intro-guest-name"
-                className="font-geo text-[10px] font-medium tracking-[0.28em] text-muted uppercase"
-              >
+              <p className="font-geo text-[10px] font-medium tracking-[0.28em] text-muted uppercase">
                 Trân trọng kính mời
-              </label>
+              </p>
 
-              <div className="mt-2.5 w-full max-w-[270px]">
-                {isLockedByLink ? (
+              <div className="mt-2.5 w-full max-w-[280px]">
+                {isVerifying ? (
                   <div
-                    aria-label={`Khách mời: ${lockedUrlName}`}
-                    className="w-full border-b border-champagne/45 px-2 py-2 text-center font-serif text-[30px] leading-snug font-light italic text-ink select-none"
+                    aria-label="Đang chuẩn bị thiệp mời"
+                    className="flex min-h-[54px] items-center justify-center border-b border-champagne/35 px-2 py-2"
                   >
-                    {lockedUrlName}
+                    <span className="h-5 w-40 animate-pulse rounded-full bg-champagne-soft/45" />
                   </div>
                 ) : (
-                  <>
-                    <input
-                      ref={inputRef}
-                      id="intro-guest-name"
-                      type="text"
-                      autoComplete="name"
-                      value={nameInput}
-                      onChange={(e) => {
-                        setNameInput(e.target.value)
-                        if (showError) setShowError(false)
-                      }}
-                      placeholder="Nhập tên của bạn..."
-                      className="w-full border-0 border-b border-ink/20 bg-transparent px-2 py-2 text-center font-serif text-[28px] leading-snug font-light italic text-ink transition-colors placeholder:font-sans placeholder:text-[13.5px] placeholder:font-light placeholder:not-italic placeholder:text-muted/55 focus:border-champagne focus:outline-none"
-                    />
-                    <div className="mt-1.5 min-h-[18px]">
-                      {showError ? (
-                        <motion.p
-                          initial={{ opacity: 0, x: -6 }}
-                          animate={{ opacity: 1, x: [0, -5, 5, -3, 3, 0] }}
-                          transition={{ duration: 0.4 }}
-                          className="text-[11.5px] font-normal text-accent-wine"
-                        >
-                          Nhập tên của bạn để cá nhân hóa thiệp mời nhé
-                        </motion.p>
-                      ) : (
-                        <p className="text-[11px] font-light text-muted/75">
-                          Tên bạn sẽ được in riêng lên thiệp và vé mời
-                        </p>
-                      )}
-                    </div>
-                  </>
+                  <div
+                    aria-label={`Khách mời: ${displayName}`}
+                    className="w-full border-b border-champagne/45 px-2 py-2 text-center font-serif text-[30px] leading-snug font-light italic text-ink select-none"
+                  >
+                    {displayName}
+                  </div>
                 )}
               </div>
             </motion.div>
           </div>
 
-          {/* Sleek Enter CTA with Luxury Metallic Sheen once name is provided */}
+          {/* Sleek Enter CTA with Luxury Metallic Sheen */}
           <motion.div
             initial={{ opacity: 0, y: 14 }}
             animate={{ opacity: 1, y: 0 }}
@@ -234,13 +198,13 @@ export function IntroCurtain({
           >
             <motion.button
               type="submit"
-              disabled={isSplitting}
+              disabled={isSplitting || !canOpen}
               whileHover={canOpen ? { y: -2, scale: 1.02 } : undefined}
               whileTap={canOpen ? { scale: 0.96 } : undefined}
               className={`inline-flex items-center justify-center gap-2.5 rounded-full px-8 py-3.5 font-geo text-[11px] font-medium tracking-[0.22em] uppercase transition-all ${
                 canOpen
                   ? 'cta-sheen cursor-pointer bg-obsidian text-white shadow-[0_14px_30px_-10px_rgba(26,27,30,0.48)]'
-                  : 'cursor-not-allowed bg-obsidian/28 text-white/90'
+                  : 'cursor-wait bg-obsidian/35 text-white/90'
               }`}
             >
               <Music
