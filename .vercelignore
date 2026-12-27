@@ -1,4 +1,5 @@
-# Exclude build output, agent metadata, and unused legacy draft PNG assets from cloud deploy bundle
+# Exclude build output, local dependencies, agent metadata, and unused legacy draft PNG assets from cloud deploy bundle
+node_modules
 dist
 .agents
 .gemini
