@@ -1,8 +1,8 @@
 import { useId, useState } from 'react'
 import { AnimatePresence, motion } from 'framer-motion'
 import {
+  Bike,
   Camera,
-  Car,
   Expand,
   GraduationCap,
   MapPin,
@@ -29,14 +29,14 @@ const HUB_LANDMARKS: Record<string, HubLandmark> = {
     name: 'Hội Trường Lớn',
     category: 'ceremony',
     badge: 'ĐIỂM CHÍNH · LỄ TỐT NGHIỆP',
-    tip: 'Đi thẳng từ Cổng Chính qua Nhà Hiệu Bộ rồi rẽ trái khoảng 50m là tới sảnh Hội Trường.',
+    tip: 'Đi bộ từ Cổng Chính rẽ trái khoảng 50m. Nếu đi xe máy, vui lòng vào Cổng 17 (sát cạnh Hội Trường) hoặc Cổng 16 để gửi xe rồi đi bộ qua nhé.',
   },
   'cong-chinh': {
     id: 'cong-chinh',
     name: 'Cổng Chính · 56 Hoàng Diệu 2',
     category: 'campus',
-    badge: 'LỐI VÀO CHÍNH',
-    tip: 'Điểm đón taxi/Grab thuận tiện nhất. Đi bộ thẳng vào khuôn viên rẽ trái tới Hội Trường.',
+    badge: 'LỐI ĐI BỘ · ĐÓN XE CÔNG NGHỆ',
+    tip: 'Thuận tiện đi bộ hoặc xuống Grab/taxi vào thẳng Hội Trường. Lưu ý: nếu đi xe máy, bạn nhớ di chuyển qua Cổng 16 hoặc Cổng 17 mới có bãi gửi xe máy nhé.',
   },
   'nha-hieu-bo': {
     id: 'nha-hieu-bo',
@@ -47,24 +47,24 @@ const HUB_LANDMARKS: Record<string, HubLandmark> = {
   },
   'nha-xe-17': {
     id: 'nha-xe-17',
-    name: 'Nhà xe Cổng 17 (Gần Hội Trường nhất)',
+    name: 'Nhà xe máy Cổng 17 (Gần Hội Trường nhất)',
     category: 'parking',
-    badge: 'BÃI GỬI XE · KHUYÊN DÙNG',
-    tip: 'Nằm bên trái Nhà Hiệu Bộ, đi bộ chưa tới 2 phút là sang ngay sảnh Hội Trường.',
+    badge: 'GỬI XE MÁY · KHUYÊN DÙNG',
+    tip: 'Đi xe máy vào từ Cổng 17 để gửi xe ngay tại đây — đi bộ chưa tới 2 phút là sang ngay sảnh Hội Trường.',
   },
   'nha-xe-16': {
     id: 'nha-xe-16',
-    name: 'Nhà xe Cổng 16 (Khu Giảng đường B)',
+    name: 'Nhà xe máy Cổng 16 (Khu Giảng đường B)',
     category: 'parking',
-    badge: 'BÃI GỬI XE',
-    tip: 'Rộng rãi cho xe máy đi từ hướng Cổng 16, đi thẳng đường ngang qua trục chính là tới Hội Trường.',
+    badge: 'GỬI XE MÁY · CỔNG 16',
+    tip: 'Bãi giữ xe máy rộng rãi ngay lối vào Cổng 16, sau đó đi thẳng đường ngang qua trục chính là tới Hội Trường.',
   },
   'nha-xe-15': {
     id: 'nha-xe-15',
     name: 'Nhà xe Cổng 15 (Khu Hồ bơi)',
     category: 'parking',
-    badge: 'BÃI GỬI XE',
-    tip: 'Bãi gửi xe phía Bắc gần Nhà thi đấu và Hồ bơi, thuận tiện nếu đi từ phía sau trường.',
+    badge: 'BÃI GỬI XE PHÍA BẮC',
+    tip: 'Gần Nhà thi đấu và Hồ bơi. Nếu đi xe máy đến dự lễ, bạn ưu tiên gửi tại Cổng 17 hoặc Cổng 16 sẽ gần Hội Trường hơn nhiều nhé.',
   },
   'giang-duong-a': {
     id: 'giang-duong-a',
@@ -1291,7 +1291,7 @@ function HubArchitecturalSvg({
         </text>
       </g>
 
-      {/* Cổng 17 (Bottom-Left) */}
+      {/* Cổng 17 (Bottom-Left — Motorcycle Parking Entrance) */}
       <g
         onClick={() => onSelect('nha-xe-17')}
         className="cursor-pointer"
@@ -1304,24 +1304,38 @@ function HubArchitecturalSvg({
           width="48"
           height="18"
           rx="9"
-          fill="#FFFFFF"
-          stroke="#D3C6B1"
-          strokeWidth="1"
+          fill={
+            selectedId === 'nha-xe-17'
+              ? '#1A1B1E'
+              : quickMode === 'parking'
+                ? '#B89768'
+                : '#FFFBF3'
+          }
+          stroke={
+            selectedId === 'nha-xe-17' || quickMode === 'parking'
+              ? '#8C3B3A'
+              : '#C9AE84'
+          }
+          strokeWidth="1.15"
         />
         <text
           x="28"
           y="343.5"
           textAnchor="middle"
           fontSize="6.7"
-          fontWeight="600"
+          fontWeight="700"
           letterSpacing="0.05em"
-          fill="#4A4C52"
+          fill={
+            selectedId === 'nha-xe-17' || quickMode === 'parking'
+              ? '#FFFFFF'
+              : '#5C482E'
+          }
         >
           CỔNG 17
         </text>
       </g>
 
-      {/* Cổng 16 (Lower-Right) */}
+      {/* Cổng 16 (Lower-Right — Motorcycle Parking Entrance) */}
       <g
         onClick={() => onSelect('nha-xe-16')}
         className="cursor-pointer"
@@ -1334,18 +1348,32 @@ function HubArchitecturalSvg({
           width="50"
           height="18"
           rx="9"
-          fill="#FFFFFF"
-          stroke="#D3C6B1"
-          strokeWidth="1"
+          fill={
+            selectedId === 'nha-xe-16'
+              ? '#1A1B1E'
+              : quickMode === 'parking'
+                ? '#B89768'
+                : '#FFFBF3'
+          }
+          stroke={
+            selectedId === 'nha-xe-16' || quickMode === 'parking'
+              ? '#8C3B3A'
+              : '#C9AE84'
+          }
+          strokeWidth="1.15"
         />
         <text
           x="351"
           y="306.5"
           textAnchor="middle"
           fontSize="6.7"
-          fontWeight="600"
+          fontWeight="700"
           letterSpacing="0.05em"
-          fill="#4A4C52"
+          fill={
+            selectedId === 'nha-xe-16' || quickMode === 'parking'
+              ? '#FFFFFF'
+              : '#5C482E'
+          }
         >
           CỔNG 16
         </text>
@@ -1468,8 +1496,8 @@ export function HubCampusMap() {
                 : 'bg-alabaster text-muted hover:text-ink'
             }`}
           >
-            <Car className="h-3 w-3" strokeWidth={1.8} />
-            <span>Nhà xe (3)</span>
+            <Bike className="h-3 w-3" strokeWidth={1.8} />
+            <span>Gửi xe máy</span>
           </button>
 
           <button
@@ -1514,7 +1542,7 @@ export function HubCampusMap() {
           </span>
           <span className="inline-flex items-center gap-1">
             <span className="h-2 w-2 rounded-[2px] bg-champagne" />
-            <span>Nhà xe</span>
+            <span>Nhà xe máy</span>
           </span>
           <span className="inline-flex items-center gap-1">
             <span className="inline-block h-[1.5px] w-3.5 border-t-[1.5px] border-dashed border-accent-wine" />
@@ -1566,6 +1594,33 @@ export function HubCampusMap() {
         </AnimatePresence>
       </div>
 
+      {/* Always-Visible Motorcycle Parking Guidance Note (Gates 16 & 17) */}
+      <div className="flex items-start gap-2.5 border-t border-champagne/25 bg-[#F7F1E7] px-3.5 py-2.5">
+        <span className="mt-0.5 flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-champagne/18 text-champagne">
+          <Bike className="h-3 w-3" strokeWidth={1.9} />
+        </span>
+        <p className="text-[11.5px] leading-relaxed font-light text-ink/85">
+          <span className="font-medium text-ink">Lưu ý đi xe máy:</span> Bạn nhớ
+          di chuyển qua{' '}
+          <button
+            type="button"
+            onClick={() => handleSelectLandmark('nha-xe-16')}
+            className="cursor-pointer font-semibold text-accent-wine underline decoration-accent-wine/40 underline-offset-2 hover:decoration-accent-wine"
+          >
+            Cổng 16
+          </button>{' '}
+          hoặc{' '}
+          <button
+            type="button"
+            onClick={() => handleSelectLandmark('nha-xe-17')}
+            className="cursor-pointer font-semibold text-accent-wine underline decoration-accent-wine/40 underline-offset-2 hover:decoration-accent-wine"
+          >
+            Cổng 17
+          </button>{' '}
+          mới có chỗ gửi xe máy nhé (Cổng Chính không nhận giữ xe máy).
+        </p>
+      </div>
+
       {/* Fullscreen Crisp Vector Map Modal */}
       <AnimatePresence>
         {isZoomOpen && (
@@ -1607,7 +1662,7 @@ export function HubCampusMap() {
                 </button>
               </div>
 
-              <div className="max-h-[68dvh] overflow-y-auto bg-alabaster p-2">
+              <div className="max-h-[62dvh] overflow-y-auto bg-alabaster p-2">
                 <HubArchitecturalSvg
                   selectedId={selectedId}
                   quickMode={quickMode}
@@ -1615,7 +1670,7 @@ export function HubCampusMap() {
                 />
               </div>
 
-              <div className="border-t border-ink/8 bg-canvas px-4 py-3 text-left">
+              <div className="border-t border-ink/8 bg-canvas px-4 py-2.5 text-left">
                 <p className="font-geo text-[9px] font-semibold tracking-[0.16em] text-accent-wine uppercase">
                   {selectedLandmark.badge}
                 </p>
@@ -1624,6 +1679,18 @@ export function HubCampusMap() {
                 </p>
                 <p className="mt-0.5 text-[11.5px] leading-relaxed font-light text-muted">
                   {selectedLandmark.tip}
+                </p>
+              </div>
+
+              <div className="flex items-start gap-2 border-t border-champagne/25 bg-[#F7F1E7] px-4 py-2 text-left">
+                <Bike
+                  className="mt-0.5 h-3.5 w-3.5 shrink-0 text-champagne"
+                  strokeWidth={1.9}
+                />
+                <p className="text-[11px] leading-relaxed font-light text-ink/85">
+                  <span className="font-medium text-ink">Đi xe máy:</span> Vui
+                  lòng qua <strong className="font-semibold text-accent-wine">Cổng 16</strong> hoặc{' '}
+                  <strong className="font-semibold text-accent-wine">Cổng 17</strong> để gửi xe nhé.
                 </p>
               </div>
             </motion.div>
