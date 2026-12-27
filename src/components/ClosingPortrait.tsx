@@ -1,5 +1,6 @@
-import { useEffect, useRef, useState } from 'react'
-import { motion, useScroll, useTransform } from 'framer-motion'
+import { useEffect, useMemo, useRef, useState } from 'react'
+import { AnimatePresence, motion, useScroll, useTransform } from 'framer-motion'
+import { ArrowUp, Sparkles } from 'lucide-react'
 import { useInvitationConfig } from '../context/InvitationConfigContext'
 import {
   COMMUNITY_REACTIONS,
@@ -18,6 +19,30 @@ interface ClosingPortraitProps {
 
 const EASE_CINEMA = [0.22, 1, 0.36, 1] as const
 
+const SEAL_SPARKLES = [
+  { id: 0, dx: -34, dy: -28, size: 5, color: '#B89768' },
+  { id: 1, dx: -14, dy: -42, size: 4, color: '#8C3B3A' },
+  { id: 2, dx: 12, dy: -44, size: 6, color: '#E8D9BF' },
+  { id: 3, dx: 34, dy: -26, size: 4, color: '#B89768' },
+  { id: 4, dx: 38, dy: 4, size: 5, color: '#8C3B3A' },
+  { id: 5, dx: -36, dy: 6, size: 4, color: '#E8D9BF' },
+  { id: 6, dx: 20, dy: 30, size: 4, color: '#B89768' },
+  { id: 7, dx: -22, dy: 28, size: 5, color: '#8C3B3A' },
+] as const
+
+function deriveMonogram(fullName: string): string {
+  const words = fullName
+    .replace(/[[\]]/g, '')
+    .trim()
+    .split(/\s+/)
+    .filter(Boolean)
+  if (words.length === 0) return '26'
+  return words
+    .slice(0, 3)
+    .map((w) => w[0]?.toUpperCase() ?? '')
+    .join('')
+}
+
 export function ClosingPortrait({ wishes, onOpenRsvp }: ClosingPortraitProps) {
   const { config } = useInvitationConfig()
   const [reactionCounts, setReactionCounts] = useState<Record<string, number>>(
@@ -30,6 +55,8 @@ export function ClosingPortrait({ wishes, onOpenRsvp }: ClosingPortraitProps) {
     },
   )
   const [tappedIds, setTappedIds] = useState<Record<string, boolean>>({})
+  const [sealBurstKey, setSealBurstKey] = useState(0)
+  const [sealPressed, setSealPressed] = useState(false)
 
   useEffect(() => {
     let active = true
@@ -47,9 +74,14 @@ export function ClosingPortrait({ wishes, onOpenRsvp }: ClosingPortraitProps) {
     offset: ['start end', 'end end'],
   })
 
-  // Cinema depth parallax + slow settling zoom on the closing portrait
-  const portraitY = useTransform(footerProgress, [0, 1], [-18, 12])
+  // Subtle magazine parallax on the arched photograph and background watermark
   const portraitScale = useTransform(footerProgress, [0, 1], [1.08, 1.01])
+  const watermarkX = useTransform(footerProgress, [0, 1], [-22, 22])
+
+  const monogram = useMemo(
+    () => deriveMonogram(config.graduateName),
+    [config.graduateName],
+  )
 
   const handleTapReaction = (id: string) => {
     setReactionCounts((prev) => ({ ...prev, [id]: (prev[id] ?? 0) + 1 }))
@@ -60,6 +92,17 @@ export function ClosingPortrait({ wishes, onOpenRsvp }: ClosingPortraitProps) {
         setReactionCounts((prev) => ({ ...prev, [id]: dbCount }))
       }
     })
+  }
+
+  const handleTapWaxSeal = () => {
+    playQuietPress()
+    setSealPressed(true)
+    setSealBurstKey((prev) => prev + 1)
+  }
+
+  const handleScrollTop = () => {
+    playQuietPress()
+    window.scrollTo({ top: 0, behavior: 'smooth' })
   }
 
   return (
@@ -177,61 +220,208 @@ export function ClosingPortrait({ wishes, onOpenRsvp }: ClosingPortraitProps) {
         </motion.button>
       </section>
 
-      {/* Clean Unobstructed Closing Portrait seamlessly melting into a Matte-Obsidian Finale */}
+      {/* Bright Modern Editorial Closing Finale: Architectural Arch Window + Curved Orbit Text + Interactive Wax Seal */}
       <footer
         ref={footerRef}
         aria-label="Lời cảm ơn kết thiệp"
-        className="relative w-full overflow-hidden bg-obsidian"
+        className="relative w-full overflow-hidden border-t border-champagne/22 bg-canvas px-6 pt-14 pb-28 text-center text-ink"
       >
-        <div className="relative h-[450px] w-full overflow-hidden bg-alabaster">
-          <motion.div
-            style={{ y: portraitY, scale: portraitScale }}
-            className="h-full w-full will-change-transform"
+        {/* Whisper-light ambient warm glow behind arch */}
+        <div
+          aria-hidden="true"
+          className="pointer-events-none absolute top-24 left-1/2 h-72 w-72 -translate-x-1/2 rounded-full bg-radial from-champagne-soft/40 via-alabaster/30 to-transparent blur-3xl"
+        />
+
+        {/* Oversized faint editorial watermark drifting horizontally with scroll */}
+        <motion.span
+          aria-hidden="true"
+          style={{ x: watermarkX }}
+          className="pointer-events-none absolute top-8 left-1/2 -translate-x-1/2 font-serif text-[58px] leading-none font-light tracking-[0.16em] whitespace-nowrap text-ink/[0.038] uppercase select-none will-change-transform"
+        >
+          THANK YOU
+        </motion.span>
+
+        {/* CineLove-style 3-part micro header */}
+        <motion.div
+          initial={{ opacity: 0, y: 10 }}
+          whileInView={{ opacity: 1, y: 0 }}
+          viewport={{ once: true, amount: 0.4 }}
+          transition={{ duration: 0.75, ease: EASE_CINEMA }}
+          className="relative flex items-center justify-between px-1 font-geo text-[8.5px] font-medium tracking-[0.26em] text-champagne uppercase"
+        >
+          <span>THE FINALE</span>
+          <span className="h-1 w-1 rotate-45 bg-accent-wine/65" />
+          <span>LỜI CẢM ƠN</span>
+        </motion.div>
+
+        {/* Architectural Arch Portrait Stage with Curved SVG Orbit Text & Embossed Wax Seal */}
+        <motion.div
+          initial={{ opacity: 0, y: 24 }}
+          whileInView={{ opacity: 1, y: 0 }}
+          viewport={{ once: true, amount: 0.25 }}
+          transition={{ duration: 0.9, ease: EASE_CINEMA }}
+          className="relative mx-auto mt-10 w-[312px]"
+        >
+          {/* Curved SVG Typography hugging the outer arch dome */}
+          <svg
+            aria-hidden="true"
+            viewBox="0 0 312 168"
+            className="pointer-events-none absolute -top-6 left-1/2 z-10 w-[312px] -translate-x-1/2 overflow-visible"
           >
-            <img
-              src={config.closingImage}
-              alt="Khoảnh khắc hướng về mái trường HUB khép lại bốn năm đại học"
-              loading="lazy"
-              decoding="async"
-              className="editorial-photo animate-ken-burns h-full w-full object-cover object-[50%_38%]"
-            />
-          </motion.div>
+            <defs>
+              <path
+                id="closing-arch-orbit"
+                d="M 15.15 126.06 A 144 144 0 0 1 296.85 126.06"
+              />
+            </defs>
+            <text
+              fill="#B89768"
+              fontSize="8.5"
+              fontFamily="Manrope, sans-serif"
+              fontWeight="500"
+              letterSpacing="2.8"
+            >
+              <textPath
+                href="#closing-arch-orbit"
+                startOffset="50%"
+                textAnchor="middle"
+              >
+                ✦ FOUR YEARS OF YOUTH · THE NEXT CHAPTER ✦
+              </textPath>
+            </text>
+          </svg>
 
-          {/* Whisper-light top fade dissolving smoothly from #F8F6F3 without washing out HUB pillar */}
-          <div
+          {/* Subtle vertical Kinfolk editorial side margin note */}
+          <span
             aria-hidden="true"
-            className="pointer-events-none absolute inset-x-0 top-0 h-20 bg-gradient-to-b from-alabaster via-alabaster/45 to-transparent"
-          />
+            style={{ writingMode: 'vertical-rl' }}
+            className="pointer-events-none absolute bottom-12 left-0.5 rotate-180 font-geo text-[8px] font-medium tracking-[0.26em] text-muted/55 uppercase select-none"
+          >
+            CHAPTER 04 · NEW HORIZON
+          </span>
 
-          {/* Seamless bottom velvet fade melting blazer hem directly into #1A1B1E obsidian */}
-          <div
-            aria-hidden="true"
-            className="pointer-events-none absolute inset-x-0 bottom-0 h-28 bg-gradient-to-t from-obsidian via-obsidian/55 to-transparent"
-          />
-        </div>
+          {/* Double-Hairline Champagne Arch Frame with White Museum Mat */}
+          <div className="relative mx-auto w-[264px] rounded-t-[136px] rounded-b-[16px] border border-champagne/48 bg-canvas p-2.5 shadow-[0_24px_56px_-26px_rgba(26,27,30,0.22)]">
+            <div className="relative h-[354px] w-full overflow-hidden rounded-t-[124px] rounded-b-[10px] bg-alabaster">
+              <motion.div
+                style={{ scale: portraitScale }}
+                className="h-full w-full will-change-transform"
+              >
+                <img
+                  src={config.closingImage}
+                  alt="Khoảnh khắc hướng về mái trường HUB khép lại bốn năm đại học"
+                  loading="lazy"
+                  decoding="async"
+                  className="editorial-photo animate-ken-burns h-full w-full object-cover object-[50%_50%]"
+                />
+              </motion.div>
 
-        {/* Dedicated Matte-Obsidian Closing Typography Block — zero overlap with photo subject or HUB sign */}
-        <div className="relative -mt-4 bg-obsidian px-7 pt-2 pb-28 text-center text-white">
-          <div
-            aria-hidden="true"
-            className="pointer-events-none absolute top-0 left-1/2 h-32 w-60 -translate-x-1/2 rounded-full bg-champagne/10 blur-3xl"
-          />
+              {/* Delicate inner golden hairline tracing the arch inside the print */}
+              <div
+                aria-hidden="true"
+                className="pointer-events-none absolute inset-2 rounded-t-[116px] rounded-b-[6px] border border-white/45"
+              />
+            </div>
 
-          <motion.span
-            aria-hidden="true"
-            initial={{ scaleX: 0, opacity: 0 }}
-            whileInView={{ scaleX: 1, opacity: 1 }}
-            viewport={{ once: true, amount: 0.4 }}
-            transition={{ duration: 0.75, ease: EASE_CINEMA }}
-            className="mx-auto mb-5 block h-[1px] w-10 origin-center bg-champagne/50"
-          />
+            {/* Interactive Embossed Burgundy Wax Seal Monogram pinned at bottom-right corner */}
+            <div className="absolute -right-3.5 -bottom-5 z-20">
+              <AnimatePresence>
+                {sealBurstKey > 0 && (
+                  <div
+                    key={`burst-${sealBurstKey}`}
+                    aria-hidden="true"
+                    className="pointer-events-none absolute inset-0 flex items-center justify-center"
+                  >
+                    {SEAL_SPARKLES.map((sp) => (
+                      <motion.span
+                        key={sp.id}
+                        initial={{ x: 0, y: 0, scale: 0.4, opacity: 1 }}
+                        animate={{
+                          x: sp.dx,
+                          y: sp.dy,
+                          scale: [0.6, 1.15, 0],
+                          opacity: [1, 0.9, 0],
+                        }}
+                        transition={{ duration: 0.72, ease: EASE_CINEMA }}
+                        style={{
+                          width: sp.size,
+                          height: sp.size,
+                          backgroundColor: sp.color,
+                        }}
+                        className="absolute rounded-full"
+                      />
+                    ))}
+                  </div>
+                )}
+              </AnimatePresence>
 
+              <motion.button
+                type="button"
+                onClick={handleTapWaxSeal}
+                whileHover={{ scale: 1.07, rotate: -4 }}
+                whileTap={{ scale: 0.9, rotate: -10 }}
+                aria-label="Chạm dấu sáp kỷ niệm để gửi lời chào"
+                className="group relative flex h-[64px] w-[64px] -rotate-6 cursor-pointer items-center justify-center rounded-full shadow-[0_12px_24px_-8px_rgba(140,59,58,0.6),inset_0_2px_4px_rgba(255,255,255,0.28),inset_0_-3px_6px_rgba(45,12,12,0.45)] transition-shadow hover:shadow-[0_16px_28px_-8px_rgba(140,59,58,0.72)] focus:outline-none focus-visible:ring-2 focus-visible:ring-champagne"
+                style={{
+                  background:
+                    'radial-gradient(circle at 32% 28%, #B25251 0%, #8C3B3A 56%, #682524 100%)',
+                }}
+              >
+                {/* Embossed inner wax lip */}
+                <span
+                  aria-hidden="true"
+                  className="pointer-events-none absolute inset-[5px] rounded-full border border-champagne-soft/45 shadow-[inset_0_1px_3px_rgba(45,12,12,0.35)]"
+                />
+                <span className="relative flex flex-col items-center leading-none text-champagne-soft">
+                  <span className="font-serif text-[13px] font-medium tracking-[0.12em]">
+                    {monogram}
+                  </span>
+                  <span className="mt-0.5 font-geo text-[7.5px] font-medium tracking-[0.2em] text-champagne-soft/80">
+                    ’26
+                  </span>
+                </span>
+              </motion.button>
+            </div>
+          </div>
+
+          {/* Interactive subtle caption directly below the wax seal */}
+          <div className="mt-4 flex min-h-[22px] items-center justify-center">
+            <AnimatePresence mode="wait">
+              {sealPressed ? (
+                <motion.p
+                  key="seal-thanks"
+                  initial={{ opacity: 0, y: 6 }}
+                  animate={{ opacity: 1, y: 0 }}
+                  exit={{ opacity: 0, y: -4 }}
+                  transition={{ duration: 0.35, ease: EASE_CINEMA }}
+                  className="inline-flex items-center gap-1.5 rounded-full border border-accent-wine/20 bg-alabaster px-3 py-0.5 font-serif text-[12px] font-light italic text-accent-wine"
+                >
+                  <Sparkles className="h-3 w-3" strokeWidth={1.7} />
+                  <span>Hẹn gặp bạn vào buổi sáng tốt nghiệp thật rực rỡ nhé!</span>
+                </motion.p>
+              ) : (
+                <motion.p
+                  key="seal-hint"
+                  initial={{ opacity: 0 }}
+                  animate={{ opacity: 1 }}
+                  exit={{ opacity: 0 }}
+                  className="font-geo text-[8.5px] font-medium tracking-[0.22em] text-muted/65 uppercase"
+                >
+                  Chạm dấu sáp đỏ để mở lời nhắn nhỏ
+                </motion.p>
+              )}
+            </AnimatePresence>
+          </div>
+        </motion.div>
+
+        {/* Airy Bright Editorial Thank-You Letter & Signature Block */}
+        <div className="relative mx-auto mt-6 max-w-[320px]">
           <motion.p
-            initial={{ opacity: 0, y: 20, scale: 0.96 }}
+            initial={{ opacity: 0, y: 18, scale: 0.96 }}
             whileInView={{ opacity: 1, y: 0, scale: 1 }}
             viewport={{ once: true, amount: 0.35 }}
             transition={{ duration: 0.9, ease: EASE_CINEMA }}
-            className="relative font-script text-[60px] leading-[0.84] text-champagne-soft drop-shadow-[0_2px_14px_rgba(0,0,0,0.35)]"
+            className="font-script text-[62px] leading-[0.86] text-champagne"
           >
             {config.closingScriptWord}
           </motion.p>
@@ -241,25 +431,53 @@ export function ClosingPortrait({ wishes, onOpenRsvp }: ClosingPortraitProps) {
             whileInView={{ opacity: 1, y: 0 }}
             viewport={{ once: true, amount: 0.35 }}
             transition={{ duration: 0.85, delay: 0.12, ease: EASE_CINEMA }}
-            className="relative mx-auto mt-3.5 max-w-[310px] text-[13px] leading-[1.8] font-light text-balance text-white/84"
+            className="mx-auto mt-3.5 max-w-[300px] text-[13.5px] leading-[1.85] font-light text-balance text-muted"
           >
             {config.closingMessage}
           </motion.p>
 
+          {/* Ornamental Hairline Divider with Wine-Red Diamond */}
+          <motion.div
+            aria-hidden="true"
+            initial={{ opacity: 0, scaleX: 0.6 }}
+            whileInView={{ opacity: 1, scaleX: 1 }}
+            viewport={{ once: true, amount: 0.4 }}
+            transition={{ duration: 0.8, delay: 0.18, ease: EASE_CINEMA }}
+            className="my-5 flex items-center justify-center gap-3"
+          >
+            <span className="h-[1px] w-11 bg-champagne/45" />
+            <span className="h-1.5 w-1.5 rotate-45 bg-accent-wine/75" />
+            <span className="h-[1px] w-11 bg-champagne/45" />
+          </motion.div>
+
+          {/* Signature Lockup + CineLove Vertical-Pipe Date Strip */}
           <motion.div
             initial={{ opacity: 0, y: 12 }}
             whileInView={{ opacity: 1, y: 0 }}
             viewport={{ once: true, amount: 0.35 }}
             transition={{ duration: 0.85, delay: 0.24, ease: EASE_CINEMA }}
-            className="relative"
           >
-            <p className="mt-5 font-serif text-[22px] font-light tracking-[0.03em] text-white">
+            <p className="font-serif text-[26px] leading-snug font-light italic tracking-[0.01em] text-ink">
               {config.graduateName}
             </p>
-            <p className="mt-1.5 font-geo text-[9.5px] tracking-[0.28em] text-champagne-soft/65 uppercase">
-              {config.dateDots}
-            </p>
+            <div className="mt-2 flex items-center justify-center gap-2.5 font-geo text-[9.5px] font-medium tracking-[0.22em] text-champagne uppercase tabular-nums">
+              <span>{config.dateDots}</span>
+              <span aria-hidden="true" className="h-3 w-[1px] bg-champagne/45" />
+              <span>TRÂN TRỌNG</span>
+            </div>
           </motion.div>
+
+          {/* Minimal Editorial Back-to-Top Control */}
+          <motion.button
+            type="button"
+            onClick={handleScrollTop}
+            whileHover={{ y: -2 }}
+            whileTap={{ scale: 0.96 }}
+            className="mt-7 inline-flex cursor-pointer items-center gap-1.5 rounded-full border border-ink/10 bg-alabaster/90 px-4 py-1.5 font-geo text-[9px] font-medium tracking-[0.2em] text-muted uppercase transition-colors hover:border-champagne hover:text-ink"
+          >
+            <ArrowUp className="h-3 w-3 text-champagne" strokeWidth={1.8} />
+            <span>Lên đầu thiệp</span>
+          </motion.button>
         </div>
       </footer>
     </div>
