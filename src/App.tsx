@@ -1,7 +1,6 @@
 import { useCallback, useEffect, useMemo, useState } from 'react'
 import { AchievementsSpread } from './components/AchievementsSpread'
 import { AmbientBokeh } from './components/AmbientBokeh'
-import { BeforeAfterSlider } from './components/BeforeAfterSlider'
 import { ClosingPortrait } from './components/ClosingPortrait'
 import { CommunityPhotoboothWall } from './components/CommunityPhotoboothWall'
 import { DesktopQrCard } from './components/DesktopQrCard'
@@ -256,7 +255,6 @@ function App() {
         <AchievementsSpread />
         <ScratchRevealCard guestName={guestName} />
         <KodakFilmStrip />
-        <BeforeAfterSlider />
         <EditorialLookbookGallery />
         <SaveTheDateSection />
         <PhotoboothStudio

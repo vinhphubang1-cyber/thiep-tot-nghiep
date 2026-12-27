@@ -1195,60 +1195,6 @@ export function HostContentEditor({
           </button>
         </div>
 
-        <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
-          <div>
-            <label htmlFor="edit-ba-before" className={LABEL_CLASS}>
-              Nhãn Before (Thanh kéo trái)
-            </label>
-            <input
-              id="edit-ba-before"
-              type="text"
-              value={draft.beforeAfter.beforeLabel}
-              onChange={(e) =>
-                updateField('beforeAfter', {
-                  ...draft.beforeAfter,
-                  beforeLabel: e.target.value,
-                })
-              }
-              className={INPUT_CLASS}
-            />
-          </div>
-          <div>
-            <label htmlFor="edit-ba-after" className={LABEL_CLASS}>
-              Nhãn After (Thanh kéo phải)
-            </label>
-            <input
-              id="edit-ba-after"
-              type="text"
-              value={draft.beforeAfter.afterLabel}
-              onChange={(e) =>
-                updateField('beforeAfter', {
-                  ...draft.beforeAfter,
-                  afterLabel: e.target.value,
-                })
-              }
-              className={INPUT_CLASS}
-            />
-          </div>
-          <div className="sm:col-span-2">
-            <label htmlFor="edit-ba-caption" className={LABEL_CLASS}>
-              Chú thích ảnh Before / After
-            </label>
-            <input
-              id="edit-ba-caption"
-              type="text"
-              value={draft.beforeAfter.caption}
-              onChange={(e) =>
-                updateField('beforeAfter', {
-                  ...draft.beforeAfter,
-                  caption: e.target.value,
-                })
-              }
-              className={INPUT_CLASS}
-            />
-          </div>
-        </div>
-
         <div className="space-y-2">
           <span className={LABEL_CLASS}>Chú thích 5 ảnh Album Lookbook</span>
           {draft.lookbookGallery.map((photo, idx) => (
