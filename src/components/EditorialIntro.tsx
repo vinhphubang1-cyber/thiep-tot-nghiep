@@ -220,14 +220,14 @@ export function EditorialIntro({ guestName }: EditorialIntroProps) {
           >
             <motion.img
               src={getDisplayImageSrc(config.spreadRightImage)}
-              alt="Khoảnh khắc rạng rỡ cầm bằng cử nhân trên sân trường HUB"
+              alt="Khoảnh khắc giơ cao bó hoa cười rạng rỡ trong hội trường lễ tốt nghiệp"
               loading="lazy"
               decoding="async"
               initial={{ scale: 1.14 }}
               whileInView={{ scale: 1 }}
               viewport={{ once: true, amount: 0.25 }}
               transition={{ duration: 1.15, delay: 0.12, ease: EASE_CINEMA }}
-              className="editorial-photo h-full w-full object-cover object-center transition-transform duration-700 hover:scale-[1.04]"
+              className="editorial-photo h-full w-full object-cover object-[50%_78%] transition-transform duration-700 hover:scale-[1.04]"
             />
           </motion.div>
           <figcaption className="text-[12.5px] leading-relaxed font-light text-muted">

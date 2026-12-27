@@ -122,7 +122,7 @@ export function EditorialLookbookGallery() {
             <button
               type="button"
               onClick={() => openPhoto(0)}
-              aria-label={`Phóng to ảnh: ${featurePhoto.caption}`}
+              aria-label={`Phóng to ảnh: ${featurePhoto.caption || featurePhoto.alt}`}
               className="relative block aspect-[3/2] w-full cursor-pointer overflow-hidden rounded-[8px] bg-alabaster shadow-[0_14px_32px_-18px_rgba(26,27,30,0.22)] focus:outline-none focus-visible:ring-1 focus-visible:ring-champagne"
             >
               <img
@@ -133,16 +133,18 @@ export function EditorialLookbookGallery() {
                 className="editorial-photo h-full w-full object-cover object-center transition-transform duration-700 group-hover:scale-[1.025]"
               />
             </button>
-            <figcaption className="text-[11.5px] leading-relaxed font-light text-muted">
-              {featurePhoto.caption}
-            </figcaption>
+            {featurePhoto.caption.trim() && (
+              <figcaption className="text-[11.5px] leading-relaxed font-light text-muted">
+                {featurePhoto.caption}
+              </figcaption>
+            )}
           </motion.figure>
         )}
 
         {/* True 2-Column Staggered Editorial Masonry showing every 2:3 portrait clearly */}
         {portraitPhotos.length > 0 && (
           <div className="grid grid-cols-2 items-start gap-3.5">
-            <div className="space-y-5">
+            <div className="space-y-4">
               {leftColumnPhotos.map(({ photo, index }) => (
                 <motion.figure
                   key={photo.id}
@@ -155,7 +157,7 @@ export function EditorialLookbookGallery() {
                   <button
                     type="button"
                     onClick={() => openPhoto(index)}
-                    aria-label={`Phóng to ảnh: ${photo.caption}`}
+                    aria-label={`Phóng to ảnh: ${photo.caption || photo.alt}`}
                     className="relative block aspect-[2/3] w-full cursor-pointer overflow-hidden rounded-[8px] bg-alabaster shadow-[0_12px_28px_-16px_rgba(26,27,30,0.2)] focus:outline-none focus-visible:ring-1 focus-visible:ring-champagne"
                   >
                     <img
@@ -166,14 +168,16 @@ export function EditorialLookbookGallery() {
                       className="editorial-photo h-full w-full object-cover object-center transition-transform duration-700 group-hover:scale-[1.03]"
                     />
                   </button>
-                  <figcaption className="text-[11.5px] leading-relaxed font-light text-muted">
-                    {photo.caption}
-                  </figcaption>
+                  {photo.caption.trim() && (
+                    <figcaption className="text-[11.5px] leading-relaxed font-light text-muted">
+                      {photo.caption}
+                    </figcaption>
+                  )}
                 </motion.figure>
               ))}
             </div>
 
-            <div className="mt-6 space-y-5">
+            <div className="mt-6 space-y-4">
               {rightColumnPhotos.map(({ photo, index }) => (
                 <motion.figure
                   key={photo.id}
@@ -186,7 +190,7 @@ export function EditorialLookbookGallery() {
                   <button
                     type="button"
                     onClick={() => openPhoto(index)}
-                    aria-label={`Phóng to ảnh: ${photo.caption}`}
+                    aria-label={`Phóng to ảnh: ${photo.caption || photo.alt}`}
                     className="relative block aspect-[2/3] w-full cursor-pointer overflow-hidden rounded-[8px] bg-alabaster shadow-[0_12px_28px_-16px_rgba(26,27,30,0.2)] focus:outline-none focus-visible:ring-1 focus-visible:ring-champagne"
                   >
                     <img
@@ -197,9 +201,11 @@ export function EditorialLookbookGallery() {
                       className="editorial-photo h-full w-full object-cover object-center transition-transform duration-700 group-hover:scale-[1.03]"
                     />
                   </button>
-                  <figcaption className="text-[11.5px] leading-relaxed font-light text-muted">
-                    {photo.caption}
-                  </figcaption>
+                  {photo.caption.trim() && (
+                    <figcaption className="text-[11.5px] leading-relaxed font-light text-muted">
+                      {photo.caption}
+                    </figcaption>
+                  )}
                 </motion.figure>
               ))}
             </div>

@@ -116,7 +116,7 @@ export const INVITATION_INFO = {
   introCoverImage: '/assets/pbv/intro-cover.jpg',
   heroImage: '/assets/pbv/hero-campus.jpg',
   spreadLeftImage: '/assets/pbv/spread-left.jpg',
-  spreadRightImage: '/assets/pbv/spread-right.jpg',
+  spreadRightImage: '/assets/pbv/lookbook-3-hall-joy.jpg',
   closingImage: '/assets/pbv/closing-hub.jpg',
   audioSrc: BACKGROUND_PLAYLIST[0].src,
   audioTitle: BACKGROUND_PLAYLIST[0].title,
@@ -144,9 +144,9 @@ export const LOOKBOOK_GALLERY: LookbookPhoto[] = [
   },
   {
     id: 'lookbook-3',
-    src: '/assets/pbv/lookbook-3-hall-joy.jpg',
-    alt: 'Khoảnh khắc giơ cao bó hoa cười rạng rỡ trong hội trường lễ tốt nghiệp',
-    caption: 'Nụ cười trọn vẹn giữa hội trường đầy ắp kỷ niệm',
+    src: '/assets/pbv/spread-right.jpg',
+    alt: 'Khoảnh khắc rạng rỡ cầm bằng cử nhân trên khuôn viên sân trường HUB',
+    caption: 'Rạng rỡ cầm tấm bằng cử nhân giữa nắng sân trường HUB',
   },
   {
     id: 'lookbook-4',
