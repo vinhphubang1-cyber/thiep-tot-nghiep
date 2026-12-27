@@ -155,6 +155,31 @@ function App() {
     void refreshSharedGallery()
   }, [refreshPublicWishes, refreshSharedGallery])
 
+  // Lock page scrolling completely while on the outer invitation cover
+  useEffect(() => {
+    if (isHostMode || hasEntered || typeof document === 'undefined') return
+
+    const html = document.documentElement
+    const body = document.body
+    const prevHtmlOverflow = html.style.overflow
+    const prevBodyOverflow = body.style.overflow
+    const prevHtmlOverscroll = html.style.overscrollBehavior
+    const prevBodyOverscroll = body.style.overscrollBehavior
+
+    window.scrollTo(0, 0)
+    html.style.overflow = 'hidden'
+    body.style.overflow = 'hidden'
+    html.style.overscrollBehavior = 'none'
+    body.style.overscrollBehavior = 'none'
+
+    return () => {
+      html.style.overflow = prevHtmlOverflow
+      body.style.overflow = prevBodyOverflow
+      html.style.overscrollBehavior = prevHtmlOverscroll
+      body.style.overscrollBehavior = prevBodyOverscroll
+    }
+  }, [isHostMode, hasEntered])
+
   // Sync studio micro-sounds cleanly with the master sound toggle once inside
   useEffect(() => {
     if (hasEntered) {
@@ -183,6 +208,7 @@ function App() {
   }
 
   const handlePrepareEnter = () => {
+    window.scrollTo(0, 0)
     setFoleyEnabled(true)
     startAudio()
   }
@@ -192,7 +218,13 @@ function App() {
   }
 
   return (
-    <div className="min-h-[100dvh] w-full bg-stage sm:py-6">
+    <div
+      className={
+        hasEntered
+          ? 'min-h-[100dvh] w-full bg-stage sm:py-6'
+          : 'h-[100dvh] w-full overflow-hidden bg-stage sm:py-6'
+      }
+    >
       {/* Luminous Opening Screen parting smoothly like a hardcover book */}
       {!hasEntered && (
         <IntroCurtain

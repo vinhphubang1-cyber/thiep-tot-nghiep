@@ -44,13 +44,17 @@ export function IntroCurtain({
       aria-label="Màn hình mở thiệp cá nhân hóa"
       className="fixed inset-0 z-50 mx-auto h-[100dvh] w-full max-w-[430px] overflow-hidden"
     >
-      {/* Left Hardcover Split Door */}
+      {/* Left Hardcover Split Door (seamless when closed, crisp champagne edge only while parting) */}
       <motion.div
         aria-hidden="true"
         initial={{ x: '0%' }}
         animate={isSplitting ? { x: '-104%' } : { x: '0%' }}
         transition={{ duration: 0.78, delay: 0.14, ease: EASE_CINEMA }}
-        className="pointer-events-none absolute inset-y-0 left-0 w-1/2 border-r border-champagne/35 bg-canvas shadow-[8px_0_32px_rgba(26,27,30,0.14)]"
+        className={`pointer-events-none absolute inset-y-0 left-0 bg-canvas ${
+          isSplitting
+            ? 'w-1/2 border-r border-champagne/35 shadow-[8px_0_32px_rgba(26,27,30,0.14)]'
+            : 'w-[calc(50%+1px)]'
+        }`}
       />
 
       {/* Right Hardcover Split Door */}
@@ -59,7 +63,11 @@ export function IntroCurtain({
         initial={{ x: '0%' }}
         animate={isSplitting ? { x: '104%' } : { x: '0%' }}
         transition={{ duration: 0.78, delay: 0.14, ease: EASE_CINEMA }}
-        className="pointer-events-none absolute inset-y-0 right-0 w-1/2 border-l border-champagne/35 bg-canvas shadow-[-8px_0_32px_rgba(26,27,30,0.14)]"
+        className={`pointer-events-none absolute inset-y-0 right-0 bg-canvas ${
+          isSplitting
+            ? 'w-1/2 border-l border-champagne/35 shadow-[-8px_0_32px_rgba(26,27,30,0.14)]'
+            : 'w-[calc(50%+1px)]'
+        }`}
       />
 
       {/* Luminous Golden Center Crease Line flashing gently right before doors part */}
@@ -83,7 +91,7 @@ export function IntroCurtain({
             : { opacity: 1, scale: 1, filter: 'blur(0px)' }
         }
         transition={{ duration: 0.28, ease: EASE_CINEMA }}
-        className="relative z-10 flex h-full w-full flex-col overflow-y-auto text-ink"
+        className="relative z-10 flex h-full w-full flex-col overflow-y-auto overscroll-contain text-ink"
       >
         {/* Top Bright Full-Bleed Photograph with continuous Ken Burns cinema motion */}
         <div className="relative h-[44dvh] min-h-[250px] w-full shrink-0 overflow-hidden bg-alabaster">
