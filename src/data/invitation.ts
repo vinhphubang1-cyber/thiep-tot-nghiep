@@ -42,6 +42,8 @@ export interface AudioTrack {
   id: string
   title: string
   src: string
+  durationLabel: string
+  moodNote: string
 }
 
 export const BACKGROUND_PLAYLIST: readonly AudioTrack[] = [
@@ -49,36 +51,50 @@ export const BACKGROUND_PLAYLIST: readonly AudioTrack[] = [
     id: 'a-little-dream-of-me',
     title: 'A Little Dream Of Me',
     src: '/audio/a-little-dream-of-me.m4a',
+    durationLabel: '01:45',
+    moodNote: 'Giai điệu nhỏ dịu dàng gói trọn một giấc mơ tuổi trẻ thật đẹp.',
   },
   {
     id: 'co-hen-voi-thanh-xuan',
     title: 'Có Hẹn Với Thanh Xuân',
     src: '/audio/co-hen-voi-thanh-xuan.m4a',
+    durationLabel: '03:45',
+    moodNote: 'Hẹn gặp lại nhau giữa nắng sớm giảng đường trong ngày trưởng thành.',
   },
   {
     id: 'loi-hua-nam-18',
     title: 'Lời Hứa Năm 18',
     src: '/audio/loi-hua-nam-18.m4a',
+    durationLabel: '03:04',
+    moodNote: 'Từ lời hứa ngày đầu nhập học đến khoảnh khắc chạm tay vào tấm bằng.',
   },
   {
     id: 'mot-thoi',
     title: 'Một Thời',
     src: '/audio/mot-thoi.m4a',
+    durationLabel: '04:14',
+    moodNote: 'Cảm ơn vì đã cùng nhau đi qua một thời sinh viên rực rỡ không quên.',
   },
   {
     id: 'phao-hoa',
     title: 'Pháo Hoa',
     src: '/audio/phao-hoa.m4a',
+    durationLabel: '02:53',
+    moodNote: 'Chúc chương mới của tuổi 22 luôn bừng sáng rực rỡ như pháo hoa.',
   },
   {
     id: 'thanh-xuan',
     title: 'Thanh Xuân',
     src: '/audio/thanh-xuan.m4a',
+    durationLabel: '03:05',
+    moodNote: 'Bốn năm không quá dài, nhưng đủ để giữ mãi làm ký ức đẹp nhất.',
   },
   {
     id: 'vi-sao',
     title: 'Vì Sao',
     src: '/audio/vi-sao.m4a',
+    durationLabel: '04:48',
+    moodNote: 'Giữa muôn ngàn vì sao, thật may vì có bạn đến chung vui ngày hôm nay.',
   },
 ] as const
 

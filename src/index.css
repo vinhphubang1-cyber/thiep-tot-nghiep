@@ -158,11 +158,41 @@
   animation: ken-burns-slow 16s ease-in-out infinite alternate;
 }
 
+@keyframes vinyl-spin {
+  from {
+    transform: rotate(0deg);
+  }
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+.animate-vinyl-spin {
+  animation: vinyl-spin 10s linear infinite;
+}
+
+@keyframes eq-bounce {
+  0%,
+  100% {
+    transform: scaleY(0.32);
+  }
+  50% {
+    transform: scaleY(1);
+  }
+}
+
+.animate-eq-bar {
+  transform-origin: bottom;
+  animation: eq-bounce 0.9s ease-in-out infinite;
+}
+
 @media (prefers-reduced-motion: reduce) {
   .animate-editorial-marquee,
   .cta-sheen::after,
   .card-sheen::after,
-  .animate-ken-burns {
+  .animate-ken-burns,
+  .animate-vinyl-spin,
+  .animate-eq-bar {
     animation: none;
   }
 }

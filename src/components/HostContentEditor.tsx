@@ -1,6 +1,8 @@
 import { useEffect, useRef, useState, type ChangeEvent } from 'react'
 import {
   Check,
+  Clock,
+  Disc3,
   Eye,
   ImagePlus,
   MapPin,
@@ -8,8 +10,10 @@ import {
   RotateCcw,
   Save,
   Trash2,
+  Upload,
 } from 'lucide-react'
 import { useInvitationConfig } from '../context/InvitationConfigContext'
+import { BACKGROUND_PLAYLIST } from '../data/invitation'
 import {
   buildGoogleMapsEmbedFromQuery,
   DEFAULT_INVITATION_CONFIG,
@@ -17,6 +21,7 @@ import {
   isoToLocalDatetimeInput,
   type InvitationConfig,
 } from '../lib/invitationConfig'
+import { formatLrcTimestamp, parseLyrics } from '../utils/lyrics'
 
 interface HostContentEditorProps {
   hostToken: string
@@ -111,9 +116,82 @@ export function HostContentEditor({
   const [saveError, setSaveError] = useState('')
   const [showBulkAchievements, setShowBulkAchievements] = useState(false)
   const [bulkAchievementsRaw, setBulkAchievementsRaw] = useState('')
+  const [selectedTrackId, setSelectedTrackId] = useState<string>(
+    BACKGROUND_PLAYLIST[0].id,
+  )
   const cutoutInputRef = useRef<HTMLInputElement | null>(null)
   const storyPhotoInputRef = useRef<HTMLInputElement | null>(null)
   const storyPhotoTargetIdxRef = useRef<number | null>(null)
+  const previewAudioRef = useRef<HTMLAudioElement | null>(null)
+  const lyricsTextareaRef = useRef<HTMLTextAreaElement | null>(null)
+  const lyricsFileInputRef = useRef<HTMLInputElement | null>(null)
+
+  const selectedTrack =
+    BACKGROUND_PLAYLIST.find((t) => t.id === selectedTrackId) ??
+    BACKGROUND_PLAYLIST[0]
+
+  const updateTrackNote = (trackId: string, value: string) => {
+    setDraft((prev) => ({
+      ...prev,
+      trackNotes: { ...(prev.trackNotes ?? {}), [trackId]: value },
+    }))
+    setSaveMessage('')
+    setSaveError('')
+  }
+
+  const updateTrackLyrics = (trackId: string, value: string) => {
+    setDraft((prev) => ({
+      ...prev,
+      trackLyrics: { ...(prev.trackLyrics ?? {}), [trackId]: value },
+    }))
+    setSaveMessage('')
+    setSaveError('')
+  }
+
+  const handleInsertCurrentTimestamp = () => {
+    const currentSec = previewAudioRef.current?.currentTime ?? 0
+    const tag = `${formatLrcTimestamp(currentSec)} `
+    const currentText = draft.trackLyrics?.[selectedTrack.id] ?? ''
+    const el = lyricsTextareaRef.current
+
+    if (!el) {
+      updateTrackLyrics(
+        selectedTrack.id,
+        currentText ? `${currentText}\n${tag}` : tag,
+      )
+      return
+    }
+
+    const start = el.selectionStart ?? currentText.length
+    const lineStart = currentText.lastIndexOf('\n', Math.max(0, start - 1)) + 1
+    const nextText =
+      currentText.slice(0, lineStart) + tag + currentText.slice(lineStart)
+    updateTrackLyrics(selectedTrack.id, nextText)
+
+    window.requestAnimationFrame(() => {
+      el.focus()
+      const nextCursor = start + tag.length
+      el.setSelectionRange(nextCursor, nextCursor)
+    })
+  }
+
+  const handleImportLyricsFile = async (
+    event: ChangeEvent<HTMLInputElement>,
+  ) => {
+    const file = event.target.files?.[0]
+    if (!file) return
+    try {
+      const content = await file.text()
+      updateTrackLyrics(selectedTrack.id, content.trim())
+      setSaveMessage(
+        `Đã nạp lời bài hát cho "${selectedTrack.title}"! Nhớ bấm "Lưu toàn bộ lên thiệp" nhé.`,
+      )
+    } catch {
+      setSaveError('Không đọc được tệp lời bài hát này.')
+    } finally {
+      event.target.value = ''
+    }
+  }
 
   const handleStoryPhotoUpload = async (
     event: ChangeEvent<HTMLInputElement>,
@@ -1214,6 +1292,146 @@ export function HostContentEditor({
               onChange={(e) => updateField('closingMessage', e.target.value)}
               className={INPUT_CLASS}
             />
+          </div>
+        </div>
+      </fieldset>
+
+      {/* SECTION 7: SOUNDTRACK & LYRICS FOR 7 TRACKS */}
+      <fieldset className="space-y-3.5 rounded-[10px] border border-ink/10 bg-canvas p-4">
+        <legend className="px-2 font-geo text-[10px] font-semibold tracking-[0.22em] text-champagne uppercase">
+          7. Đĩa nhạc kỷ niệm & Lời bài hát (7 bài)
+        </legend>
+
+        <div className="flex flex-wrap gap-1.5">
+          {BACKGROUND_PLAYLIST.map((track) => {
+            const active = track.id === selectedTrack.id
+            const hasLyrics = Boolean(draft.trackLyrics?.[track.id]?.trim())
+            return (
+              <button
+                key={track.id}
+                type="button"
+                onClick={() => setSelectedTrackId(track.id)}
+                className={`inline-flex cursor-pointer items-center gap-1.5 rounded-full border px-3 py-1.5 text-[11.5px] transition-colors ${
+                  active
+                    ? 'border-obsidian bg-obsidian font-medium text-white'
+                    : 'border-ink/15 bg-alabaster/70 text-ink hover:border-champagne'
+                }`}
+              >
+                <Disc3
+                  className={`h-3 w-3 ${
+                    active ? 'text-champagne-soft' : 'text-champagne'
+                  }`}
+                />
+                <span>{track.title}</span>
+                {hasLyrics && (
+                  <span
+                    aria-label="Đã có lời"
+                    className={`h-1.5 w-1.5 rounded-full ${
+                      active ? 'bg-[#1DB954]' : 'bg-accent-wine'
+                    }`}
+                  />
+                )}
+              </button>
+            )
+          })}
+        </div>
+
+        <div className="rounded-[10px] border border-ink/10 bg-alabaster/60 p-3.5 space-y-3">
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <div>
+              <p className="text-[13px] font-semibold text-ink">
+                {selectedTrack.title}
+              </p>
+              <p className="text-[11px] font-light text-muted">
+                Thời lượng gốc: {selectedTrack.durationLabel}
+              </p>
+            </div>
+            <audio
+              key={selectedTrack.id}
+              ref={previewAudioRef}
+              controls
+              preload="metadata"
+              src={selectedTrack.src}
+              className="h-9 w-full max-w-[260px]"
+            />
+          </div>
+
+          <div>
+            <label htmlFor="edit-track-note" className={LABEL_CLASS}>
+              Câu nhắn thanh xuân hiển thị dưới tên bài
+            </label>
+            <input
+              id="edit-track-note"
+              type="text"
+              value={draft.trackNotes?.[selectedTrack.id] ?? ''}
+              onChange={(e) =>
+                updateTrackNote(selectedTrack.id, e.target.value)
+              }
+              placeholder={selectedTrack.moodNote}
+              className={INPUT_CLASS}
+            />
+          </div>
+
+          <div>
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <label htmlFor="edit-track-lyrics" className={LABEL_CLASS}>
+                Lời bài hát{' '}
+                <span className="font-light">
+                  (dán lời thường từng dòng, hoặc gắn [mm:ss] để chữ tự chạy khớp
+                  nhạc)
+                </span>
+              </label>
+
+              <div className="flex flex-wrap items-center gap-1.5">
+                <button
+                  type="button"
+                  onClick={handleInsertCurrentTimestamp}
+                  className="inline-flex cursor-pointer items-center gap-1 rounded-full border border-champagne/50 bg-canvas px-2.5 py-1 text-[11px] font-medium text-ink hover:border-obsidian"
+                >
+                  <Clock className="h-3 w-3 text-champagne" />
+                  <span>Gắn mốc giây đang phát</span>
+                </button>
+                <button
+                  type="button"
+                  onClick={() => lyricsFileInputRef.current?.click()}
+                  className="inline-flex cursor-pointer items-center gap-1 rounded-full border border-ink/15 bg-canvas px-2.5 py-1 text-[11px] font-medium text-ink hover:border-obsidian"
+                >
+                  <Upload className="h-3 w-3 text-champagne" />
+                  <span>Nhập file lời</span>
+                </button>
+                <input
+                  ref={lyricsFileInputRef}
+                  type="file"
+                  accept=".lrc,.txt,text/plain"
+                  onChange={(e) => void handleImportLyricsFile(e)}
+                  className="hidden"
+                />
+              </div>
+            </div>
+
+            <textarea
+              ref={lyricsTextareaRef}
+              id="edit-track-lyrics"
+              rows={6}
+              value={draft.trackLyrics?.[selectedTrack.id] ?? ''}
+              onChange={(e) =>
+                updateTrackLyrics(selectedTrack.id, e.target.value)
+              }
+              placeholder={`Ví dụ chạy khớp từng giây:\n[00:12] Câu hát đầu tiên...\n[00:18] Câu hát tiếp theo...\n\nHoặc dán lời bài hát bình thường (mỗi câu 1 dòng).`}
+              className={`${INPUT_CLASS} font-mono text-[12px] leading-relaxed`}
+            />
+
+            {(() => {
+              const info = parseLyrics(draft.trackLyrics?.[selectedTrack.id])
+              if (info.mode === 'empty') return null
+              return (
+                <p className="mt-1 text-[11px] text-muted">
+                  {info.mode === 'synced'
+                    ? `Đã nhận diện ${info.lines.length} câu lời chạy khớp từng giây (khách chạm vào câu hát sẽ tua đúng giây đó).`
+                    : `Đã nhận diện ${info.lines.length} dòng lời bài hát hiển thị dạng trang thơ.`}
+                </p>
+              )
+            })()}
           </div>
         </div>
       </fieldset>

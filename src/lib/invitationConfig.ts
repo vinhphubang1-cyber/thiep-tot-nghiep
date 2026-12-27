@@ -172,6 +172,8 @@ export interface InvitationConfig {
   spreadRightImage: string
   closingImage: string
   audioSrc: string
+  trackNotes: Record<string, string>
+  trackLyrics: Record<string, string>
 }
 
 export const DEFAULT_INVITATION_CONFIG: InvitationConfig = {
@@ -240,6 +242,8 @@ export const DEFAULT_INVITATION_CONFIG: InvitationConfig = {
   spreadRightImage: INVITATION_INFO.spreadRightImage,
   closingImage: INVITATION_INFO.closingImage,
   audioSrc: INVITATION_INFO.audioSrc,
+  trackNotes: {},
+  trackLyrics: {},
 }
 
 export function mergeInvitationConfig(
@@ -282,6 +286,14 @@ export function mergeInvitationConfig(
       override.dresscodeSwatches.length > 0
         ? override.dresscodeSwatches
         : base.dresscodeSwatches,
+    trackNotes:
+      override.trackNotes && typeof override.trackNotes === 'object'
+        ? { ...base.trackNotes, ...override.trackNotes }
+        : base.trackNotes,
+    trackLyrics:
+      override.trackLyrics && typeof override.trackLyrics === 'object'
+        ? { ...base.trackLyrics, ...override.trackLyrics }
+        : base.trackLyrics,
   }
 }
 

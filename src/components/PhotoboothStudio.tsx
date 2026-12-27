@@ -17,11 +17,13 @@ import {
   RotateCcw,
   Send,
   Sparkles,
+  Music,
   SwitchCamera,
   Type,
   X,
 } from 'lucide-react'
 import { useInvitationConfig } from '../context/InvitationConfigContext'
+import type { AudioTrack } from '../data/invitation'
 import {
   uploadAndPublishPhotoboothPost,
   type PhotoboothGallerySettings,
@@ -46,6 +48,9 @@ import { playCameraShutter, playRevealChime } from '../utils/soundEffects'
 interface PhotoboothStudioProps {
   guestName: string
   inviteCode?: string
+  currentTrack?: AudioTrack
+  allTracks?: readonly AudioTrack[]
+  onSelectTrack?: (trackId: string) => void
   gallerySettings: PhotoboothGallerySettings
   onPostPublished: (post: PhotoboothPost) => void
 }
@@ -97,7 +102,7 @@ function LayoutMiniIcon({
  * Boutique Korean Photobooth Studio running 100% in the browser:
  * - 5 Standard Photobooth Layouts (2x2 Grid 4x6", 4-Cut 2x6", 3-Cut 2x6", 2-Cut 4x6", 2x3 Grid 4x6")
  * - 6 Pinterest-inspired Signature Designer Frames (Velvet Ribbon, Coquette Bear & Bouquet, Giấy Khen 2026,
- *   Spotify Batch of 2026, Caramel Cinema Ticket, Airmail Postcard)
+ *   Spotify Batch of 2026 synced with live music, Caramel Cinema Ticket, Airmail Postcard)
  * - Live Custom Caption + Toggleable 35mm Analog Film Date Stamp ('27 08 15)
  * - Front/Back live camera with mirror toggle, iOS/Zalo inline recovery, 3-2-1 countdown & flash
  * - Unified WYSIWYG Canvas Preview & 300-DPI PNG Export
@@ -105,6 +110,9 @@ function LayoutMiniIcon({
 export function PhotoboothStudio({
   guestName,
   inviteCode,
+  currentTrack,
+  allTracks,
+  onSelectTrack,
   gallerySettings,
   onPostPublished,
 }: PhotoboothStudioProps) {
@@ -194,6 +202,8 @@ export function PhotoboothStudio({
       guestName,
       customCaption,
       showFilmDateStamp,
+      spotifyTrackTitle: currentTrack?.title,
+      spotifyTrackDuration: currentTrack?.durationLabel,
       config,
       qrTargetUrl,
       renderScale,
@@ -211,6 +221,8 @@ export function PhotoboothStudio({
     guestName,
     customCaption,
     showFilmDateStamp,
+    currentTrack?.title,
+    currentTrack?.durationLabel,
     config,
     qrTargetUrl,
     fontsReadyTick,
@@ -605,6 +617,8 @@ export function PhotoboothStudio({
         guestName,
         customCaption,
         showFilmDateStamp,
+        spotifyTrackTitle: currentTrack?.title,
+        spotifyTrackDuration: currentTrack?.durationLabel,
         config,
         qrTargetUrl,
         renderScale: publishScale,
@@ -663,6 +677,8 @@ export function PhotoboothStudio({
         guestName,
         customCaption,
         showFilmDateStamp,
+        spotifyTrackTitle: currentTrack?.title,
+        spotifyTrackDuration: currentTrack?.durationLabel,
         config,
         qrTargetUrl,
         renderScale: 1,
@@ -968,6 +984,49 @@ export function PhotoboothStudio({
             )
           })}
         </div>
+
+        {/* Live-synced Spotify track switcher when Spotify frame is selected */}
+        {frameKey === 'spotify-2026' && allTracks && allTracks.length > 0 && (
+          <div className="mt-3 rounded-[10px] border border-obsidian/12 bg-obsidian/[0.04] p-2.5 text-left">
+            <div className="flex items-center justify-between gap-2 px-0.5">
+              <span className="inline-flex items-center gap-1.5 text-[11px] font-medium text-ink">
+                <Music className="h-3.5 w-3.5 text-[#1DB954]" strokeWidth={2} />
+                <span>Bài nhạc in trên khung Spotify</span>
+              </span>
+              {currentTrack && (
+                <span className="font-geo text-[10px] font-medium text-muted tabular-nums">
+                  {currentTrack.durationLabel}
+                </span>
+              )}
+            </div>
+            <div className="no-scrollbar mt-2 flex gap-1.5 overflow-x-auto pb-0.5">
+              {allTracks.map((track) => {
+                const isSelected = currentTrack?.id === track.id
+                return (
+                  <button
+                    key={track.id}
+                    type="button"
+                    onClick={() => onSelectTrack?.(track.id)}
+                    aria-pressed={isSelected}
+                    className={`inline-flex shrink-0 cursor-pointer items-center gap-1.5 rounded-full border px-2.5 py-1 text-[11px] transition-all ${
+                      isSelected
+                        ? 'border-obsidian bg-obsidian font-medium text-white shadow-xs'
+                        : 'border-ink/12 bg-canvas text-muted hover:border-champagne hover:text-ink'
+                    }`}
+                  >
+                    {isSelected && (
+                      <span
+                        aria-hidden="true"
+                        className="h-1.5 w-1.5 rounded-full bg-[#1DB954]"
+                      />
+                    )}
+                    <span>{track.title}</span>
+                  </button>
+                )
+              })}
+            </div>
+          </div>
+        )}
       </div>
 
       {/* Step 3: Film Color Filters + 35mm Date Stamp Toggle */}

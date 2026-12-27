@@ -1,13 +1,13 @@
 import { useEffect, useRef, useState } from 'react'
 import { AnimatePresence, motion } from 'framer-motion'
-import { Music, Pause, Play, SkipForward, VolumeX } from 'lucide-react'
+import { Disc3, Music, Pause, Play, VolumeX } from 'lucide-react'
 import { useInvitationConfig } from '../context/InvitationConfigContext'
 
 interface MusicToggleProps {
   isPlaying: boolean
   trackTitle?: string
   onToggle: () => void
-  onNextTrack?: () => void
+  onOpenPlayer?: () => void
   pauseAutoScrollExternal?: boolean
 }
 
@@ -15,15 +15,15 @@ const EASE_CINEMA = [0.22, 1, 0.36, 1] as const
 
 /**
  * Top-right floating studio controls:
- * 1) Signature circular Music button with expanding ping ring + sliding song title toast.
- * 2) Subtle Next Track button to skip to another random song in the playlist.
+ * 1) Signature circular Music button with expanding ping ring + clickable sliding song title toast.
+ * 2) Vinyl Disc button opening the Mini Vinyl Turntable & Lyrics drawer.
  * 3) Auto-scroll Cinema Mode toggle that glides smoothly down and yields immediately to user touch/wheel.
  */
 export function MusicToggle({
   isPlaying,
   trackTitle,
   onToggle,
-  onNextTrack,
+  onOpenPlayer,
   pauseAutoScrollExternal = false,
 }: MusicToggleProps) {
   const { config } = useInvitationConfig()
@@ -111,21 +111,23 @@ export function MusicToggle({
 
   return (
     <div className="fixed top-4 right-4 z-40 flex flex-col items-end gap-2.5 sm:right-[max(1rem,calc(50%-215px+1rem))]">
-      {/* Music button + sliding song title pill */}
+      {/* Music button + clickable sliding song title pill */}
       <div className="relative flex items-center justify-end">
         <AnimatePresence mode="wait">
           {showSongToast && isPlaying && (
-            <motion.div
+            <motion.button
               key={displayTitle}
+              type="button"
+              onClick={onOpenPlayer}
               initial={{ opacity: 0, x: 16, scale: 0.94 }}
               animate={{ opacity: 1, x: 0, scale: 1 }}
               exit={{ opacity: 0, x: 14, scale: 0.96 }}
               transition={{ duration: 0.45, ease: EASE_CINEMA }}
-              className="pointer-events-none mr-2 max-w-[230px] truncate rounded-full border border-white/30 bg-obsidian/78 px-3.5 py-1.5 text-[11px] font-light text-white/95 shadow-md backdrop-blur-md"
+              className="mr-2 max-w-[230px] cursor-pointer truncate rounded-full border border-white/30 bg-obsidian/78 px-3.5 py-1.5 text-[11px] font-light text-white/95 shadow-md backdrop-blur-md transition-colors hover:border-champagne-soft/65"
             >
               <span className="text-champagne-soft">Đang phát</span> ·{' '}
               {displayTitle}
-            </motion.div>
+            </motion.button>
           )}
         </AnimatePresence>
 
@@ -175,16 +177,26 @@ export function MusicToggle({
         </div>
       </div>
 
-      {/* Switch to Next Random Track */}
-      {onNextTrack && (
+      {/* Open Mini Vinyl Turntable & Lyrics Drawer */}
+      {onOpenPlayer && (
         <button
           type="button"
-          onClick={onNextTrack}
-          aria-label="Đổi sang bài nhạc ngẫu nhiên khác"
-          title="Đổi bài nhạc khác"
-          className="flex h-9 w-9 cursor-pointer items-center justify-center rounded-full border border-white/30 bg-obsidian/65 text-white/85 shadow-[0_6px_18px_rgba(0,0,0,0.18)] backdrop-blur-md transition-all hover:scale-105 hover:bg-obsidian/80 active:scale-95"
+          onClick={onOpenPlayer}
+          aria-label="Mở hộp đĩa than, danh sách 7 bài nhạc và lời bài hát"
+          title="Đĩa nhạc & Lời bài hát"
+          className={`flex h-9 w-9 cursor-pointer items-center justify-center rounded-full border shadow-[0_6px_18px_rgba(0,0,0,0.18)] backdrop-blur-md transition-all hover:scale-105 active:scale-95 ${
+            isPlaying
+              ? 'border-champagne-soft/55 bg-obsidian/75 text-champagne-soft hover:bg-obsidian'
+              : 'border-white/30 bg-obsidian/65 text-white/85 hover:bg-obsidian/80'
+          }`}
         >
-          <SkipForward className="h-3.5 w-3.5" strokeWidth={1.8} />
+          <Disc3
+            className="animate-vinyl-spin h-4 w-4"
+            style={{
+              animationPlayState: isPlaying ? 'running' : 'paused',
+            }}
+            strokeWidth={1.7}
+          />
         </button>
       )}
 

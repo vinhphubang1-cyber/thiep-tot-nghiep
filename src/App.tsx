@@ -19,6 +19,7 @@ import { ReadingProgress } from './components/ReadingProgress'
 import { RsvpModal } from './components/RsvpModal'
 import { SaveTheDateSection } from './components/SaveTheDateSection'
 import { ScratchRevealCard } from './components/ScratchRevealCard'
+import { VinylSoundtrackDrawer } from './components/VinylSoundtrackDrawer'
 import { useInvitationConfig } from './context/InvitationConfigContext'
 import {
   DEFAULT_GUESTBOOK_WISHES,
@@ -77,6 +78,7 @@ function App() {
   )
   const [hasEntered, setHasEntered] = useState(false)
   const [isRsvpOpen, setIsRsvpOpen] = useState(false)
+  const [isVinylOpen, setIsVinylOpen] = useState(false)
   const [savedRsvp, setSavedRsvp] = useState<RsvpSubmission | null>(() =>
     loadMySavedRsvp(),
   )
@@ -87,8 +89,19 @@ function App() {
     useState<PhotoboothGallerySettings>(DEFAULT_GALLERY_SETTINGS)
   const [photoboothPosts, setPhotoboothPosts] = useState<PhotoboothPost[]>([])
   const [isRefreshingGallery, setIsRefreshingGallery] = useState(false)
-  const { isPlaying, currentTrack, startAudio, toggleAudio, nextTrack } =
-    useBackgroundAudio()
+  const {
+    isPlaying,
+    currentTrack,
+    tracks,
+    startAudio,
+    toggleAudio,
+    nextTrack,
+    prevTrack,
+    selectTrack,
+    shuffleTrack,
+    seekTo,
+    subscribeProgress,
+  } = useBackgroundAudio()
 
   useEffect(() => {
     if (!inviteContext.rawTo) return
@@ -249,6 +262,9 @@ function App() {
         <PhotoboothStudio
           guestName={guestName}
           inviteCode={verifiedInviteCode}
+          currentTrack={currentTrack}
+          allTracks={tracks}
+          onSelectTrack={selectTrack}
           gallerySettings={gallerySettings}
           onPostPublished={(post) => {
             setPhotoboothPosts((prev) => [
@@ -296,8 +312,8 @@ function App() {
             isPlaying={isPlaying}
             trackTitle={currentTrack.title}
             onToggle={toggleAudio}
-            onNextTrack={nextTrack}
-            pauseAutoScrollExternal={isRsvpOpen}
+            onOpenPlayer={() => setIsVinylOpen(true)}
+            pauseAutoScrollExternal={isRsvpOpen || isVinylOpen}
           />
           <FloatingActionBar
             guestName={guestName}
@@ -308,6 +324,22 @@ function App() {
           <DesktopQrCard guestName={guestName} inviteCode={verifiedInviteCode} />
         </>
       )}
+
+      {/* Mini Vinyl Turntable, 7-Track Playlist & Synced Lyrics Drawer */}
+      <VinylSoundtrackDrawer
+        isOpen={isVinylOpen}
+        isPlaying={isPlaying}
+        currentTrack={currentTrack}
+        tracks={tracks}
+        onClose={() => setIsVinylOpen(false)}
+        onTogglePlay={toggleAudio}
+        onPrevTrack={prevTrack}
+        onNextTrack={nextTrack}
+        onShuffleTrack={shuffleTrack}
+        onSelectTrack={selectTrack}
+        onSeekTo={seekTo}
+        subscribeProgress={subscribeProgress}
+      />
 
       {/* Modern Bottom-Sheet RSVP, Role Tag, Photo Attachment & Signature Modal */}
       <RsvpModal

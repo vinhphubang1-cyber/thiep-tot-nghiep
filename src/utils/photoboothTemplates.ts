@@ -1005,6 +1005,8 @@ export interface RenderPhotoboothParams {
   guestName: string
   customCaption?: string
   showFilmDateStamp?: boolean
+  spotifyTrackTitle?: string
+  spotifyTrackDuration?: string
   config: InvitationConfig
   qrTargetUrl: string
   renderScale?: number
@@ -1020,6 +1022,8 @@ export async function renderPhotoboothToCanvas({
   guestName,
   customCaption = '',
   showFilmDateStamp = true,
+  spotifyTrackTitle = '',
+  spotifyTrackDuration = '',
   config,
   qrTargetUrl,
   renderScale = 1,
@@ -1630,25 +1634,26 @@ export async function renderPhotoboothToCanvas({
     ctx.font = `400 ${isStrip ? 48 : 56}px "Great Vibes", cursive`
     ctx.fillText(config.graduateName.replace(/[[\]]/g, ''), sigX, footerCenterY + 34)
   } else if (frameKey === 'spotify-2026') {
-    // Full Authentic Spotify Now Playing Player Deck!
+    // Full Authentic Spotify Now Playing Player Deck synced with live background music!
     const padX = groupX
     const deckW = groupW
     const titleY = footerTopY + 52
+    const activeSpotifyTitle =
+      spotifyTrackTitle.trim() || cleanCaption || 'Thanh Xuân Rực Rỡ'
 
-    // Track title + green heart
+    // Track title + green heart (clamp long titles gracefully so heart never overlaps)
     ctx.textAlign = 'left'
     ctx.textBaseline = 'middle'
     ctx.fillStyle = '#FFFFFF'
-    ctx.font = `700 ${isStrip ? 30 : 36}px "Manrope", sans-serif`
-    ctx.fillText(cleanCaption || 'Thanh Xuân Rực Rỡ', padX, titleY)
+    ctx.font = `700 ${isStrip ? 28 : 34}px "Manrope", sans-serif`
+    ctx.fillText(activeSpotifyTitle, padX, titleY, deckW - 64)
 
-    ctx.fillStyle = 'rgba(255, 255, 255, 0.65)'
-    ctx.font = `400 ${isStrip ? 20 : 24}px "Manrope", sans-serif`
-    ctx.fillText(
-      `${config.graduateName.replace(/[[\]]/g, '')}  ft.  ${guestName}`,
-      padX,
-      titleY + (isStrip ? 34 : 40),
-    )
+    ctx.fillStyle = 'rgba(255, 255, 255, 0.68)'
+    ctx.font = `400 ${isStrip ? 19 : 23}px "Manrope", sans-serif`
+    const artistLine = cleanCaption && spotifyTrackTitle.trim()
+      ? `${cleanCaption}  ·  ${config.graduateName.replace(/[[\]]/g, '')} ft. ${guestName}`
+      : `${config.graduateName.replace(/[[\]]/g, '')}  ft.  ${guestName}`
+    ctx.fillText(artistLine, padX, titleY + (isStrip ? 34 : 40), deckW - 54)
 
     drawHeartIcon(
       ctx,
@@ -1658,14 +1663,15 @@ export async function renderPhotoboothToCanvas({
       '#1DB954',
     )
 
-    // Progress scrubber bar (20:22 ————●— 20:26)
+    // Progress scrubber bar synced with track duration (falls back to 20:22 — 20:26)
     const barY = titleY + (isStrip ? 84 : 90)
     const barH = 6
     ctx.fillStyle = 'rgba(255, 255, 255, 0.22)'
     roundedRectPath(ctx, padX, barY, deckW, barH, 3)
     ctx.fill()
 
-    const fillW = deckW * 0.82
+    const fillRatio = 0.72
+    const fillW = deckW * fillRatio
     ctx.fillStyle = '#FFFFFF'
     roundedRectPath(ctx, padX, barY, fillW, barH, 3)
     ctx.fill()
@@ -1673,12 +1679,27 @@ export async function renderPhotoboothToCanvas({
     ctx.arc(padX + fillW, barY + barH / 2, 8.5, 0, Math.PI * 2)
     ctx.fill()
 
+    let leftTime = '20:22'
+    let rightTime = '20:26'
+    const durMatch = spotifyTrackDuration.trim().match(/^(\d{1,2}):(\d{2})$/)
+    if (durMatch) {
+      const totalSec =
+        Number.parseInt(durMatch[1], 10) * 60 + Number.parseInt(durMatch[2], 10)
+      if (totalSec > 0) {
+        const elapsed = Math.round(totalSec * fillRatio)
+        const em = Math.floor(elapsed / 60)
+        const es = elapsed % 60
+        leftTime = `${String(em).padStart(2, '0')}:${String(es).padStart(2, '0')}`
+        rightTime = spotifyTrackDuration.trim()
+      }
+    }
+
     ctx.fillStyle = 'rgba(255, 255, 255, 0.58)'
     ctx.font = `500 ${isStrip ? 16 : 18}px "Manrope", sans-serif`
     ctx.textAlign = 'left'
-    ctx.fillText('20:22', padX, barY + 26)
+    ctx.fillText(leftTime, padX, barY + 26)
     ctx.textAlign = 'right'
-    ctx.fillText('20:26', padX + deckW, barY + 26)
+    ctx.fillText(rightTime, padX + deckW, barY + 26)
 
     // Playback transport controls
     drawSpotifyControls(
