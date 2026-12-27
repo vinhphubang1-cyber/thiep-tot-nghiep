@@ -191,6 +191,8 @@ export function ClosingPortrait({ wishes, onOpenRsvp }: ClosingPortraitProps) {
             <img
               src={config.closingImage}
               alt="Khoảnh khắc hướng về mái trường HUB khép lại bốn năm đại học"
+              loading="lazy"
+              decoding="async"
               className="editorial-photo animate-ken-burns h-full w-full object-cover object-[50%_42%]"
             />
           </motion.div>

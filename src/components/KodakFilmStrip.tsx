@@ -198,6 +198,8 @@ function DeckPhotoCard({
             src={frame.src}
             alt={frame.alt}
             draggable={false}
+            loading="lazy"
+            decoding="async"
             className={`editorial-photo h-full w-full object-cover object-center transition-all duration-300 ${
               isFocused
                 ? 'opacity-100 group-hover:scale-[1.02]'
@@ -451,6 +453,8 @@ export function KodakFilmStrip() {
                     src={frame.src}
                     alt=""
                     draggable={false}
+                    loading="lazy"
+                    decoding="async"
                     className="h-full w-full object-cover object-center"
                   />
                 </button>
@@ -512,6 +516,7 @@ export function KodakFilmStrip() {
                     key={activeLightboxFrame.id}
                     src={activeLightboxFrame.src}
                     alt={activeLightboxFrame.alt}
+                    decoding="async"
                     drag="x"
                     dragDirectionLock
                     dragConstraints={{ left: 0, right: 0 }}

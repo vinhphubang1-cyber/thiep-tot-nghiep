@@ -187,6 +187,8 @@ export function EditorialIntro({ guestName }: EditorialIntroProps) {
             <motion.img
               src={config.spreadLeftImage}
               alt="Tân cử nhân cầm bằng tốt nghiệp bên cột biểu tượng HUB Thủ Đức"
+              loading="lazy"
+              decoding="async"
               initial={{ scale: 1.14 }}
               whileInView={{ scale: 1 }}
               viewport={{ once: true, amount: 0.25 }}
@@ -218,6 +220,8 @@ export function EditorialIntro({ guestName }: EditorialIntroProps) {
             <motion.img
               src={config.spreadRightImage}
               alt="Khoảnh khắc rạng rỡ cầm bằng cử nhân trên sân trường HUB"
+              loading="lazy"
+              decoding="async"
               initial={{ scale: 1.14 }}
               whileInView={{ scale: 1 }}
               viewport={{ once: true, amount: 0.25 }}

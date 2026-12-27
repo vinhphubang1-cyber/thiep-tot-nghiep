@@ -178,6 +178,8 @@ export function AchievementsSpread() {
             src={config.achievementsCutoutImage}
             alt={`Chân dung tân cử nhân ${config.graduateName}`}
             draggable={false}
+            loading="lazy"
+            decoding="async"
             className="h-[316px] w-auto max-w-[230px] object-contain object-bottom drop-shadow-[0_18px_26px_rgba(26,27,30,0.18)]"
           />
         </motion.div>

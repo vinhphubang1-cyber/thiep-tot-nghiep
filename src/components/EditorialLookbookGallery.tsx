@@ -126,6 +126,8 @@ export function EditorialLookbookGallery() {
               <motion.img
                 src={featurePhoto.src}
                 alt={featurePhoto.alt}
+                loading="lazy"
+                decoding="async"
                 initial={{ scale: 1.12 }}
                 whileInView={{ scale: 1 }}
                 viewport={{ once: true, amount: 0.25 }}
@@ -165,6 +167,8 @@ export function EditorialLookbookGallery() {
                 <motion.img
                   src={portraitLeft.src}
                   alt={portraitLeft.alt}
+                  loading="lazy"
+                  decoding="async"
                   initial={{ scale: 1.12 }}
                   whileInView={{ scale: 1 }}
                   viewport={{ once: true, amount: 0.25 }}
@@ -196,6 +200,8 @@ export function EditorialLookbookGallery() {
                 <motion.img
                   src={portraitRight.src}
                   alt={portraitRight.alt}
+                  loading="lazy"
+                  decoding="async"
                   initial={{ scale: 1.12 }}
                   whileInView={{ scale: 1 }}
                   viewport={{ once: true, amount: 0.25 }}
@@ -253,6 +259,7 @@ export function EditorialLookbookGallery() {
                     key={activeItem.id}
                     src={activeItem.src}
                     alt={activeItem.alt}
+                    decoding="async"
                     drag="x"
                     dragConstraints={{ left: 0, right: 0 }}
                     dragElastic={0.25}
@@ -261,7 +268,7 @@ export function EditorialLookbookGallery() {
                     animate={{ opacity: 1, x: 0 }}
                     exit={{ opacity: 0, x: direction > 0 ? -34 : 34 }}
                     transition={{ duration: 0.28, ease: EASE_CINEMA }}
-                    className="max-h-[65dvh] w-full cursor-grab object-cover shadow-2xl active:cursor-grabbing"
+                    className="max-h-[75dvh] w-full cursor-grab bg-black object-contain shadow-2xl active:cursor-grabbing"
                   />
                 </AnimatePresence>
 

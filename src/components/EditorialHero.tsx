@@ -36,6 +36,8 @@ export function EditorialHero() {
           <img
             src={config.heroImage}
             alt="Ảnh bìa lễ tốt nghiệp"
+            fetchPriority="high"
+            decoding="async"
             className="editorial-photo animate-ken-burns h-full w-full object-cover object-[50%_82%]"
           />
         </motion.div>
