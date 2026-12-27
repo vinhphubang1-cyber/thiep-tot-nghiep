@@ -38,6 +38,50 @@ export interface CommunityReaction {
   baseCount: number
 }
 
+export interface AudioTrack {
+  id: string
+  title: string
+  src: string
+}
+
+export const BACKGROUND_PLAYLIST: readonly AudioTrack[] = [
+  {
+    id: 'a-little-dream-of-me',
+    title: 'A Little Dream Of Me',
+    src: '/audio/a-little-dream-of-me.m4a',
+  },
+  {
+    id: 'co-hen-voi-thanh-xuan',
+    title: 'Có Hẹn Với Thanh Xuân',
+    src: '/audio/co-hen-voi-thanh-xuan.m4a',
+  },
+  {
+    id: 'loi-hua-nam-18',
+    title: 'Lời Hứa Năm 18',
+    src: '/audio/loi-hua-nam-18.m4a',
+  },
+  {
+    id: 'mot-thoi',
+    title: 'Một Thời',
+    src: '/audio/mot-thoi.m4a',
+  },
+  {
+    id: 'phao-hoa',
+    title: 'Pháo Hoa',
+    src: '/audio/phao-hoa.m4a',
+  },
+  {
+    id: 'thanh-xuan',
+    title: 'Thanh Xuân',
+    src: '/audio/thanh-xuan.m4a',
+  },
+  {
+    id: 'vi-sao',
+    title: 'Vì Sao',
+    src: '/audio/vi-sao.m4a',
+  },
+] as const
+
 export const INVITATION_INFO = {
   topLineLeft: 'YOU ARE',
   topLineCenter: 'INVITED TO',
@@ -57,8 +101,8 @@ export const INVITATION_INFO = {
   spreadLeftImage: '/assets/editorial-library.jpg',
   spreadRightImage: '/assets/gallery-1.jpg',
   closingImage: '/assets/gallery-5.jpg',
-  audioSrc: '/audio/bgm.mp3',
-  audioTitle: 'Acoustic Memory',
+  audioSrc: BACKGROUND_PLAYLIST[0].src,
+  audioTitle: BACKGROUND_PLAYLIST[0].title,
 } as const
 
 export interface LookbookPhoto {

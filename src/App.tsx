@@ -87,7 +87,8 @@ function App() {
     useState<PhotoboothGallerySettings>(DEFAULT_GALLERY_SETTINGS)
   const [photoboothPosts, setPhotoboothPosts] = useState<PhotoboothPost[]>([])
   const [isRefreshingGallery, setIsRefreshingGallery] = useState(false)
-  const { isPlaying, startAudio, toggleAudio } = useBackgroundAudio()
+  const { isPlaying, currentTrack, startAudio, toggleAudio, nextTrack } =
+    useBackgroundAudio()
 
   useEffect(() => {
     if (!inviteContext.rawTo) return
@@ -293,7 +294,9 @@ function App() {
           <AmbientBokeh />
           <MusicToggle
             isPlaying={isPlaying}
+            trackTitle={currentTrack.title}
             onToggle={toggleAudio}
+            onNextTrack={nextTrack}
             pauseAutoScrollExternal={isRsvpOpen}
           />
           <FloatingActionBar
