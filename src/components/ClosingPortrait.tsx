@@ -47,9 +47,9 @@ export function ClosingPortrait({ wishes, onOpenRsvp }: ClosingPortraitProps) {
     offset: ['start end', 'end end'],
   })
 
-  // Cinema depth parallax + slow settling zoom on the closing sunset portrait
-  const portraitY = useTransform(footerProgress, [0, 1], [-30, 14])
-  const portraitScale = useTransform(footerProgress, [0, 1], [1.14, 1.02])
+  // Cinema depth parallax + slow settling zoom on the closing portrait
+  const portraitY = useTransform(footerProgress, [0, 1], [-18, 12])
+  const portraitScale = useTransform(footerProgress, [0, 1], [1.08, 1.01])
 
   const handleTapReaction = (id: string) => {
     setReactionCounts((prev) => ({ ...prev, [id]: (prev[id] ?? 0) + 1 }))
@@ -67,7 +67,7 @@ export function ClosingPortrait({ wishes, onOpenRsvp }: ClosingPortraitProps) {
       {/* Sleek Modern Guestbook + Community Reactions on Soft Alabaster */}
       <section
         aria-label="Lời chúc và cảm xúc từ bạn bè"
-        className="bg-alabaster px-6 py-14 text-center"
+        className="bg-alabaster px-6 pt-14 pb-10 text-center"
       >
         <motion.div
           initial={{ opacity: 0, y: 14 }}
@@ -177,13 +177,13 @@ export function ClosingPortrait({ wishes, onOpenRsvp }: ClosingPortraitProps) {
         </motion.button>
       </section>
 
-      {/* Signature CineLove Full-Bleed Top-Fade Closing Sunset Portrait with Parallax */}
+      {/* Clean Unobstructed Closing Portrait seamlessly melting into a Matte-Obsidian Finale */}
       <footer
         ref={footerRef}
         aria-label="Lời cảm ơn kết thiệp"
-        className="relative w-full overflow-hidden bg-canvas"
+        className="relative w-full overflow-hidden bg-obsidian"
       >
-        <div className="relative h-[500px] w-full overflow-hidden">
+        <div className="relative h-[450px] w-full overflow-hidden bg-alabaster">
           <motion.div
             style={{ y: portraitY, scale: portraitScale }}
             className="h-full w-full will-change-transform"
@@ -193,56 +193,73 @@ export function ClosingPortrait({ wishes, onOpenRsvp }: ClosingPortraitProps) {
               alt="Khoảnh khắc hướng về mái trường HUB khép lại bốn năm đại học"
               loading="lazy"
               decoding="async"
-              className="editorial-photo animate-ken-burns h-full w-full object-cover object-[50%_42%]"
+              className="editorial-photo animate-ken-burns h-full w-full object-cover object-[50%_38%]"
             />
           </motion.div>
 
-          {/* Smooth top fade dissolving seamlessly from #F8F6F3 alabaster into sunset sky */}
+          {/* Whisper-light top fade dissolving smoothly from #F8F6F3 without washing out HUB pillar */}
           <div
             aria-hidden="true"
-            className="pointer-events-none absolute inset-x-0 top-0 h-44 bg-gradient-to-b from-alabaster via-alabaster/65 to-transparent"
+            className="pointer-events-none absolute inset-x-0 top-0 h-20 bg-gradient-to-b from-alabaster via-alabaster/45 to-transparent"
           />
 
-          {/* Soft dark bottom veil so crisp white typography shines */}
+          {/* Seamless bottom velvet fade melting blazer hem directly into #1A1B1E obsidian */}
           <div
             aria-hidden="true"
-            className="pointer-events-none absolute inset-x-0 bottom-0 h-72 bg-gradient-to-t from-[#111215]/90 via-[#111215]/45 to-transparent"
+            className="pointer-events-none absolute inset-x-0 bottom-0 h-28 bg-gradient-to-t from-obsidian via-obsidian/55 to-transparent"
+          />
+        </div>
+
+        {/* Dedicated Matte-Obsidian Closing Typography Block — zero overlap with photo subject or HUB sign */}
+        <div className="relative -mt-4 bg-obsidian px-7 pt-2 pb-28 text-center text-white">
+          <div
+            aria-hidden="true"
+            className="pointer-events-none absolute top-0 left-1/2 h-32 w-60 -translate-x-1/2 rounded-full bg-champagne/10 blur-3xl"
           />
 
-          {/* Layered Closing Thank You Overlay with Staggered Poetic Reveal */}
-          <div className="absolute inset-x-0 bottom-0 px-7 pb-24 text-center text-white">
-            <motion.p
-              initial={{ opacity: 0, y: 24, scale: 0.95 }}
-              whileInView={{ opacity: 1, y: 0, scale: 1 }}
-              viewport={{ once: true, amount: 0.35 }}
-              transition={{ duration: 0.95, ease: EASE_CINEMA }}
-              className="font-script text-[62px] leading-[0.82] text-champagne-soft drop-shadow-[0_2px_16px_rgba(0,0,0,0.4)]"
-            >
-              {config.closingScriptWord}
-            </motion.p>
-            <motion.p
-              initial={{ opacity: 0, y: 16 }}
-              whileInView={{ opacity: 1, y: 0 }}
-              viewport={{ once: true, amount: 0.35 }}
-              transition={{ duration: 0.85, delay: 0.14, ease: EASE_CINEMA }}
-              className="mx-auto mt-3 max-w-[310px] text-[13px] leading-[1.75] font-light text-balance text-white/85"
-            >
-              {config.closingMessage}
-            </motion.p>
-            <motion.div
-              initial={{ opacity: 0, y: 14 }}
-              whileInView={{ opacity: 1, y: 0 }}
-              viewport={{ once: true, amount: 0.35 }}
-              transition={{ duration: 0.85, delay: 0.26, ease: EASE_CINEMA }}
-            >
-              <p className="mt-4 font-serif text-[21px] font-light tracking-[0.03em] text-white">
-                {config.graduateName}
-              </p>
-              <p className="mt-1 font-geo text-[9.5px] tracking-[0.26em] text-white/55 uppercase">
-                {config.dateDots}
-              </p>
-            </motion.div>
-          </div>
+          <motion.span
+            aria-hidden="true"
+            initial={{ scaleX: 0, opacity: 0 }}
+            whileInView={{ scaleX: 1, opacity: 1 }}
+            viewport={{ once: true, amount: 0.4 }}
+            transition={{ duration: 0.75, ease: EASE_CINEMA }}
+            className="mx-auto mb-5 block h-[1px] w-10 origin-center bg-champagne/50"
+          />
+
+          <motion.p
+            initial={{ opacity: 0, y: 20, scale: 0.96 }}
+            whileInView={{ opacity: 1, y: 0, scale: 1 }}
+            viewport={{ once: true, amount: 0.35 }}
+            transition={{ duration: 0.9, ease: EASE_CINEMA }}
+            className="relative font-script text-[60px] leading-[0.84] text-champagne-soft drop-shadow-[0_2px_14px_rgba(0,0,0,0.35)]"
+          >
+            {config.closingScriptWord}
+          </motion.p>
+
+          <motion.p
+            initial={{ opacity: 0, y: 14 }}
+            whileInView={{ opacity: 1, y: 0 }}
+            viewport={{ once: true, amount: 0.35 }}
+            transition={{ duration: 0.85, delay: 0.12, ease: EASE_CINEMA }}
+            className="relative mx-auto mt-3.5 max-w-[310px] text-[13px] leading-[1.8] font-light text-balance text-white/84"
+          >
+            {config.closingMessage}
+          </motion.p>
+
+          <motion.div
+            initial={{ opacity: 0, y: 12 }}
+            whileInView={{ opacity: 1, y: 0 }}
+            viewport={{ once: true, amount: 0.35 }}
+            transition={{ duration: 0.85, delay: 0.24, ease: EASE_CINEMA }}
+            className="relative"
+          >
+            <p className="mt-5 font-serif text-[22px] font-light tracking-[0.03em] text-white">
+              {config.graduateName}
+            </p>
+            <p className="mt-1.5 font-geo text-[9.5px] tracking-[0.28em] text-champagne-soft/65 uppercase">
+              {config.dateDots}
+            </p>
+          </motion.div>
         </div>
       </footer>
     </div>
