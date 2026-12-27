@@ -1,4 +1,4 @@
-import { motion } from 'framer-motion'
+import type { CSSProperties } from 'react'
 
 interface MoteSpec {
   id: number
@@ -31,69 +31,47 @@ export function AmbientBokeh() {
   return (
     <div
       aria-hidden="true"
+      style={{ contain: 'strict' }}
       className="pointer-events-none fixed inset-y-0 left-1/2 z-30 w-full max-w-[430px] -translate-x-1/2 overflow-hidden"
     >
-      {ATMOSPHERE_MOTES.map((mote) =>
-        mote.kind === 'orb' ? (
-          <motion.span
+      {ATMOSPHERE_MOTES.map((mote) => {
+        const animVars = {
+          top: mote.top,
+          left: mote.left,
+          width: mote.size,
+          height: mote.size,
+          '--mote-dx': `${mote.driftX}px`,
+          '--mote-dy': `${mote.driftY}px`,
+          '--mote-dur': `${mote.duration}s`,
+          '--mote-delay': `${mote.delay}s`,
+          '--mote-opacity': String(mote.maxOpacity),
+        } as CSSProperties
+
+        return mote.kind === 'orb' ? (
+          <span
             key={mote.id}
-            className="absolute rounded-full blur-[1.5px]"
+            className="animate-bokeh-orb absolute rounded-full opacity-0"
             style={{
-              top: mote.top,
-              left: mote.left,
-              width: mote.size,
-              height: mote.size,
+              ...animVars,
               background:
-                'radial-gradient(circle, rgba(232,217,191,0.95) 0%, rgba(184,151,104,0.62) 52%, rgba(184,151,104,0) 100%)',
-            }}
-            initial={{ opacity: 0, x: 0, y: 0, scale: 0.75 }}
-            animate={{
-              opacity: [0, mote.maxOpacity, mote.maxOpacity * 0.45, mote.maxOpacity, 0],
-              x: [0, mote.driftX, mote.driftX * 0.35, mote.driftX * 0.9, 0],
-              y: [0, mote.driftY * 0.6, mote.driftY * 1.2, mote.driftY * 0.5, 0],
-              scale: [0.75, 1.18, 0.92, 1.1, 0.75],
-            }}
-            transition={{
-              duration: mote.duration,
-              delay: mote.delay,
-              repeat: Infinity,
-              ease: 'easeInOut',
+                'radial-gradient(circle, rgba(232,217,191,0.92) 0%, rgba(184,151,104,0.48) 45%, rgba(184,151,104,0) 75%)',
             }}
           />
         ) : (
-          <motion.svg
+          <svg
             key={mote.id}
             viewBox="0 0 24 24"
             fill="none"
-            className="absolute"
-            style={{
-              top: mote.top,
-              left: mote.left,
-              width: mote.size,
-              height: mote.size,
-            }}
-            initial={{ opacity: 0, scale: 0.4, rotate: 0 }}
-            animate={{
-              opacity: [0, mote.maxOpacity, mote.maxOpacity * 0.25, mote.maxOpacity, 0],
-              scale: [0.45, 1.15, 0.7, 1.05, 0.45],
-              rotate: [0, 35, 70, 90],
-              x: [0, mote.driftX * 0.5, mote.driftX, 0],
-              y: [0, mote.driftY * 0.5, mote.driftY, 0],
-            }}
-            transition={{
-              duration: mote.duration,
-              delay: mote.delay,
-              repeat: Infinity,
-              ease: 'easeInOut',
-            }}
+            className="animate-bokeh-glint absolute opacity-0"
+            style={animVars}
           >
             <path
               d="M12 2L13.7 10.3L22 12L13.7 13.7L12 22L10.3 13.7L2 12L10.3 10.3L12 2Z"
               fill="#B89768"
             />
-          </motion.svg>
-        ),
-      )}
+          </svg>
+        )
+      })}
     </div>
   )
 }

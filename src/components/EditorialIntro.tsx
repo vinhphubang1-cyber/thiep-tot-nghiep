@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
 import { motion, useInView, useScroll, useTransform } from 'framer-motion'
 import { useInvitationConfig } from '../context/InvitationConfigContext'
+import { getDisplayImageSrc } from '../utils/responsiveImage'
 
 interface EditorialIntroProps {
   guestName: string
@@ -185,7 +186,7 @@ export function EditorialIntro({ guestName }: EditorialIntroProps) {
             className="aspect-[3/4] w-full overflow-hidden rounded-[6px] bg-alabaster"
           >
             <motion.img
-              src={config.spreadLeftImage}
+              src={getDisplayImageSrc(config.spreadLeftImage)}
               alt="Tân cử nhân cầm bằng tốt nghiệp bên cột biểu tượng HUB Thủ Đức"
               loading="lazy"
               decoding="async"
@@ -218,7 +219,7 @@ export function EditorialIntro({ guestName }: EditorialIntroProps) {
             className="aspect-[3/4] w-full overflow-hidden rounded-[6px] bg-alabaster"
           >
             <motion.img
-              src={config.spreadRightImage}
+              src={getDisplayImageSrc(config.spreadRightImage)}
               alt="Khoảnh khắc rạng rỡ cầm bằng cử nhân trên sân trường HUB"
               loading="lazy"
               decoding="async"

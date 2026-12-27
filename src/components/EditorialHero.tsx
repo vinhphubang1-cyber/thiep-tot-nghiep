@@ -1,6 +1,7 @@
 import { useRef } from 'react'
 import { motion, useScroll, useTransform } from 'framer-motion'
 import { useInvitationConfig } from '../context/InvitationConfigContext'
+import { getDisplayImageSrc } from '../utils/responsiveImage'
 
 const EASE_CINEMA = [0.22, 1, 0.36, 1] as const
 
@@ -34,7 +35,7 @@ export function EditorialHero() {
           className="h-full w-full will-change-transform"
         >
           <img
-            src={config.heroImage}
+            src={getDisplayImageSrc(config.heroImage)}
             alt="Ảnh bìa lễ tốt nghiệp"
             fetchPriority="high"
             decoding="async"

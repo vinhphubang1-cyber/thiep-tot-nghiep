@@ -8,6 +8,7 @@ import {
 } from 'framer-motion'
 import { ChevronLeft, ChevronRight, Expand, X } from 'lucide-react'
 import { useInvitationConfig } from '../context/InvitationConfigContext'
+import { getDisplayImageSrc } from '../utils/responsiveImage'
 import { playCameraShutter } from '../utils/soundEffects'
 
 const EASE_CINEMA = [0.22, 1, 0.36, 1] as const
@@ -124,7 +125,7 @@ export function EditorialLookbookGallery() {
               className="relative block aspect-[4/3] w-full cursor-pointer overflow-hidden rounded-[8px] bg-alabaster shadow-[0_14px_32px_-18px_rgba(26,27,30,0.22)] focus:outline-none focus-visible:ring-1 focus-visible:ring-champagne"
             >
               <motion.img
-                src={featurePhoto.src}
+                src={getDisplayImageSrc(featurePhoto.src)}
                 alt={featurePhoto.alt}
                 loading="lazy"
                 decoding="async"
@@ -165,7 +166,7 @@ export function EditorialLookbookGallery() {
                 className="relative block aspect-[3/4] w-full cursor-pointer overflow-hidden rounded-[8px] bg-alabaster shadow-[0_12px_28px_-16px_rgba(26,27,30,0.2)]"
               >
                 <motion.img
-                  src={portraitLeft.src}
+                  src={getDisplayImageSrc(portraitLeft.src)}
                   alt={portraitLeft.alt}
                   loading="lazy"
                   decoding="async"
@@ -198,7 +199,7 @@ export function EditorialLookbookGallery() {
                 className="relative block aspect-[3/4] w-full cursor-pointer overflow-hidden rounded-[8px] bg-alabaster shadow-[0_12px_28px_-16px_rgba(26,27,30,0.2)]"
               >
                 <motion.img
-                  src={portraitRight.src}
+                  src={getDisplayImageSrc(portraitRight.src)}
                   alt={portraitRight.alt}
                   loading="lazy"
                   decoding="async"

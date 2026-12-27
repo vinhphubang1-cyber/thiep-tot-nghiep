@@ -3,6 +3,7 @@ import { AnimatePresence, motion, useScroll, useTransform } from 'framer-motion'
 import { ArrowUpRight, Award, Sparkles, X } from 'lucide-react'
 import { useInvitationConfig } from '../context/InvitationConfigContext'
 import type { AchievementItem } from '../lib/invitationConfig'
+import { getDisplayImageSrc } from '../utils/responsiveImage'
 
 const EASE_CINEMA = [0.22, 1, 0.36, 1] as const
 
@@ -175,7 +176,7 @@ export function AchievementsSpread() {
           className="pointer-events-none absolute inset-x-0 bottom-0 z-10 flex justify-center origin-bottom select-none"
         >
           <img
-            src={config.achievementsCutoutImage}
+            src={getDisplayImageSrc(config.achievementsCutoutImage)}
             alt={`Chân dung tân cử nhân ${config.graduateName}`}
             draggable={false}
             loading="lazy"

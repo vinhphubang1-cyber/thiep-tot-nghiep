@@ -9,6 +9,7 @@ import {
   fetchReactionCountsFromDb,
   incrementReactionInDb,
 } from '../lib/rsvpApi'
+import { getDisplayImageSrc } from '../utils/responsiveImage'
 import { playQuietPress } from '../utils/soundEffects'
 
 interface ClosingPortraitProps {
@@ -189,7 +190,7 @@ export function ClosingPortrait({ wishes, onOpenRsvp }: ClosingPortraitProps) {
             className="h-full w-full will-change-transform"
           >
             <img
-              src={config.closingImage}
+              src={getDisplayImageSrc(config.closingImage)}
               alt="Khoảnh khắc hướng về mái trường HUB khép lại bốn năm đại học"
               loading="lazy"
               decoding="async"

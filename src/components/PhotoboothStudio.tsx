@@ -49,6 +49,7 @@ import {
   type PhotoboothFrameKey,
   type PhotoboothLayoutKey,
 } from '../utils/photoboothTemplates'
+import { getDisplayImageSrc } from '../utils/responsiveImage'
 import { playCameraShutter, playQuietPress, playRevealChime } from '../utils/soundEffects'
 
 interface PhotoboothStudioProps {
@@ -615,9 +616,9 @@ export function PhotoboothStudio({
   const handleFillSamplePhotos = () => {
     playCameraShutter()
     const pool = [
-      ...config.lookbookGallery.map((frame) => frame.src),
-      config.heroImage,
-      config.spreadLeftImage,
+      ...config.lookbookGallery.map((frame) => getDisplayImageSrc(frame.src)),
+      getDisplayImageSrc(config.heroImage),
+      getDisplayImageSrc(config.spreadLeftImage),
     ]
     setPhotos(
       Array.from({ length: MAX_SLOTS }, (_, idx) => pool[idx % pool.length] ?? null),

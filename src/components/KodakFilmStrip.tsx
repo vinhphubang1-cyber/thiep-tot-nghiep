@@ -11,6 +11,7 @@ import {
 import { ArrowUpRight, ChevronLeft, ChevronRight, X } from 'lucide-react'
 import { useInvitationConfig } from '../context/InvitationConfigContext'
 import type { FilmFrame } from '../data/invitation'
+import { getDisplayImageSrc, getThumbImageSrc } from '../utils/responsiveImage'
 import { playCameraShutter, playQuietPress } from '../utils/soundEffects'
 
 const EASE_CINEMA = [0.22, 1, 0.36, 1] as const
@@ -186,24 +187,22 @@ function DeckPhotoCard({
             ? `Ảnh ${index + 1}/${total}: ${frame.caption}. Vuốt ngang để lật ảnh hoặc chạm để phóng to`
             : `Chuyển tới ảnh ${index + 1}: ${frame.caption}`
         }
-        className={`group pointer-events-auto rounded-[13px] border border-ink/8 p-2 pb-3 text-left transition-colors duration-300 select-none focus:outline-none ${
+        className={`group pointer-events-auto rounded-[13px] border border-ink/8 p-2 pb-3 text-left transition-colors duration-200 select-none focus:outline-none ${
           isFocused
-            ? 'cursor-grab bg-canvas shadow-[0_24px_48px_-20px_rgba(26,27,30,0.34)] active:cursor-grabbing'
-            : 'cursor-pointer bg-alabaster shadow-[0_14px_30px_-18px_rgba(26,27,30,0.24)]'
+            ? 'cursor-grab bg-canvas shadow-[0_20px_40px_-18px_rgba(26,27,30,0.3)] active:cursor-grabbing'
+            : 'cursor-pointer bg-alabaster shadow-[0_12px_24px_-16px_rgba(26,27,30,0.2)]'
         }`}
       >
         {/* Crisp 16:9 Widescreen Cinema Photograph */}
         <div className="relative aspect-video w-full overflow-hidden rounded-[8px] bg-alabaster">
           <img
-            src={frame.src}
+            src={getDisplayImageSrc(frame.src)}
             alt={frame.alt}
             draggable={false}
-            loading="lazy"
+            loading="eager"
             decoding="async"
-            className={`editorial-photo h-full w-full object-cover object-center transition-all duration-300 ${
-              isFocused
-                ? 'opacity-100 group-hover:scale-[1.02]'
-                : 'opacity-88'
+            className={`editorial-photo h-full w-full object-cover object-center transition-opacity duration-200 ${
+              isFocused ? 'opacity-100' : 'opacity-88'
             }`}
           />
 
@@ -215,9 +214,9 @@ function DeckPhotoCard({
             />
           )}
 
-          {/* Subtle frame number pill in top-left */}
+          {/* Subtle frame number pill in top-left (solid translucent bg avoids per-frame backdrop-blur jank during drag) */}
           {isFocused && (
-            <span className="pointer-events-none absolute top-2.5 left-2.5 rounded-full bg-obsidian/62 px-2.5 py-0.5 font-geo text-[9px] font-medium tracking-[0.18em] text-champagne-soft tabular-nums backdrop-blur-md">
+            <span className="pointer-events-none absolute top-2.5 left-2.5 rounded-full bg-obsidian/78 px-2.5 py-0.5 font-geo text-[9px] font-medium tracking-[0.18em] text-champagne-soft tabular-nums">
               {String(index + 1).padStart(2, '0')} /{' '}
               {String(total).padStart(2, '0')}
             </span>
@@ -227,7 +226,7 @@ function DeckPhotoCard({
           {isFocused && (
             <span
               aria-hidden="true"
-              className="pointer-events-none absolute right-2.5 bottom-2.5 flex h-7 w-7 items-center justify-center rounded-full bg-obsidian/62 text-white backdrop-blur-md transition-transform duration-300 group-hover:scale-105"
+              className="pointer-events-none absolute right-2.5 bottom-2.5 flex h-7 w-7 items-center justify-center rounded-full bg-obsidian/78 text-white"
             >
               <ArrowUpRight className="h-3.5 w-3.5 text-champagne-soft" />
             </span>
@@ -237,7 +236,7 @@ function DeckPhotoCard({
         {/* Museum-Print White Bottom Strip with Caption moving physically with the card */}
         <div className="mt-2.5 px-1">
           <p
-            className={`line-clamp-2 min-h-[36px] font-serif text-[14px] leading-[1.35] font-light italic transition-colors duration-300 ${
+            className={`line-clamp-2 min-h-[36px] font-serif text-[14px] leading-[1.35] font-light italic transition-colors duration-200 ${
               isFocused ? 'text-ink' : 'text-muted/65'
             }`}
           >
@@ -276,6 +275,19 @@ export function KodakFilmStrip() {
 
   const safeFocusedIdx =
     total > 0 ? ((focusedIdx % total) + total) % total : 0
+
+  // Quietly preload lightweight Display WebP cards for neighboring/upcoming slides so rapid swiping never stalls
+  useEffect(() => {
+    if (typeof window === 'undefined' || frames.length === 0) return
+    const timer = window.setTimeout(() => {
+      frames.forEach((f) => {
+        const img = new window.Image()
+        img.decoding = 'async'
+        img.src = getDisplayImageSrc(f.src)
+      })
+    }, 650)
+    return () => window.clearTimeout(timer)
+  }, [frames])
 
   // 5-card circular neighborhood (-2, -1, 0, +1, +2) preserving stable unique frame IDs
   const visibleDeck = useMemo(() => {
@@ -443,14 +455,14 @@ export function KodakFilmStrip() {
                   onClick={() => jumpToIndex(i)}
                   aria-label={`Xem ảnh ${i + 1}: ${frame.caption}`}
                   aria-pressed={active}
-                  className={`relative h-8 w-[54px] shrink-0 cursor-pointer overflow-hidden rounded-[5px] transition-all duration-250 ${
+                  className={`relative h-8 w-[54px] shrink-0 cursor-pointer overflow-hidden rounded-[5px] transition-transform duration-200 ${
                     active
                       ? 'scale-105 opacity-100 ring-2 ring-obsidian ring-offset-1 ring-offset-canvas'
                       : 'opacity-48 hover:opacity-85'
                   }`}
                 >
                   <img
-                    src={frame.src}
+                    src={getThumbImageSrc(frame.src)}
                     alt=""
                     draggable={false}
                     loading="lazy"

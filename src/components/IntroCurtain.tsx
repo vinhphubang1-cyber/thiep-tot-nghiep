@@ -2,6 +2,7 @@ import { useState, type FormEvent } from 'react'
 import { motion } from 'framer-motion'
 import { ArrowRight, Music } from 'lucide-react'
 import { useInvitationConfig } from '../context/InvitationConfigContext'
+import { getDisplayImageSrc } from '../utils/responsiveImage'
 import { playPaperSlide } from '../utils/soundEffects'
 
 interface IntroCurtainProps {
@@ -102,7 +103,7 @@ export function IntroCurtain({
             className="h-full w-full"
           >
             <img
-              src={config.introCoverImage || config.heroImage}
+              src={getDisplayImageSrc(config.introCoverImage || config.heroImage)}
               alt="Kỷ vật bằng cử nhân, dải sash đỏ và hoa tốt nghiệp"
               draggable={false}
               fetchPriority="high"
