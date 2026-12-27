@@ -5,9 +5,10 @@ import {
   useScroll,
   useTransform,
 } from 'framer-motion'
-import { CalendarPlus, MapPin } from 'lucide-react'
+import { CalendarPlus, Compass, ExternalLink, Map, MapPin } from 'lucide-react'
 import { useInvitationConfig } from '../context/InvitationConfigContext'
 import { downloadCeremonyIcs } from '../utils/calendar'
+import { HubCampusMap } from './HubCampusMap'
 
 const EASE_CINEMA = [0.22, 1, 0.36, 1] as const
 const WEEKDAYS = ['T2', 'T3', 'T4', 'T5', 'T6', 'T7', 'CN']
@@ -75,6 +76,7 @@ export function SaveTheDateSection() {
     getCountdownParts(config.startIso),
   )
   const [selectedSwatchIdx, setSelectedSwatchIdx] = useState<number | null>(null)
+  const [mapView, setMapView] = useState<'campus' | 'google'>('campus')
 
   const calendarCells = useMemo(
     () => buildMonthGrid(config.calendarYear, config.calendarMonthIndex),
@@ -458,24 +460,69 @@ export function SaveTheDateSection() {
           {config.venueAddress}
         </p>
 
-        {/* Embedded Google Maps iframe */}
-        <motion.div
-          initial={{ opacity: 0, scale: 0.96 }}
-          whileInView={{ opacity: 1, scale: 1 }}
-          viewport={{ once: true, amount: 0.25 }}
-          transition={{ duration: 0.85, delay: 0.1, ease: EASE_CINEMA }}
-          className="mt-5 overflow-hidden rounded-[8px] border border-ink/10 bg-alabaster shadow-[0_14px_30px_-16px_rgba(26,27,30,0.2)]"
-        >
-          <iframe
-            title="Bản đồ địa điểm Lễ Tốt Nghiệp"
-            src={config.googleMapsEmbedUrl}
-            loading="lazy"
-            referrerPolicy="no-referrer-when-downgrade"
-            className="h-[210px] w-full border-0"
-          />
-        </motion.div>
+        {/* Sleek 2-Tab Map Switcher: Interactive HUB Campus Map <-> Google Maps */}
+        <div className="mt-5 inline-flex items-center rounded-full border border-ink/10 bg-alabaster p-1">
+          <button
+            type="button"
+            onClick={() => setMapView('campus')}
+            className={`inline-flex cursor-pointer items-center gap-1.5 rounded-full px-3.5 py-1.5 text-[11px] font-medium transition-all ${
+              mapView === 'campus'
+                ? 'bg-obsidian text-white shadow-xs'
+                : 'text-muted hover:text-ink'
+            }`}
+          >
+            <Map className="h-3.5 w-3.5" strokeWidth={1.7} />
+            <span>Sơ đồ khuôn viên HUB</span>
+          </button>
+          <button
+            type="button"
+            onClick={() => setMapView('google')}
+            className={`inline-flex cursor-pointer items-center gap-1.5 rounded-full px-3.5 py-1.5 text-[11px] font-medium transition-all ${
+              mapView === 'google'
+                ? 'bg-obsidian text-white shadow-xs'
+                : 'text-muted hover:text-ink'
+            }`}
+          >
+            <MapPin className="h-3.5 w-3.5" strokeWidth={1.7} />
+            <span>Google Maps</span>
+          </button>
+        </div>
 
-        {/* Sleek Horizontal Action Buttons */}
+        {/* Active Map Panel */}
+        <div className="mt-3.5">
+          <AnimatePresence mode="wait">
+            {mapView === 'campus' ? (
+              <motion.div
+                key="campus-map"
+                initial={{ opacity: 0, y: 8 }}
+                animate={{ opacity: 1, y: 0 }}
+                exit={{ opacity: 0, y: -8 }}
+                transition={{ duration: 0.28, ease: EASE_CINEMA }}
+              >
+                <HubCampusMap />
+              </motion.div>
+            ) : (
+              <motion.div
+                key="google-map"
+                initial={{ opacity: 0, y: 8 }}
+                animate={{ opacity: 1, y: 0 }}
+                exit={{ opacity: 0, y: -8 }}
+                transition={{ duration: 0.28, ease: EASE_CINEMA }}
+                className="overflow-hidden rounded-[10px] border border-ink/10 bg-alabaster shadow-[0_14px_30px_-16px_rgba(26,27,30,0.2)]"
+              >
+                <iframe
+                  title="Bản đồ địa điểm Lễ Tốt Nghiệp"
+                  src={config.googleMapsEmbedUrl}
+                  loading="lazy"
+                  referrerPolicy="no-referrer-when-downgrade"
+                  className="h-[260px] w-full border-0"
+                />
+              </motion.div>
+            )}
+          </AnimatePresence>
+        </div>
+
+        {/* Sleek Action Buttons: Google Maps + Save Calendar + 360° Campus Tour */}
         <div className="mt-4 grid grid-cols-2 gap-2.5">
           <motion.a
             href={config.googleMapsUrl}
@@ -499,6 +546,19 @@ export function SaveTheDateSection() {
             <span>Lưu vào lịch</span>
           </motion.button>
         </div>
+
+        <motion.a
+          href="https://vr360.com.vn/projects/dai-hoc-ngan-hang-tp-hcm/"
+          target="_blank"
+          rel="noopener noreferrer"
+          whileHover={{ y: -1.5 }}
+          whileTap={{ scale: 0.98 }}
+          className="cta-sheen mt-2.5 inline-flex w-full cursor-pointer items-center justify-center gap-2 rounded-full bg-obsidian px-5 py-2.5 text-[12px] font-medium text-white shadow-[0_12px_24px_-12px_rgba(26,27,30,0.45)] transition-opacity hover:opacity-95"
+        >
+          <Compass className="h-3.5 w-3.5 text-champagne-soft" strokeWidth={1.7} />
+          <span>Tham quan khuôn viên HUB 360°</span>
+          <ExternalLink className="h-3 w-3 text-champagne-soft/80" strokeWidth={1.7} />
+        </motion.a>
       </motion.div>
     </section>
   )

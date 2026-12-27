@@ -265,9 +265,22 @@
   will-change: transform, opacity;
 }
 
+@keyframes map-route-flow {
+  from {
+    stroke-dashoffset: 18;
+  }
+  to {
+    stroke-dashoffset: 0;
+  }
+}
+
 .animate-foil-petal {
   animation: foil-petal-fall var(--foil-dur, 15s) linear var(--foil-delay, 0s) infinite;
   will-change: transform, opacity;
+}
+
+.animate-map-route {
+  animation: map-route-flow 1.4s linear infinite;
 }
 
 @media (prefers-reduced-motion: reduce) {
@@ -279,7 +292,8 @@
   .animate-eq-bar,
   .animate-bokeh-orb,
   .animate-bokeh-glint,
-  .animate-foil-petal {
+  .animate-foil-petal,
+  .animate-map-route {
     animation: none;
   }
 }
