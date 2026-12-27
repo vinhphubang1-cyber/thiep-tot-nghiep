@@ -6,7 +6,7 @@ import {
   useTransform,
   type PanInfo,
 } from 'framer-motion'
-import { ChevronLeft, ChevronRight, Expand, X } from 'lucide-react'
+import { ChevronLeft, ChevronRight, X } from 'lucide-react'
 import { useInvitationConfig } from '../context/InvitationConfigContext'
 import { getDisplayImageSrc } from '../utils/responsiveImage'
 import { playCameraShutter } from '../utils/soundEffects'
@@ -14,8 +14,9 @@ import { playCameraShutter } from '../utils/soundEffects'
 const EASE_CINEMA = [0.22, 1, 0.36, 1] as const
 
 /**
- * Asymmetric Editorial Magazine Lookbook Gallery (1 wide 4:3 feature + 2 staggered 3:4 portraits)
- * with scroll-linked shutter reveal, watermark drift, and swipeable full-album Lightbox.
+ * Solo Graduation Portrait Lookbook Gallery:
+ * 1 wide uncropped 3:2 feature + 2-column staggered masonry showing ALL 2:3 portraits clearly,
+ * with swipeable full-resolution Lightbox on tap.
  */
 export function EditorialLookbookGallery() {
   const { config } = useInvitationConfig()
@@ -29,12 +30,15 @@ export function EditorialLookbookGallery() {
     offset: ['start end', 'end start'],
   })
   const watermarkX = useTransform(scrollYProgress, [0, 1], [-24, 24])
-  const rightTileY = useTransform(scrollYProgress, [0, 1], [16, -20])
 
   const total = gallery.length
   const featurePhoto = gallery[0]
-  const portraitLeft = gallery[1]
-  const portraitRight = gallery[2]
+  const portraitPhotos = gallery.slice(1).map((photo, offset) => ({
+    photo,
+    index: offset + 1,
+  }))
+  const leftColumnPhotos = portraitPhotos.filter((_, idx) => idx % 2 === 0)
+  const rightColumnPhotos = portraitPhotos.filter((_, idx) => idx % 2 === 1)
 
   const openPhoto = (idx: number) => {
     setDirection(1)
@@ -78,15 +82,15 @@ export function EditorialLookbookGallery() {
   return (
     <section
       ref={sectionRef}
-      aria-label="Album ảnh Lookbook lễ tốt nghiệp"
+      aria-label="Bộ ảnh kỷ yếu tốt nghiệp"
       className="relative overflow-hidden bg-canvas px-6 pt-6 pb-16 text-center"
     >
       <motion.span
         aria-hidden="true"
         style={{ x: watermarkX }}
-        className="pointer-events-none absolute top-3 left-1/2 -translate-x-1/2 font-serif text-[52px] leading-none font-light tracking-[0.14em] whitespace-nowrap text-ink/[0.045] uppercase select-none will-change-transform"
+        className="pointer-events-none absolute top-3 left-1/2 -translate-x-1/2 font-serif text-[50px] leading-none font-light tracking-[0.14em] whitespace-nowrap text-ink/[0.045] uppercase select-none will-change-transform"
       >
-        LOOKBOOK
+        PORTRAITS
       </motion.span>
 
       <motion.header
@@ -97,125 +101,110 @@ export function EditorialLookbookGallery() {
         className="relative"
       >
         <p className="font-geo text-[9.5px] font-medium tracking-[0.28em] text-champagne uppercase">
-          EDITORIAL ALBUM
+          GRADUATION PORTRAITS
         </p>
         <h2 className="mt-1.5 font-serif text-[27px] leading-snug font-light text-ink">
-          Những khung hình đáng nhớ
+          Chân dung ngày tốt nghiệp
         </h2>
-        <p className="mt-1 text-[12.5px] font-light text-muted">
-          Chạm vào từng bức ảnh để xem trọn album sắc nét
-        </p>
       </motion.header>
 
-      {/* Asymmetric Magazine Editorial Grid */}
-      <div className="mt-7 space-y-3.5 text-left">
-        {/* Wide 4:3 Editorial Hero Feature */}
+      {/* Full Uncropped Editorial Portrait Layout (1 Wide 3:2 + All 2:3 Portraits) */}
+      <div className="mt-7 space-y-5 text-left">
+        {/* Wide 3:2 Full-Frame Feature (zero dark overlay or edge cropping) */}
         {featurePhoto && (
           <motion.figure
-            initial={{ opacity: 0, y: 22 }}
+            initial={{ opacity: 0, y: 20 }}
             whileInView={{ opacity: 1, y: 0 }}
             viewport={{ once: true, amount: 0.25 }}
-            transition={{ duration: 0.9, ease: EASE_CINEMA }}
-            className="group"
+            transition={{ duration: 0.85, ease: EASE_CINEMA }}
+            className="group space-y-2"
           >
             <button
               type="button"
               onClick={() => openPhoto(0)}
               aria-label={`Phóng to ảnh: ${featurePhoto.caption}`}
-              className="relative block aspect-[4/3] w-full cursor-pointer overflow-hidden rounded-[8px] bg-alabaster shadow-[0_14px_32px_-18px_rgba(26,27,30,0.22)] focus:outline-none focus-visible:ring-1 focus-visible:ring-champagne"
+              className="relative block aspect-[3/2] w-full cursor-pointer overflow-hidden rounded-[8px] bg-alabaster shadow-[0_14px_32px_-18px_rgba(26,27,30,0.22)] focus:outline-none focus-visible:ring-1 focus-visible:ring-champagne"
             >
-              <motion.img
+              <img
                 src={getDisplayImageSrc(featurePhoto.src)}
                 alt={featurePhoto.alt}
                 loading="lazy"
                 decoding="async"
-                initial={{ scale: 1.12 }}
-                whileInView={{ scale: 1 }}
-                viewport={{ once: true, amount: 0.25 }}
-                transition={{ duration: 1.15, ease: EASE_CINEMA }}
-                className="editorial-photo h-full w-full object-cover object-center transition-transform duration-700 group-hover:scale-[1.03]"
+                className="editorial-photo h-full w-full object-cover object-center transition-transform duration-700 group-hover:scale-[1.025]"
               />
-              <span className="pointer-events-none absolute top-3 right-3 flex h-7 w-7 items-center justify-center rounded-full bg-obsidian/55 text-white/90 backdrop-blur-sm transition-transform group-hover:scale-105">
-                <Expand className="h-3.5 w-3.5" strokeWidth={1.7} />
-              </span>
-              <div
-                aria-hidden="true"
-                className="pointer-events-none absolute inset-x-0 bottom-0 h-16 bg-gradient-to-t from-black/60 via-black/15 to-transparent"
-              />
-              <span className="pointer-events-none absolute right-3.5 bottom-3 left-3.5 text-[12px] font-light text-white/95 drop-shadow">
-                {featurePhoto.caption}
-              </span>
             </button>
+            <figcaption className="text-[11.5px] leading-relaxed font-light text-muted">
+              {featurePhoto.caption}
+            </figcaption>
           </motion.figure>
         )}
 
-        {/* Staggered 2-Column Vertical Editorial Portrait Pair */}
-        <div className="grid grid-cols-2 items-start gap-3.5">
-          {portraitLeft && (
-            <motion.figure
-              initial={{ opacity: 0, y: 24 }}
-              whileInView={{ opacity: 1, y: 0 }}
-              viewport={{ once: true, amount: 0.25 }}
-              transition={{ duration: 0.9, ease: EASE_CINEMA }}
-              className="group space-y-2"
-            >
-              <button
-                type="button"
-                onClick={() => openPhoto(1)}
-                aria-label={`Phóng to ảnh: ${portraitLeft.caption}`}
-                className="relative block aspect-[3/4] w-full cursor-pointer overflow-hidden rounded-[8px] bg-alabaster shadow-[0_12px_28px_-16px_rgba(26,27,30,0.2)]"
-              >
-                <motion.img
-                  src={getDisplayImageSrc(portraitLeft.src)}
-                  alt={portraitLeft.alt}
-                  loading="lazy"
-                  decoding="async"
-                  initial={{ scale: 1.12 }}
-                  whileInView={{ scale: 1 }}
-                  viewport={{ once: true, amount: 0.25 }}
-                  transition={{ duration: 1.1, ease: EASE_CINEMA }}
-                  className="editorial-photo h-full w-full object-cover object-center transition-transform duration-700 group-hover:scale-[1.04]"
-                />
-              </button>
-              <figcaption className="text-[11.5px] leading-relaxed font-light text-muted">
-                {portraitLeft.caption}
-              </figcaption>
-            </motion.figure>
-          )}
+        {/* True 2-Column Staggered Editorial Masonry showing every 2:3 portrait clearly */}
+        {portraitPhotos.length > 0 && (
+          <div className="grid grid-cols-2 items-start gap-3.5">
+            <div className="space-y-5">
+              {leftColumnPhotos.map(({ photo, index }) => (
+                <motion.figure
+                  key={photo.id}
+                  initial={{ opacity: 0, y: 22 }}
+                  whileInView={{ opacity: 1, y: 0 }}
+                  viewport={{ once: true, amount: 0.2 }}
+                  transition={{ duration: 0.85, ease: EASE_CINEMA }}
+                  className="group space-y-2"
+                >
+                  <button
+                    type="button"
+                    onClick={() => openPhoto(index)}
+                    aria-label={`Phóng to ảnh: ${photo.caption}`}
+                    className="relative block aspect-[2/3] w-full cursor-pointer overflow-hidden rounded-[8px] bg-alabaster shadow-[0_12px_28px_-16px_rgba(26,27,30,0.2)] focus:outline-none focus-visible:ring-1 focus-visible:ring-champagne"
+                  >
+                    <img
+                      src={getDisplayImageSrc(photo.src)}
+                      alt={photo.alt}
+                      loading="lazy"
+                      decoding="async"
+                      className="editorial-photo h-full w-full object-cover object-center transition-transform duration-700 group-hover:scale-[1.03]"
+                    />
+                  </button>
+                  <figcaption className="text-[11.5px] leading-relaxed font-light text-muted">
+                    {photo.caption}
+                  </figcaption>
+                </motion.figure>
+              ))}
+            </div>
 
-          {portraitRight && (
-            <motion.figure
-              style={{ y: rightTileY }}
-              initial={{ opacity: 0, y: 28 }}
-              whileInView={{ opacity: 1, y: 0 }}
-              viewport={{ once: true, amount: 0.25 }}
-              transition={{ duration: 0.9, delay: 0.12, ease: EASE_CINEMA }}
-              className="group mt-6 space-y-2 will-change-transform"
-            >
-              <button
-                type="button"
-                onClick={() => openPhoto(2)}
-                aria-label={`Phóng to ảnh: ${portraitRight.caption}`}
-                className="relative block aspect-[3/4] w-full cursor-pointer overflow-hidden rounded-[8px] bg-alabaster shadow-[0_12px_28px_-16px_rgba(26,27,30,0.2)]"
-              >
-                <motion.img
-                  src={getDisplayImageSrc(portraitRight.src)}
-                  alt={portraitRight.alt}
-                  loading="lazy"
-                  decoding="async"
-                  initial={{ scale: 1.12 }}
-                  whileInView={{ scale: 1 }}
-                  viewport={{ once: true, amount: 0.25 }}
-                  transition={{ duration: 1.1, delay: 0.1, ease: EASE_CINEMA }}
-                  className="editorial-photo h-full w-full object-cover object-center transition-transform duration-700 group-hover:scale-[1.04]"
-                />
-              </button>
-              <figcaption className="text-[11.5px] leading-relaxed font-light text-muted">
-                {portraitRight.caption}
-              </figcaption>
-            </motion.figure>
-          )}
-        </div>
+            <div className="mt-6 space-y-5">
+              {rightColumnPhotos.map(({ photo, index }) => (
+                <motion.figure
+                  key={photo.id}
+                  initial={{ opacity: 0, y: 26 }}
+                  whileInView={{ opacity: 1, y: 0 }}
+                  viewport={{ once: true, amount: 0.2 }}
+                  transition={{ duration: 0.85, delay: 0.08, ease: EASE_CINEMA }}
+                  className="group space-y-2"
+                >
+                  <button
+                    type="button"
+                    onClick={() => openPhoto(index)}
+                    aria-label={`Phóng to ảnh: ${photo.caption}`}
+                    className="relative block aspect-[2/3] w-full cursor-pointer overflow-hidden rounded-[8px] bg-alabaster shadow-[0_12px_28px_-16px_rgba(26,27,30,0.2)] focus:outline-none focus-visible:ring-1 focus-visible:ring-champagne"
+                  >
+                    <img
+                      src={getDisplayImageSrc(photo.src)}
+                      alt={photo.alt}
+                      loading="lazy"
+                      decoding="async"
+                      className="editorial-photo h-full w-full object-cover object-center transition-transform duration-700 group-hover:scale-[1.03]"
+                    />
+                  </button>
+                  <figcaption className="text-[11.5px] leading-relaxed font-light text-muted">
+                    {photo.caption}
+                  </figcaption>
+                </motion.figure>
+              ))}
+            </div>
+          </div>
+        )}
       </div>
 
       {/* Swipeable Full-Album Lightbox */}
