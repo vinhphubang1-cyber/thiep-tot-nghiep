@@ -7,6 +7,9 @@ yarn-error.log*
 pnpm-debug.log*
 lerna-debug.log*
 
+# Rebuildable & OS-specific build/dependency folders (auto-installed on Remote Agents via .agents/environment.json)
+node_modules
+dist
 dist-ssr
 
 # Editor directories and files
