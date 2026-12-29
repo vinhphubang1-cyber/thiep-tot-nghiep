@@ -3,7 +3,7 @@ import path from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { Resvg } from '@resvg/resvg-js'
 import satori, { type Font } from 'satori'
-import type { PublicInvitationMeta } from './guestLookup'
+import type { PublicInvitationMeta } from './guestLookup.js'
 
 export interface RenderOgCoverOptions {
   guestName: string

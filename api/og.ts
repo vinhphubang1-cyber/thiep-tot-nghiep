@@ -1,6 +1,6 @@
 import { metric } from '@vercel/functions'
-import { resolveOgGuestContext } from './_lib/guestLookup'
-import { renderOgCoverPng } from './_lib/renderOgCover'
+import { resolveOgGuestContext } from './_lib/guestLookup.js'
+import { renderOgCoverPng } from './_lib/renderOgCover.js'
 
 export async function GET(request: Request): Promise<Response> {
   const startedAt = performance.now()
@@ -51,3 +51,5 @@ export async function GET(request: Request): Promise<Response> {
     })
   }
 }
+
+export const HEAD = GET

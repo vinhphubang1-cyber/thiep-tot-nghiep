@@ -3,6 +3,10 @@
   "framework": "vite",
   "buildCommand": "npm run build",
   "outputDirectory": "dist",
+  "proxy": {
+    "entrypoint": "proxy.ts",
+    "matcher": ["/"]
+  },
   "functions": {
     "api/og.ts": {
       "includeFiles": "api/_assets/**"
@@ -12,16 +16,6 @@
     }
   },
   "rewrites": [
-    {
-      "source": "/",
-      "has": [
-        {
-          "type": "query",
-          "key": "to"
-        }
-      ],
-      "destination": "/api/share"
-    },
     {
       "source": "/((?!api/|assets/|audio/|favicon\\.svg|index\\.html).*)",
       "destination": "/index.html"

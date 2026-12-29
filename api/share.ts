@@ -1,7 +1,7 @@
 import { readFileSync } from 'node:fs'
 import path from 'node:path'
 import { metric } from '@vercel/functions'
-import { resolveOgGuestContext } from './_lib/guestLookup'
+import { resolveOgGuestContext } from './_lib/guestLookup.js'
 
 let cachedIndexHtml: string | null = null
 
@@ -149,3 +149,5 @@ export async function GET(request: Request): Promise<Response> {
     })
   }
 }
+
+export const HEAD = GET

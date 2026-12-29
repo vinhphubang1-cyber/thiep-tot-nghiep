@@ -19,5 +19,5 @@
     "noFallthroughCasesInSwitch": true,
     "noUncheckedSideEffectImports": true
   },
-  "include": ["vite.config.ts", "api"]
+  "include": ["vite.config.ts", "proxy.ts", "api"]
 }
