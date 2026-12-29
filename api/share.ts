@@ -1,0 +1,151 @@
+import { readFileSync } from 'node:fs'
+import path from 'node:path'
+import { metric } from '@vercel/functions'
+import { resolveOgGuestContext } from './_lib/guestLookup'
+
+let cachedIndexHtml: string | null = null
+
+function escapeHtmlAttr(value: string): string {
+  return value
+    .replace(/&/g, '&amp;')
+    .replace(/"/g, '&quot;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;')
+}
+
+function escapeHtmlText(value: string): string {
+  return value
+    .replace(/&/g, '&amp;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;')
+}
+
+async function loadBaseIndexHtml(origin: string): Promise<string> {
+  if (cachedIndexHtml) return cachedIndexHtml
+
+  try {
+    const diskHtml = readFileSync(
+      path.resolve(process.cwd(), 'dist/index.html'),
+      'utf-8',
+    )
+    if (diskHtml.includes('<div id="root">')) {
+      cachedIndexHtml = diskHtml
+      return diskHtml
+    }
+  } catch {
+    // Fall back to static CDN fetch of /index.html on Vercel
+  }
+
+  const res = await fetch(`${origin}/index.html`, {
+    headers: { Accept: 'text/html' },
+    signal: AbortSignal.timeout(3000),
+  })
+  if (!res.ok) {
+    throw new Error(`INDEX_HTML_FETCH_${res.status}`)
+  }
+  const html = await res.text()
+  cachedIndexHtml = html
+  return html
+}
+
+function replaceMetaTag(
+  html: string,
+  attrName: 'name' | 'property',
+  attrValue: string,
+  newContent: string,
+): string {
+  const escapedContent = escapeHtmlAttr(newContent)
+  const regex = new RegExp(
+    `<meta\\s+[^>]*${attrName}=["']${attrValue.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}["'][^>]*>`,
+    'i',
+  )
+  const replacement = `<meta ${attrName}="${attrValue}" content="${escapedContent}" />`
+  if (regex.test(html)) {
+    return html.replace(regex, replacement)
+  }
+  return html.replace('</head>', `    ${replacement}\n  </head>`)
+}
+
+export async function GET(request: Request): Promise<Response> {
+  const startedAt = performance.now()
+  let personalizedTag = 'false'
+
+  try {
+    const url = new URL(request.url)
+    const origin = url.origin
+    const rawTo = url.searchParams.get('to')
+
+    const [baseHtml, guest] = await Promise.all([
+      loadBaseIndexHtml(origin),
+      resolveOgGuestContext(rawTo),
+    ])
+
+    personalizedTag = guest.isPersonalized ? 'true' : 'false'
+
+    const { meta, guestName, sessionTimeDisplay, canonicalTo } = guest
+    const title = guest.isPersonalized
+      ? `Thư Mời ${meta.vietnameseTitle} · Kính mời ${guestName}`
+      : `Thư Mời ${meta.vietnameseTitle} · ${meta.graduateName}`
+
+    const description = guest.isPersonalized
+      ? `Trân trọng kính mời ${guestName} đến chung vui ${meta.vietnameseTitle} của ${meta.graduateName} · ${meta.dateDisplay} (${sessionTimeDisplay}) tại ${meta.venueName}.`
+      : `Trân trọng kính mời bạn đến chung vui ${meta.vietnameseTitle} của ${meta.graduateName} · ${meta.dateDisplay} (${sessionTimeDisplay}) tại ${meta.venueName}.`
+
+    const pageUrl = canonicalTo
+      ? `${origin}/?to=${encodeURIComponent(canonicalTo)}`
+      : `${origin}/`
+
+    const ogImageUrl = canonicalTo
+      ? `${origin}/api/og?to=${encodeURIComponent(canonicalTo)}&v=2`
+      : `${origin}/assets/pbv/og-cover.jpg?v=2`
+
+    const ogImageAlt = `Thư mời ${meta.vietnameseTitle} của ${meta.graduateName} trân trọng kính mời ${guestName}`
+
+    let html = baseHtml.replace(
+      /<title>[\s\S]*?<\/title>/i,
+      `<title>${escapeHtmlText(title)}</title>`,
+    )
+
+    html = replaceMetaTag(html, 'name', 'description', description)
+    html = replaceMetaTag(html, 'property', 'og:url', pageUrl)
+    html = replaceMetaTag(html, 'property', 'og:title', title)
+    html = replaceMetaTag(html, 'property', 'og:description', description)
+    html = replaceMetaTag(html, 'property', 'og:image', ogImageUrl)
+    html = replaceMetaTag(html, 'property', 'og:image:width', '1200')
+    html = replaceMetaTag(html, 'property', 'og:image:height', '630')
+    html = replaceMetaTag(html, 'property', 'og:image:alt', ogImageAlt)
+    html = replaceMetaTag(html, 'name', 'twitter:title', title)
+    html = replaceMetaTag(html, 'name', 'twitter:description', description)
+    html = replaceMetaTag(html, 'name', 'twitter:image', ogImageUrl)
+
+    metric('share_preview.served', 1, {
+      outcome: 'success',
+      personalized: personalizedTag,
+    })
+
+    return new Response(html, {
+      status: 200,
+      headers: {
+        'Content-Type': 'text/html; charset=utf-8',
+        'Cache-Control':
+          'public, max-age=0, s-maxage=120, stale-while-revalidate=600',
+      },
+    })
+  } catch (err) {
+    console.error('[api/share] Failed to serve personalized HTML:', err)
+    metric('share_preview.served', 1, {
+      outcome: 'error',
+      personalized: personalizedTag,
+    })
+    const fallbackUrl = new URL('/index.html', request.url)
+    const fallbackRes = await fetch(fallbackUrl.toString())
+    return new Response(fallbackRes.body, {
+      status: fallbackRes.status,
+      headers: { 'Content-Type': 'text/html; charset=utf-8' },
+    })
+  } finally {
+    metric('share_preview.duration_ms', performance.now() - startedAt, {
+      personalized: personalizedTag,
+    })
+  }
+}
