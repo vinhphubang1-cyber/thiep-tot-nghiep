@@ -119,21 +119,38 @@ export function parseInviteToParam(rawToValue: string): ParsedInviteUrl {
   }
 }
 
-/** Formats `?to=` value as `<Guest Name>-<5-char random alphanumeric code>`. */
+/**
+ * Converts a Vietnamese guest name into a clean, readable ASCII URL slug
+ * (e.g. `"Anh Thư"` -> `"Anh-Thu"`, `"Đỗ Minh Quân"` -> `"Do-Minh-Quan"`)
+ * so copied invitation links never contain ugly `%C6%B0` or `+` encoding.
+ */
+export function slugifyVietnameseName(guestName: string): string {
+  return guestName
+    .trim()
+    .normalize('NFD')
+    .replace(/[\u0300-\u036f]/g, '')
+    .replace(/Đ/g, 'D')
+    .replace(/đ/g, 'd')
+    .replace(/[^A-Za-z0-9]+/g, '-')
+    .replace(/^-+|-+$/g, '')
+}
+
+/** Formats `?to=` value as `<Clean-ASCII-Name>-<5-char random alphanumeric code>`. */
 export function formatInviteToParam(
   guestName: string,
   inviteCode?: string,
 ): string {
   const cleanName = parseInviteToParam(guestName).guestName.trim()
   if (!cleanName) return ''
+  const slugName = slugifyVietnameseName(cleanName) || cleanName
   const validCode =
     inviteCode && /^[A-Za-z0-9]{5}$/.test(inviteCode.trim())
       ? inviteCode.trim()
       : generateInviteCode()
-  return `${cleanName}-${validCode}`
+  return `${slugName}-${validCode}`
 }
 
-/** Builds a complete personalized invitation URL with `?to=<Name>-<5-char code>`. */
+/** Builds a complete personalized invitation URL with clean `?to=<Name-Slug>-<5-char code>`. */
 export function buildPersonalizedInviteUrl(
   baseUrl: string,
   guestName: string,

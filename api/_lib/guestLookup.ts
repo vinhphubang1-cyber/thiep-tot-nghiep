@@ -203,6 +203,17 @@ export function resolveSessionTime(
   return meta.timeDisplay
 }
 
+function slugifyVietnameseName(guestName: string): string {
+  return guestName
+    .trim()
+    .normalize('NFD')
+    .replace(/[\u0300-\u036f]/g, '')
+    .replace(/Đ/g, 'D')
+    .replace(/đ/g, 'd')
+    .replace(/[^A-Za-z0-9]+/g, '-')
+    .replace(/^-+|-+$/g, '')
+}
+
 export async function resolveOgGuestContext(
   rawTo: string | null | undefined,
 ): Promise<ResolvedOgGuestContext> {
@@ -216,13 +227,15 @@ export async function resolveOgGuestContext(
 
   if (verification.valid && verification.guestName && verification.inviteCode) {
     const session = verification.inviteSession ?? 'all'
+    const slugName =
+      slugifyVietnameseName(verification.guestName) || verification.guestName
     return {
       isPersonalized: true,
       guestName: verification.guestName,
       inviteCode: verification.inviteCode,
       session,
       sessionTimeDisplay: resolveSessionTime(meta, session),
-      canonicalTo: `${verification.guestName}-${verification.inviteCode}`,
+      canonicalTo: `${slugName}-${verification.inviteCode}`,
       meta,
     }
   }
