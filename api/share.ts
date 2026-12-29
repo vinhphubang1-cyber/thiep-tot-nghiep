@@ -96,8 +96,8 @@ export async function GET(request: Request): Promise<Response> {
       : `${origin}/`
 
     const ogImageUrl = canonicalTo
-      ? `${origin}/api/og?to=${encodeURIComponent(canonicalTo)}&v=2`
-      : `${origin}/assets/pbv/og-cover.jpg?v=2`
+      ? `${origin}/api/og?to=${encodeURIComponent(canonicalTo)}&v=3`
+      : `${origin}/assets/pbv/og-cover.jpg?v=3`
 
     const ogImageAlt = `Thư mời ${meta.vietnameseTitle} của ${meta.graduateName} trân trọng kính mời ${guestName}`
 

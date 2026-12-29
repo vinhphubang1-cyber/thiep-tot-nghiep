@@ -298,35 +298,13 @@ export async function renderOgCoverPng(
                       type: 'div',
                       props: {
                         style: {
-                          display: 'flex',
-                          alignItems: 'center',
-                          gap: '10px',
+                          fontSize: '12.5px',
+                          fontWeight: 600,
+                          letterSpacing: '3.6px',
+                          color: '#8C3B3A',
+                          textTransform: 'uppercase',
                         },
-                        children: [
-                          {
-                            type: 'div',
-                            props: {
-                              style: {
-                                width: '24px',
-                                height: '1.5px',
-                                backgroundColor: '#8C3B3A',
-                              },
-                            },
-                          },
-                          {
-                            type: 'div',
-                            props: {
-                              style: {
-                                fontSize: '12.5px',
-                                fontWeight: 600,
-                                letterSpacing: '3.6px',
-                                color: '#8C3B3A',
-                                textTransform: 'uppercase',
-                              },
-                              children: 'TRÂN TRỌNG KÍNH MỜI',
-                            },
-                          },
-                        ],
+                        children: 'TRÂN TRỌNG KÍNH MỜI',
                       },
                     },
                     {
