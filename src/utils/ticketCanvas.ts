@@ -232,19 +232,6 @@ export async function downloadGuestTicketPng(
   ctx.font = '300 23px "Manrope", sans-serif'
   ctx.fillText(config.university, padX, footerY + 166)
 
-  // 3 circular Dresscode dots on bottom-right
-  config.dresscodeSwatches.forEach((swatch, idx) => {
-    const cx = cardX + cardW - 76 - (2 - idx) * 58 - 18
-    const cy = footerY + 114
-    ctx.beginPath()
-    ctx.arc(cx, cy, 20, 0, Math.PI * 2)
-    ctx.fillStyle = swatch.hex
-    ctx.fill()
-    ctx.strokeStyle = 'rgba(30, 31, 35, 0.2)'
-    ctx.lineWidth = 2
-    ctx.stroke()
-  })
-
   const slug = slugifyName(submission.guestName) || 'khach-moi'
   const filename = `ve-moi-le-tot-nghiep-${slug}.png`
 

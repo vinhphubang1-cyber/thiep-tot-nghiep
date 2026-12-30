@@ -973,10 +973,10 @@ export function HostContentEditor({
         </div>
       </fieldset>
 
-      {/* SECTION 5: LỊCH TRÌNH (TIMELINE) & TRANG PHỤC (DRESSCODE) */}
+      {/* SECTION 5: LỊCH TRÌNH (TIMELINE) */}
       <fieldset className="space-y-3 rounded-[10px] border border-ink/10 bg-canvas p-4">
         <legend className="px-2 font-geo text-[10px] font-semibold tracking-[0.22em] text-champagne uppercase">
-          5. Lịch trình buổi lễ (Sáng / Chiều) & Dresscode
+          5. Lịch trình buổi lễ (Sáng / Chiều)
         </legend>
 
         <p className="text-[11.5px] leading-relaxed font-light text-muted">
@@ -1107,67 +1107,6 @@ export function HostContentEditor({
               <Plus className="h-3 w-3" />
               <span>Thêm mốc Buổi chiều</span>
             </button>
-          </div>
-        </div>
-
-        <div className="border-t border-ink/8 pt-3">
-          <label htmlFor="edit-dresscode-note" className={LABEL_CLASS}>
-            Ghi chú gợi ý trang phục
-          </label>
-          <input
-            id="edit-dresscode-note"
-            type="text"
-            value={draft.dresscodeNote}
-            onChange={(e) => updateField('dresscodeNote', e.target.value)}
-            className={INPUT_CLASS}
-          />
-
-          <div className="mt-2.5 grid grid-cols-1 gap-2 sm:grid-cols-3">
-            {draft.dresscodeSwatches.map((swatch, idx) => (
-              <div
-                key={`sw-${idx}`}
-                className="space-y-1.5 rounded-[8px] border border-ink/8 bg-alabaster/50 p-2.5"
-              >
-                <div className="flex items-center gap-2">
-                  <input
-                    type="color"
-                    aria-label={`Chọn mã màu ${idx + 1}`}
-                    value={swatch.hex}
-                    onChange={(e) => {
-                      const next = draft.dresscodeSwatches.map((s, i) =>
-                        i === idx ? { ...s, hex: e.target.value } : s,
-                      )
-                      updateField('dresscodeSwatches', next)
-                    }}
-                    className="h-7 w-8 cursor-pointer rounded border border-ink/15 bg-canvas p-0.5"
-                  />
-                  <input
-                    type="text"
-                    aria-label={`Tên màu ${idx + 1}`}
-                    value={swatch.name}
-                    onChange={(e) => {
-                      const next = draft.dresscodeSwatches.map((s, i) =>
-                        i === idx ? { ...s, name: e.target.value } : s,
-                      )
-                      updateField('dresscodeSwatches', next)
-                    }}
-                    className="min-w-0 flex-1 rounded border border-ink/12 bg-canvas px-2 py-1 text-[12px] font-medium text-ink"
-                  />
-                </div>
-                <input
-                  type="text"
-                  aria-label={`Gợi ý màu ${idx + 1}`}
-                  value={swatch.tip}
-                  onChange={(e) => {
-                    const next = draft.dresscodeSwatches.map((s, i) =>
-                      i === idx ? { ...s, tip: e.target.value } : s,
-                    )
-                    updateField('dresscodeSwatches', next)
-                  }}
-                  className="w-full rounded border border-ink/12 bg-canvas px-2 py-1 text-[11px] text-muted"
-                />
-              </div>
-            ))}
           </div>
         </div>
       </fieldset>

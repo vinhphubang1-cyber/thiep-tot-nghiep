@@ -89,7 +89,6 @@ export function SaveTheDateSection({
   const [countdown, setCountdown] = useState<CountdownParts>(() =>
     getCountdownParts(config.startIso),
   )
-  const [selectedSwatchIdx, setSelectedSwatchIdx] = useState<number | null>(null)
   const [mapView, setMapView] = useState<'campus' | 'google'>('campus')
 
   const calendarCells = useMemo(
@@ -133,11 +132,6 @@ export function SaveTheDateSection({
     { label: 'Phút', value: countdown.minutes },
     { label: 'Giây', value: countdown.seconds },
   ]
-
-  const activeTip =
-    selectedSwatchIdx !== null
-      ? config.dresscodeSwatches[selectedSwatchIdx]?.tip
-      : config.dresscodeNote
 
   return (
     <section
@@ -372,82 +366,6 @@ export function SaveTheDateSection({
               </motion.li>
             ))}
           </ol>
-        </div>
-      </div>
-
-      {/* Minimalist Interactive Dresscode Swatches with Staggered Spring Reveal */}
-      <div className="mt-10">
-        <motion.p
-          initial={{ opacity: 0, y: 10 }}
-          whileInView={{ opacity: 1, y: 0 }}
-          viewport={{ once: true, amount: 0.4 }}
-          transition={{ duration: 0.7, ease: EASE_CINEMA }}
-          className="font-geo text-[9.5px] font-medium tracking-[0.28em] text-muted uppercase"
-        >
-          DRESSCODE · {config.dresscodeHeading}
-        </motion.p>
-
-        <div className="mt-4 flex items-center justify-center gap-5">
-          {config.dresscodeSwatches.map((swatch, idx) => {
-            const isSelected = selectedSwatchIdx === idx
-            return (
-              <motion.button
-                key={swatch.hex}
-                type="button"
-                initial={{ opacity: 0, y: 16, scale: 0.78 }}
-                whileInView={{ opacity: 1, y: 0, scale: 1 }}
-                viewport={{ once: true, amount: 0.45 }}
-                transition={{
-                  type: 'spring',
-                  stiffness: 260,
-                  damping: 20,
-                  delay: idx * 0.1,
-                }}
-                whileHover={{ y: -3, scale: 1.05 }}
-                whileTap={{ scale: 0.94 }}
-                onClick={() =>
-                  setSelectedSwatchIdx((prev) => (prev === idx ? null : idx))
-                }
-                aria-pressed={isSelected}
-                className="group flex cursor-pointer flex-col items-center gap-2 focus:outline-none"
-              >
-                <span
-                  className={`relative flex h-11 w-11 items-center justify-center rounded-full border p-[3px] transition-all ${
-                    isSelected
-                      ? 'scale-105 border-ink shadow-[0_0_0_4px_rgba(184,151,104,0.2)]'
-                      : 'border-ink/15 group-hover:border-ink/45'
-                  }`}
-                >
-                  <span
-                    className="h-full w-full rounded-full ring-1 ring-inset ring-black/8"
-                    style={{ backgroundColor: swatch.hex }}
-                  />
-                </span>
-                <span
-                  className={`text-[11px] transition-colors ${
-                    isSelected ? 'font-medium text-ink' : 'font-light text-muted'
-                  }`}
-                >
-                  {swatch.name}
-                </span>
-              </motion.button>
-            )
-          })}
-        </div>
-
-        <div className="mt-3 min-h-[38px]">
-          <AnimatePresence mode="wait">
-            <motion.p
-              key={selectedSwatchIdx ?? 'default'}
-              initial={{ opacity: 0, y: 5 }}
-              animate={{ opacity: 1, y: 0 }}
-              exit={{ opacity: 0, y: -5 }}
-              transition={{ duration: 0.25 }}
-              className="mx-auto max-w-[310px] text-[12.5px] leading-relaxed font-light text-balance text-muted"
-            >
-              {activeTip}
-            </motion.p>
-          </AnimatePresence>
         </div>
       </div>
 
