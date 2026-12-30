@@ -318,10 +318,7 @@ function App() {
           savedRsvp={matchingSavedRsvp}
           onOpenRsvp={() => setIsRsvpOpen(true)}
         />
-        <ClosingPortrait
-          wishes={wishes}
-          onOpenRsvp={() => setIsRsvpOpen(true)}
-        />
+        <ClosingPortrait />
       </main>
 
       {/* Atmospheric Motion, Reading Progress, Cinema Controls & Desktop QR */}

@@ -11,11 +11,7 @@ import {
   X,
 } from 'lucide-react'
 import { useInvitationConfig } from '../context/InvitationConfigContext'
-import {
-  GUEST_ROLE_TAGS,
-  WISH_SUGGESTIONS,
-  type GuestbookWish,
-} from '../data/invitation'
+import { WISH_SUGGESTIONS, type GuestbookWish } from '../data/invitation'
 import {
   loadMySavedRsvp,
   submitRsvp,
@@ -135,9 +131,6 @@ export function RsvpModal({
   const [guestsCount, setGuestsCount] = useState<number>(
     () => Math.max(1, savedSubmission?.guestsCount ?? 1),
   )
-  const [roleTag, setRoleTag] = useState<string>(
-    () => savedSubmission?.roleTag ?? GUEST_ROLE_TAGS[0],
-  )
   const [wish, setWish] = useState<string>(() => savedSubmission?.wish ?? '')
   const [photoDataUrl, setPhotoDataUrl] = useState<string>(
     () => savedSubmission?.photoDataUrl ?? '',
@@ -188,7 +181,7 @@ export function RsvpModal({
         status,
         guestsCount,
         wish,
-        roleTag,
+        roleTag: '',
         photoDataUrl,
         signatureDataUrl,
         existingTicketCode: savedSubmission?.ticketCode,
@@ -224,7 +217,6 @@ export function RsvpModal({
       setGuestName(isNameLocked ? fixedName : savedSubmission.guestName)
       setStatus(savedSubmission.status)
       setGuestsCount(Math.max(1, savedSubmission.guestsCount || 1))
-      setRoleTag(savedSubmission.roleTag ?? GUEST_ROLE_TAGS[0])
       setWish('')
       setPhotoDataUrl(savedSubmission.photoDataUrl ?? '')
       setSignatureDataUrl(savedSubmission.signatureDataUrl ?? '')
@@ -293,33 +285,6 @@ export function RsvpModal({
                       {nameError}
                     </p>
                   )}
-                </div>
-
-                {/* Expressive Role Tag Selector */}
-                <div>
-                  <span className="block text-[12px] font-medium text-muted">
-                    Vai trò của bạn trong thanh xuân của mình
-                  </span>
-                  <div className="mt-2 flex flex-wrap gap-1.5">
-                    {GUEST_ROLE_TAGS.map((tag) => {
-                      const active = roleTag === tag
-                      return (
-                        <button
-                          key={tag}
-                          type="button"
-                          onClick={() => setRoleTag(tag)}
-                          aria-pressed={active}
-                          className={`cursor-pointer rounded-full px-3 py-1 text-[11.5px] font-medium transition-colors ${
-                            active
-                              ? 'bg-obsidian text-champagne-soft'
-                              : 'border border-ink/12 bg-alabaster/80 text-muted hover:border-champagne hover:text-ink'
-                          }`}
-                        >
-                          {tag}
-                        </button>
-                      )
-                    })}
-                  </div>
                 </div>
 
                 <div>
@@ -502,11 +467,6 @@ export function RsvpModal({
                     <p className="mt-2 font-serif text-[27px] leading-tight font-light italic text-white">
                       {savedSubmission.guestName}
                     </p>
-                    {savedSubmission.roleTag && (
-                      <p className="mt-1 font-geo text-[10px] tracking-[0.18em] text-champagne-soft/85 uppercase">
-                        {savedSubmission.roleTag}
-                      </p>
-                    )}
                   </div>
 
                   <div className="space-y-2.5 px-5 py-4 text-[13px]">

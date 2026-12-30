@@ -227,11 +227,6 @@ export function InteractiveVipPass({
                 <p className="mt-1 font-serif text-[29px] leading-tight font-light italic text-white">
                   {displayName}
                 </p>
-                {savedRsvp?.roleTag && (
-                  <p className="mt-1 font-geo text-[9.5px] font-medium tracking-[0.2em] text-champagne-soft uppercase">
-                    {savedRsvp.roleTag}
-                  </p>
-                )}
               </div>
 
               {/* Bottom Info + Scannable Gold-on-Obsidian QR + Optional Signature */}
