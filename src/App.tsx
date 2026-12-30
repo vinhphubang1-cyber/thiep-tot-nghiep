@@ -17,7 +17,6 @@ import { PhotoboothStudio } from './components/PhotoboothStudio'
 import { ReadingProgress } from './components/ReadingProgress'
 import { RsvpModal } from './components/RsvpModal'
 import { SaveTheDateSection } from './components/SaveTheDateSection'
-import { ScratchRevealCard } from './components/ScratchRevealCard'
 import { VinylSoundtrackDrawer } from './components/VinylSoundtrackDrawer'
 import { useInvitationConfig } from './context/InvitationConfigContext'
 import {
@@ -279,7 +278,6 @@ function App() {
         <EditorialHero />
         <EditorialIntro guestName={guestName} />
         <AchievementsSpread />
-        <ScratchRevealCard guestName={guestName} />
         <KodakFilmStrip />
         <EditorialLookbookGallery />
         <SaveTheDateSection guestSession={guestSession} />

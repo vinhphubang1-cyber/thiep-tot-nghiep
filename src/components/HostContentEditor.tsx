@@ -652,10 +652,10 @@ export function HostContentEditor({
         </div>
       </fieldset>
 
-      {/* SECTION 3: 3 CỘT MỐC & THẺ CÀO BÍ MẬT */}
+      {/* SECTION 3: 3 CỘT MỐC */}
       <fieldset className="space-y-3 rounded-[10px] border border-ink/10 bg-canvas p-4">
         <legend className="px-2 font-geo text-[10px] font-semibold tracking-[0.22em] text-champagne uppercase">
-          3. Con số cột mốc & Thẻ cào bí mật
+          3. Con số cột mốc
         </legend>
 
         <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-3">
@@ -690,20 +690,6 @@ export function HostContentEditor({
               />
             </div>
           ))}
-        </div>
-
-        <div>
-          <label htmlFor="edit-secret-note" className={LABEL_CLASS}>
-            Nội dung Thẻ Cào Nhũ Vàng{' '}
-            <span className="font-light">(giữ {'{ten}'} để tự điền tên khách)</span>
-          </label>
-          <textarea
-            id="edit-secret-note"
-            rows={2}
-            value={draft.secretNoteTemplate}
-            onChange={(e) => updateField('secretNoteTemplate', e.target.value)}
-            className={INPUT_CLASS}
-          />
         </div>
       </fieldset>
 

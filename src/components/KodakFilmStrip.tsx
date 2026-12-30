@@ -372,7 +372,7 @@ export function KodakFilmStrip() {
     <section
       ref={sectionRef}
       aria-label="Câu chuyện thanh xuân — Xấp ảnh kỷ niệm lật tay"
-      className="relative overflow-hidden bg-canvas pt-6 pb-14"
+      className="relative overflow-hidden bg-canvas pt-12 pb-14"
     >
       {/* Clean Editorial Header */}
       <motion.header
