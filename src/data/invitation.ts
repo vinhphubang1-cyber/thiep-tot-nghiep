@@ -144,12 +144,6 @@ export const LOOKBOOK_GALLERY: LookbookPhoto[] = [
     caption: 'Khoác lên màu áo lễ phục cho ngày trưởng thành',
   },
   {
-    id: 'lookbook-3',
-    src: '/assets/pbv/spread-right.jpg',
-    alt: 'Khoảnh khắc rạng rỡ cầm bằng cử nhân trên khuôn viên sân trường HUB',
-    caption: 'Rạng rỡ cầm tấm bằng cử nhân giữa nắng sân trường HUB',
-  },
-  {
     id: 'lookbook-4',
     src: '/assets/pbv/lookbook-4-hall-pensive.jpg',
     alt: 'Khoảnh khắc lắng đọng bên dải sash đỏ trong hội trường gỗ ấm',
@@ -160,6 +154,12 @@ export const LOOKBOOK_GALLERY: LookbookPhoto[] = [
     src: '/assets/pbv/lookbook-5-hall-bouquet.jpg',
     alt: 'Tân cử nhân ôm bó hoa bên dải sash đỏ trong hội trường',
     caption: 'Gói gọn hương sắc của một hành trình thật đẹp',
+  },
+  {
+    id: 'lookbook-3',
+    src: '/assets/pbv/spread-right.jpg',
+    alt: 'Khoảnh khắc rạng rỡ cầm bằng cử nhân trên khuôn viên sân trường HUB',
+    caption: 'Rạng rỡ cầm tấm bằng cử nhân giữa nắng sân trường HUB',
   },
 ]
 
