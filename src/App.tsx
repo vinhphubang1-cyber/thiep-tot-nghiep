@@ -30,7 +30,6 @@ import {
   fetchGallerySettings,
   fetchVisiblePhotoboothPosts,
   fetchVisibleWishes,
-  loadMySavedRsvp,
   verifyGuestInvite,
   type PhotoboothGallerySettings,
   type PhotoboothPost,
@@ -81,9 +80,7 @@ function App() {
   const [hasEntered, setHasEntered] = useState(false)
   const [isRsvpOpen, setIsRsvpOpen] = useState(false)
   const [isVinylOpen, setIsVinylOpen] = useState(false)
-  const [savedRsvp, setSavedRsvp] = useState<RsvpSubmission | null>(() =>
-    loadMySavedRsvp(),
-  )
+  const [savedRsvp, setSavedRsvp] = useState<RsvpSubmission | null>(null)
   const [wishes, setWishes] = useState<GuestbookWish[]>(
     DEFAULT_GUESTBOOK_WISHES,
   )
@@ -105,49 +102,48 @@ function App() {
     subscribeProgress,
   } = useBackgroundAudio()
 
-  useEffect(() => {
+  const syncVerifiedInvite = useCallback(async () => {
     if (!inviteContext.rawTo) return
 
     if (!hasCandidateInvite) {
       stripToParamFromUrl()
       setVerifiedInvite(null)
+      setSavedRsvp(null)
       setIsVerifyingInvite(false)
       return
     }
 
-    let active = true
     setIsVerifyingInvite(true)
-
-    void verifyGuestInvite(inviteContext.guestName, inviteContext.inviteCode)
-      .then((result) => {
-        if (!active) return
-        if (result.valid && result.guestName && result.inviteCode) {
-          setVerifiedInvite({
-            guestName: result.guestName,
-            inviteCode: result.inviteCode,
-            inviteSession: result.inviteSession ?? 'all',
-          })
-        } else {
-          setVerifiedInvite(null)
-          stripToParamFromUrl()
-        }
-      })
-      .finally(() => {
-        if (active) setIsVerifyingInvite(false)
-      })
-
-    return () => {
-      active = false
+    try {
+      const result = await verifyGuestInvite(
+        inviteContext.guestName,
+        inviteContext.inviteCode,
+      )
+      if (result.valid && result.guestName && result.inviteCode) {
+        setVerifiedInvite({
+          guestName: result.guestName,
+          inviteCode: result.inviteCode,
+          inviteSession: result.inviteSession ?? 'all',
+        })
+        setSavedRsvp(result.existingRsvp ?? null)
+      } else {
+        setVerifiedInvite(null)
+        setSavedRsvp(null)
+        stripToParamFromUrl()
+      }
+    } finally {
+      setIsVerifyingInvite(false)
     }
   }, [inviteContext, hasCandidateInvite])
 
+  useEffect(() => {
+    void syncVerifiedInvite()
+  }, [syncVerifiedInvite])
+
   const guestName = verifiedInvite?.guestName || config.defaultGuestName
   const verifiedInviteCode = verifiedInvite?.inviteCode || ''
+  const isLinkedGuest = verifiedInviteCode.length > 0
   const guestSession: GuestInviteSession = verifiedInvite?.inviteSession ?? 'all'
-  const matchingSavedRsvp =
-    savedRsvp && savedRsvp.guestName.trim() === guestName.trim()
-      ? savedRsvp
-      : null
 
   const refreshPublicWishes = useCallback(async () => {
     const remoteWishes = await fetchVisibleWishes()
@@ -222,13 +218,21 @@ function App() {
           void refreshPublicWishes()
           void refreshSharedGallery()
           void refreshConfig()
-          setSavedRsvp(loadMySavedRsvp())
+          if (isLinkedGuest) {
+            void syncVerifiedInvite()
+          } else {
+            setSavedRsvp(null)
+          }
         }}
         onPreviewAsGuest={() => {
           void refreshPublicWishes()
           void refreshSharedGallery()
           void refreshConfig()
-          setSavedRsvp(loadMySavedRsvp())
+          if (isLinkedGuest) {
+            void syncVerifiedInvite()
+          } else {
+            setSavedRsvp(null)
+          }
           setIsHostMode(false)
         }}
       />
@@ -315,7 +319,7 @@ function App() {
           guestName={guestName}
           inviteCode={verifiedInviteCode}
           guestSession={guestSession}
-          savedRsvp={matchingSavedRsvp}
+          savedRsvp={savedRsvp}
           onOpenRsvp={() => setIsRsvpOpen(true)}
         />
         <ClosingPortrait />
@@ -360,12 +364,13 @@ function App() {
         subscribeProgress={subscribeProgress}
       />
 
-      {/* Modern Bottom-Sheet RSVP, Role Tag, Photo Attachment & Signature Modal */}
+      {/* Modern Bottom-Sheet RSVP, Photo Attachment & Signature Modal */}
       <RsvpModal
         isOpen={isRsvpOpen}
-        initialGuestName={guestName}
-        lockedGuestName={guestName}
+        lockedGuestName={isLinkedGuest ? guestName : ''}
+        inviteCode={verifiedInviteCode}
         guestSession={guestSession}
+        existingRsvp={savedRsvp}
         onClose={() => setIsRsvpOpen(false)}
         onWishesUpdated={setWishes}
         onSubmissionSaved={(submission) => {

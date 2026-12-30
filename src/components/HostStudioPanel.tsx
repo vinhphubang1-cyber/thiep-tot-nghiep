@@ -510,18 +510,18 @@ export function HostStudioPanel({
     const headers = [
       'Mã vé',
       'Tên khách',
+      'Nguồn',
       'Trạng thái',
       'Số người',
-      'Vai trò',
       'Lời chúc',
       'Thời gian',
     ]
     const rows = rsvps.map((r) => [
       r.ticketCode,
       r.guestName,
+      r.inviteCode ? `Thư mời riêng (-${r.inviteCode})` : 'Khách tự nhập',
       r.status === 'attending' ? 'Tham dự' : 'Gửi lời chúc từ xa',
       String(r.guestsCount),
-      r.roleTag ?? '',
       (r.wish ?? '').replace(/"/g, '""'),
       r.submittedAt,
     ])
@@ -1099,15 +1099,21 @@ export function HostStudioPanel({
                         className="rounded-[10px] border border-ink/10 bg-alabaster/40 p-4"
                       >
                         <div className="flex flex-wrap items-center justify-between gap-2">
-                          <div>
+                          <div className="flex flex-wrap items-center gap-1.5">
                             <span className="font-serif text-[18px] italic text-ink">
                               {rsvp.guestName}
                             </span>
-                            {rsvp.roleTag && (
-                              <span className="ml-2 rounded-full bg-canvas px-2 py-0.5 text-[10px] font-medium text-champagne">
-                                {rsvp.roleTag}
-                              </span>
-                            )}
+                            <span
+                              className={`rounded-full px-2 py-0.5 text-[10px] font-medium ${
+                                rsvp.inviteCode
+                                  ? 'bg-canvas text-champagne ring-1 ring-champagne/25'
+                                  : 'bg-canvas text-muted ring-1 ring-ink/10'
+                              }`}
+                            >
+                              {rsvp.inviteCode
+                                ? `Link riêng · -${rsvp.inviteCode}`
+                                : 'Khách tự nhập'}
+                            </span>
                           </div>
                           <div className="flex items-center gap-2.5">
                             <span className="font-geo text-[11px] font-medium text-accent-wine">

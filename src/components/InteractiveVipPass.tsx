@@ -294,7 +294,13 @@ export function InteractiveVipPass({
           className="inline-flex cursor-pointer items-center justify-center gap-1.5 rounded-full border border-ink/20 bg-canvas px-4 py-2.5 text-[11.5px] font-medium text-ink transition-colors hover:border-ink hover:bg-alabaster"
         >
           <CalendarCheck2 className="h-3.5 w-3.5 text-champagne" strokeWidth={1.7} />
-          <span>{savedRsvp ? 'Sửa xác nhận' : 'Xác nhận tham gia'}</span>
+          <span>
+            {savedRsvp
+              ? verifiedCode
+                ? 'Sửa xác nhận'
+                : 'Xem vé đã gửi'
+              : 'Xác nhận tham gia'}
+          </span>
         </motion.button>
       </div>
     </section>

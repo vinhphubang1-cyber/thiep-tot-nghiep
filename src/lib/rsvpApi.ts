@@ -15,6 +15,7 @@ export type AttendanceStatus = 'attending' | 'declined'
 export interface RsvpSubmission {
   id: string
   ticketCode: string
+  inviteCode?: string | null
   guestName: string
   status: AttendanceStatus
   guestsCount: number
@@ -27,13 +28,13 @@ export interface RsvpSubmission {
 
 export interface SubmitRsvpInput {
   guestName: string
+  inviteCode?: string
   status: AttendanceStatus
   guestsCount: number
   wish: string
   roleTag?: string
   photoDataUrl?: string
   signatureDataUrl?: string
-  existingTicketCode?: string
 }
 
 export interface HostGuestLink {
@@ -50,6 +51,7 @@ export interface VerifiedGuestInvite {
   guestName?: string
   inviteCode?: string
   inviteSession?: GuestInviteSession
+  existingRsvp?: RsvpSubmission | null
 }
 
 export interface PhotoboothGallerySettings {
@@ -85,38 +87,7 @@ export interface HostDashboardData {
   photoboothPosts?: PhotoboothPost[]
 }
 
-// Local device convenience keys ONLY (never the source of truth — DB is Supabase Postgres)
-const MY_PASS_CACHE_KEY = 'thiep_tot_nghiep_my_pass_v2'
 const HOST_SESSION_TOKEN_KEY = 'thiep_tot_nghiep_host_token_v1'
-
-function safeParseJson<T>(raw: string | null): T | null {
-  if (!raw) return null
-  try {
-    return JSON.parse(raw) as T
-  } catch {
-    return null
-  }
-}
-
-export function loadMySavedRsvp(): RsvpSubmission | null {
-  if (typeof window === 'undefined') return null
-  return safeParseJson<RsvpSubmission>(
-    window.localStorage.getItem(MY_PASS_CACHE_KEY),
-  )
-}
-
-export function saveMySavedRsvp(submission: RsvpSubmission | null): void {
-  if (typeof window === 'undefined') return
-  try {
-    if (submission) {
-      window.localStorage.setItem(MY_PASS_CACHE_KEY, JSON.stringify(submission))
-    } else {
-      window.localStorage.removeItem(MY_PASS_CACHE_KEY)
-    }
-  } catch {
-    // Ignore storage error
-  }
-}
 
 export function getStoredHostToken(): string {
   if (typeof window === 'undefined') return ''
@@ -202,6 +173,7 @@ export async function verifyGuestInvite(
       guestName?: string
       inviteCode?: string
       inviteSession?: string
+      existingRsvp?: RsvpSubmission | null
     }
     if (res.valid && res.guestName && res.inviteCode) {
       return {
@@ -209,6 +181,7 @@ export async function verifyGuestInvite(
         guestName: res.guestName,
         inviteCode: res.inviteCode,
         inviteSession: normalizeGuestSession(res.inviteSession),
+        existingRsvp: res.existingRsvp ?? null,
       }
     }
     return { valid: false }
@@ -280,7 +253,8 @@ export async function submitRsvp(input: SubmitRsvpInput): Promise<{
     p_role_tag: input.roleTag?.trim() || null,
     p_photo_data_url: input.photoDataUrl?.trim() || null,
     p_signature_data_url: input.signatureDataUrl?.trim() || null,
-    p_existing_ticket_code: input.existingTicketCode?.trim() || null,
+    p_existing_ticket_code: null,
+    p_invite_code: input.inviteCode?.trim() || null,
   })
 
   if (error || !data) {
@@ -288,7 +262,6 @@ export async function submitRsvp(input: SubmitRsvpInput): Promise<{
   }
 
   const submission = data as RsvpSubmission
-  saveMySavedRsvp(submission)
   const wishes = await fetchVisibleWishes()
 
   return { submission, wishes }
@@ -371,11 +344,6 @@ export async function hostDeleteRsvp(
     p_rsvp_id: rsvpId,
   })
   if (error) throw new Error(error.message)
-
-  const cached = loadMySavedRsvp()
-  if (cached && cached.id === rsvpId) {
-    saveMySavedRsvp(null)
-  }
 }
 
 export async function hostClearAllRsvps(token: string): Promise<void> {
@@ -384,7 +352,6 @@ export async function hostClearAllRsvps(token: string): Promise<void> {
     p_token: token,
   })
   if (error) throw new Error(error.message)
-  saveMySavedRsvp(null)
 }
 
 export async function hostSyncGuestLinks(

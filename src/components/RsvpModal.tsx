@@ -13,7 +13,6 @@ import {
 import { useInvitationConfig } from '../context/InvitationConfigContext'
 import { WISH_SUGGESTIONS, type GuestbookWish } from '../data/invitation'
 import {
-  loadMySavedRsvp,
   submitRsvp,
   type AttendanceStatus,
   type RsvpSubmission,
@@ -29,9 +28,10 @@ import { SignaturePad } from './SignaturePad'
 
 interface RsvpModalProps {
   isOpen: boolean
-  initialGuestName: string
   lockedGuestName?: string
+  inviteCode?: string
   guestSession?: GuestInviteSession
+  existingRsvp: RsvpSubmission | null
   onClose: () => void
   onWishesUpdated: (wishes: GuestbookWish[]) => void
   onSubmissionSaved: (submission: RsvpSubmission) => void
@@ -71,9 +71,10 @@ function compressImageFile(file: File): Promise<string> {
 
 export function RsvpModal({
   isOpen,
-  initialGuestName,
   lockedGuestName = '',
+  inviteCode = '',
   guestSession = 'all',
+  existingRsvp,
   onClose,
   onWishesUpdated,
   onSubmissionSaved,
@@ -84,59 +85,28 @@ export function RsvpModal({
     [rawConfig, guestSession],
   )
   const fixedName = lockedGuestName.trim()
-  const isNameLocked = fixedName.length > 0
+  const cleanInviteCode = inviteCode.trim()
+  const isLinkedGuest = fixedName.length > 0 && cleanInviteCode.length > 0
 
   const [savedSubmission, setSavedSubmission] = useState<RsvpSubmission | null>(
-    () => {
-      const cached = loadMySavedRsvp()
-      if (isNameLocked && cached && cached.guestName.trim() !== fixedName) {
-        return null
-      }
-      return cached
-    },
+    () => existingRsvp,
   )
-  const [isEditing, setIsEditing] = useState<boolean>(() => !savedSubmission)
-
-  const [guestName, setGuestName] = useState<string>(
-    () => (isNameLocked ? fixedName : savedSubmission?.guestName || initialGuestName),
+  const [isEditing, setIsEditing] = useState<boolean>(() => !existingRsvp)
+  const [guestName, setGuestName] = useState<string>(() =>
+    isLinkedGuest ? fixedName : existingRsvp?.guestName ?? '',
   )
-
-  useEffect(() => {
-    if (!isOpen) return
-    const cached = loadMySavedRsvp()
-    const matching =
-      isNameLocked && cached && cached.guestName.trim() !== fixedName
-        ? null
-        : cached
-    setSavedSubmission(matching)
-    if (!matching) {
-      setIsEditing(true)
-      setGuestName(isNameLocked ? fixedName : initialGuestName)
-    } else if (isNameLocked) {
-      setGuestName(fixedName)
-    }
-  }, [isOpen, initialGuestName, isNameLocked, fixedName])
-
-  useEffect(() => {
-    if (isNameLocked) {
-      setGuestName(fixedName)
-    } else if (!savedSubmission && initialGuestName) {
-      setGuestName(initialGuestName)
-    }
-  }, [initialGuestName, savedSubmission, isNameLocked, fixedName])
-
   const [status, setStatus] = useState<AttendanceStatus>(
-    () => savedSubmission?.status ?? 'attending',
+    () => existingRsvp?.status ?? 'attending',
   )
-  const [guestsCount, setGuestsCount] = useState<number>(
-    () => Math.max(1, savedSubmission?.guestsCount ?? 1),
+  const [guestsCount, setGuestsCount] = useState<number>(() =>
+    Math.max(1, existingRsvp?.guestsCount ?? 1),
   )
-  const [wish, setWish] = useState<string>(() => savedSubmission?.wish ?? '')
+  const [wish, setWish] = useState<string>(() => existingRsvp?.wish ?? '')
   const [photoDataUrl, setPhotoDataUrl] = useState<string>(
-    () => savedSubmission?.photoDataUrl ?? '',
+    () => existingRsvp?.photoDataUrl ?? '',
   )
   const [signatureDataUrl, setSignatureDataUrl] = useState<string>(
-    () => savedSubmission?.signatureDataUrl ?? '',
+    () => existingRsvp?.signatureDataUrl ?? '',
   )
   const [suggestionIdx, setSuggestionIdx] = useState<number>(0)
   const [nameError, setNameError] = useState<string>('')
@@ -144,6 +114,31 @@ export function RsvpModal({
   const [isSubmitting, setIsSubmitting] = useState(false)
   const [isDownloading, setIsDownloading] = useState(false)
   const photoInputRef = useRef<HTMLInputElement | null>(null)
+
+  useEffect(() => {
+    if (!isOpen) return
+    setSavedSubmission(existingRsvp)
+    setNameError('')
+    setSubmitError('')
+
+    if (existingRsvp) {
+      setIsEditing(false)
+      setGuestName(isLinkedGuest ? fixedName : existingRsvp.guestName)
+      setStatus(existingRsvp.status)
+      setGuestsCount(Math.max(1, existingRsvp.guestsCount || 1))
+      setWish(existingRsvp.wish ?? '')
+      setPhotoDataUrl(existingRsvp.photoDataUrl ?? '')
+      setSignatureDataUrl(existingRsvp.signatureDataUrl ?? '')
+    } else {
+      setIsEditing(true)
+      setGuestName(isLinkedGuest ? fixedName : '')
+      setStatus('attending')
+      setGuestsCount(1)
+      setWish('')
+      setPhotoDataUrl('')
+      setSignatureDataUrl('')
+    }
+  }, [isOpen, existingRsvp, isLinkedGuest, fixedName])
 
   const handleSuggestWish = () => {
     const nextMessage = WISH_SUGGESTIONS[suggestionIdx % WISH_SUGGESTIONS.length]
@@ -167,7 +162,8 @@ export function RsvpModal({
 
   const handleSubmit = async (event: FormEvent) => {
     event.preventDefault()
-    if (!guestName.trim()) {
+    const finalName = isLinkedGuest ? fixedName : guestName.trim()
+    if (!finalName) {
       setNameError('Vui lòng nhập tên của bạn.')
       return
     }
@@ -177,14 +173,14 @@ export function RsvpModal({
     setIsSubmitting(true)
     try {
       const { submission, wishes } = await submitRsvp({
-        guestName,
+        guestName: finalName,
+        inviteCode: isLinkedGuest ? cleanInviteCode : undefined,
         status,
         guestsCount,
         wish,
         roleTag: '',
         photoDataUrl,
         signatureDataUrl,
-        existingTicketCode: savedSubmission?.ticketCode,
       })
 
       setSavedSubmission(submission)
@@ -213,13 +209,22 @@ export function RsvpModal({
   }
 
   const handleEdit = () => {
-    if (savedSubmission) {
-      setGuestName(isNameLocked ? fixedName : savedSubmission.guestName)
+    setNameError('')
+    setSubmitError('')
+    if (isLinkedGuest && savedSubmission) {
+      setGuestName(fixedName)
       setStatus(savedSubmission.status)
       setGuestsCount(Math.max(1, savedSubmission.guestsCount || 1))
-      setWish('')
+      setWish(savedSubmission.wish ?? '')
       setPhotoDataUrl(savedSubmission.photoDataUrl ?? '')
       setSignatureDataUrl(savedSubmission.signatureDataUrl ?? '')
+    } else {
+      setGuestName('')
+      setStatus('attending')
+      setGuestsCount(1)
+      setWish('')
+      setPhotoDataUrl('')
+      setSignatureDataUrl('')
     }
     setIsEditing(true)
   }
@@ -271,15 +276,34 @@ export function RsvpModal({
             {!showTicket ? (
               <form onSubmit={handleSubmit} className="space-y-4 text-left">
                 <div>
-                  <span className="block text-[12px] font-medium text-muted">
-                    Tên khách mời
-                  </span>
-                  <div
-                    aria-label={`Khách mời: ${guestName}`}
-                    className="mt-1.5 w-full rounded-[8px] border border-ink/12 bg-alabaster px-3.5 py-2.5 text-[14px] font-medium text-ink/90 select-none"
+                  <label
+                    htmlFor={isLinkedGuest ? undefined : 'modal-guest-name'}
+                    className="block text-[12px] font-medium text-muted"
                   >
-                    {guestName || config.defaultGuestName}
-                  </div>
+                    Tên khách mời
+                  </label>
+                  {isLinkedGuest ? (
+                    <div
+                      aria-label={`Khách mời: ${fixedName}`}
+                      className="mt-1.5 w-full rounded-[8px] border border-ink/12 bg-alabaster px-3.5 py-2.5 text-[14px] font-medium text-ink/90 select-none"
+                    >
+                      {fixedName}
+                    </div>
+                  ) : (
+                    <input
+                      id="modal-guest-name"
+                      type="text"
+                      value={guestName}
+                      onChange={(e) => {
+                        setGuestName(e.target.value)
+                        if (nameError) setNameError('')
+                      }}
+                      placeholder="Nhập họ tên của bạn..."
+                      autoComplete="name"
+                      maxLength={80}
+                      className="mt-1.5 w-full rounded-[8px] border border-ink/15 bg-alabaster/70 px-3.5 py-2.5 text-[14px] font-medium text-ink placeholder:font-light placeholder:text-muted/60 focus:border-ink focus:bg-canvas focus:outline-none"
+                    />
+                  )}
                   {nameError && (
                     <p className="mt-1 text-[12px] text-accent-wine">
                       {nameError}
@@ -526,7 +550,9 @@ export function RsvpModal({
                     onClick={handleEdit}
                     className="cursor-pointer text-[12.5px] font-normal text-muted underline underline-offset-4 transition-colors hover:text-ink"
                   >
-                    Chỉnh sửa phản hồi & ký lại
+                    {isLinkedGuest
+                      ? 'Chỉnh sửa xác nhận & ký lại'
+                      : 'Gửi xác nhận mới'}
                   </button>
                 </div>
               </div>
