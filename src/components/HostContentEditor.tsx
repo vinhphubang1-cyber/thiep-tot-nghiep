@@ -1,9 +1,13 @@
 import { useEffect, useRef, useState, type ChangeEvent } from 'react'
+import { Reorder, useDragControls } from 'framer-motion'
 import {
   Check,
+  ChevronDown,
+  ChevronUp,
   Clock,
   Disc3,
   Eye,
+  GripVertical,
   ImagePlus,
   MapPin,
   Plus,
@@ -13,7 +17,11 @@ import {
   Upload,
 } from 'lucide-react'
 import { useInvitationConfig } from '../context/InvitationConfigContext'
-import { BACKGROUND_PLAYLIST } from '../data/invitation'
+import {
+  BACKGROUND_PLAYLIST,
+  type FilmFrame,
+  type LookbookPhoto,
+} from '../data/invitation'
 import {
   buildGoogleMapsEmbedFromQuery,
   DEFAULT_INVITATION_CONFIG,
@@ -31,6 +39,227 @@ interface HostContentEditorProps {
   hostToken: string
   onConfigSaved: () => void
   onPreviewAsGuest: () => void
+}
+
+function moveArrayItem<T>(items: T[], fromIdx: number, toIdx: number): T[] {
+  if (
+    fromIdx === toIdx ||
+    fromIdx < 0 ||
+    toIdx < 0 ||
+    fromIdx >= items.length ||
+    toIdx >= items.length
+  ) {
+    return items
+  }
+  const next = [...items]
+  const [moved] = next.splice(fromIdx, 1)
+  next.splice(toIdx, 0, moved)
+  return next
+}
+
+interface StoryFrameReorderRowProps {
+  frame: FilmFrame
+  idx: number
+  total: number
+  onReplaceImage: (idx: number) => void
+  onCaptionChange: (idx: number, caption: string) => void
+  onMove: (fromIdx: number, toIdx: number) => void
+  onDelete: (idx: number) => void
+}
+
+function StoryFrameReorderRow({
+  frame,
+  idx,
+  total,
+  onReplaceImage,
+  onCaptionChange,
+  onMove,
+  onDelete,
+}: StoryFrameReorderRowProps) {
+  const dragControls = useDragControls()
+
+  return (
+    <Reorder.Item
+      as="div"
+      value={frame}
+      dragListener={false}
+      dragControls={dragControls}
+      layout="position"
+      whileDrag={{
+        scale: 1.015,
+        boxShadow: '0 16px 34px -14px rgba(26,27,30,0.28)',
+        zIndex: 30,
+      }}
+      className="relative flex items-center gap-1.5 rounded-[8px] border border-ink/8 bg-alabaster/70 p-2 select-none"
+    >
+      <button
+        type="button"
+        onPointerDown={(e) => {
+          e.preventDefault()
+          dragControls.start(e)
+        }}
+        title="Giữ và kéo để đổi thứ tự ảnh"
+        aria-label={`Kéo để đổi thứ tự ảnh ${idx + 1}`}
+        className="flex h-9 w-6 shrink-0 cursor-grab touch-none items-center justify-center rounded text-muted/75 transition-colors hover:bg-canvas hover:text-ink active:cursor-grabbing"
+      >
+        <GripVertical className="h-4 w-4" />
+      </button>
+
+      <div className="flex shrink-0 flex-col gap-0.5">
+        <button
+          type="button"
+          onClick={() => onMove(idx, idx - 1)}
+          disabled={idx === 0}
+          title="Đưa ảnh lên trước"
+          aria-label={`Đưa ảnh ${idx + 1} lên trước`}
+          className="flex h-5 w-5 cursor-pointer items-center justify-center rounded border border-ink/10 bg-canvas text-muted transition-colors hover:border-champagne hover:text-ink disabled:cursor-not-allowed disabled:opacity-30"
+        >
+          <ChevronUp className="h-3 w-3" />
+        </button>
+        <button
+          type="button"
+          onClick={() => onMove(idx, idx + 1)}
+          disabled={idx === total - 1}
+          title="Đưa ảnh xuống sau"
+          aria-label={`Đưa ảnh ${idx + 1} xuống sau`}
+          className="flex h-5 w-5 cursor-pointer items-center justify-center rounded border border-ink/10 bg-canvas text-muted transition-colors hover:border-champagne hover:text-ink disabled:cursor-not-allowed disabled:opacity-30"
+        >
+          <ChevronDown className="h-3 w-3" />
+        </button>
+      </div>
+
+      <button
+        type="button"
+        onClick={() => onReplaceImage(idx)}
+        title="Bấm để thay ảnh mới"
+        className="group relative h-11 w-14 shrink-0 cursor-pointer overflow-hidden rounded-[6px] border border-ink/12 bg-stage"
+      >
+        <img
+          src={frame.src}
+          alt={frame.alt}
+          draggable={false}
+          className="h-full w-full object-cover transition-opacity group-hover:opacity-75"
+        />
+        <span className="absolute inset-0 flex items-center justify-center bg-black/35 text-[9px] font-medium text-white opacity-0 transition-opacity group-hover:opacity-100">
+          Đổi ảnh
+        </span>
+      </button>
+
+      <span className="w-6 shrink-0 text-center font-serif text-[13px] italic text-champagne tabular-nums">
+        {String(idx + 1).padStart(2, '0')}
+      </span>
+
+      <input
+        type="text"
+        aria-label={`Chú thích ảnh Our Story ${idx + 1}`}
+        value={frame.caption}
+        onChange={(e) => onCaptionChange(idx, e.target.value)}
+        className="min-w-0 flex-1 select-text rounded-[8px] border border-ink/15 bg-canvas px-2.5 py-1.5 text-[12.5px] text-ink focus:border-champagne focus:outline-none"
+      />
+
+      {total > 3 && (
+        <button
+          type="button"
+          onClick={() => onDelete(idx)}
+          aria-label={`Xóa ảnh ${idx + 1}`}
+          className="cursor-pointer p-1 text-muted hover:text-accent-wine"
+        >
+          <Trash2 className="h-3.5 w-3.5" />
+        </button>
+      )}
+    </Reorder.Item>
+  )
+}
+
+interface LookbookPhotoReorderRowProps {
+  photo: LookbookPhoto
+  idx: number
+  total: number
+  onCaptionChange: (idx: number, caption: string) => void
+  onMove: (fromIdx: number, toIdx: number) => void
+}
+
+function LookbookPhotoReorderRow({
+  photo,
+  idx,
+  total,
+  onCaptionChange,
+  onMove,
+}: LookbookPhotoReorderRowProps) {
+  const dragControls = useDragControls()
+
+  return (
+    <Reorder.Item
+      as="div"
+      value={photo}
+      dragListener={false}
+      dragControls={dragControls}
+      layout="position"
+      whileDrag={{
+        scale: 1.015,
+        boxShadow: '0 16px 34px -14px rgba(26,27,30,0.28)',
+        zIndex: 30,
+      }}
+      className="relative flex items-center gap-1.5 rounded-[8px] border border-ink/8 bg-alabaster/70 p-2 select-none"
+    >
+      <button
+        type="button"
+        onPointerDown={(e) => {
+          e.preventDefault()
+          dragControls.start(e)
+        }}
+        title="Giữ và kéo để đổi thứ tự ảnh"
+        aria-label={`Kéo để đổi thứ tự ảnh Lookbook ${idx + 1}`}
+        className="flex h-9 w-6 shrink-0 cursor-grab touch-none items-center justify-center rounded text-muted/75 transition-colors hover:bg-canvas hover:text-ink active:cursor-grabbing"
+      >
+        <GripVertical className="h-4 w-4" />
+      </button>
+
+      <div className="flex shrink-0 flex-col gap-0.5">
+        <button
+          type="button"
+          onClick={() => onMove(idx, idx - 1)}
+          disabled={idx === 0}
+          title="Đưa ảnh lên trước"
+          aria-label={`Đưa ảnh Lookbook ${idx + 1} lên trước`}
+          className="flex h-5 w-5 cursor-pointer items-center justify-center rounded border border-ink/10 bg-canvas text-muted transition-colors hover:border-champagne hover:text-ink disabled:cursor-not-allowed disabled:opacity-30"
+        >
+          <ChevronUp className="h-3 w-3" />
+        </button>
+        <button
+          type="button"
+          onClick={() => onMove(idx, idx + 1)}
+          disabled={idx === total - 1}
+          title="Đưa ảnh xuống sau"
+          aria-label={`Đưa ảnh Lookbook ${idx + 1} xuống sau`}
+          className="flex h-5 w-5 cursor-pointer items-center justify-center rounded border border-ink/10 bg-canvas text-muted transition-colors hover:border-champagne hover:text-ink disabled:cursor-not-allowed disabled:opacity-30"
+        >
+          <ChevronDown className="h-3 w-3" />
+        </button>
+      </div>
+
+      <div className="h-11 w-11 shrink-0 overflow-hidden rounded-[6px] border border-ink/12 bg-stage">
+        <img
+          src={photo.src}
+          alt={photo.alt}
+          draggable={false}
+          className="h-full w-full object-cover"
+        />
+      </div>
+
+      <span className="w-6 shrink-0 text-center font-serif text-[13px] italic text-champagne tabular-nums">
+        {String(idx + 1).padStart(2, '0')}
+      </span>
+
+      <input
+        type="text"
+        aria-label={`Chú thích ảnh Lookbook ${idx + 1}`}
+        value={photo.caption}
+        onChange={(e) => onCaptionChange(idx, e.target.value)}
+        className="min-w-0 flex-1 select-text rounded-[8px] border border-ink/15 bg-canvas px-2.5 py-1.5 text-[12.5px] text-ink focus:border-champagne focus:outline-none"
+      />
+    </Reorder.Item>
+  )
 }
 
 const INPUT_CLASS =
@@ -329,6 +558,10 @@ export function HostContentEditor({
     try {
       const normalized: InvitationConfig = {
         ...draft,
+        filmFrames: draft.filmFrames.map((frame, i) => ({
+          ...frame,
+          frameCode: `${String(i + 1).padStart(2, '0')}A`,
+        })),
         calendarTitle: `${draft.vietnameseTitle} — ${draft.graduateName}`,
         calendarDescription: `Trân trọng kính mời bạn đến chung vui trong ${draft.vietnameseTitle} tại ${draft.venueName}, ${draft.venueAddress}.`,
       }
@@ -1118,8 +1351,8 @@ export function HostContentEditor({
 
         <div className="space-y-2">
           <span className={LABEL_CLASS}>
-            Ảnh & Chú thích mục Our Story ({draft.filmFrames.length} ảnh — chạm
-            ảnh để thay)
+            Ảnh & Chú thích mục Our Story ({draft.filmFrames.length} ảnh — giữ
+            biểu tượng ⋮⋮ kéo thả hoặc bấm ↑↓ để đổi thứ tự, chạm ảnh để thay)
           </span>
           <input
             ref={storyPhotoInputRef}
@@ -1128,63 +1361,44 @@ export function HostContentEditor({
             onChange={handleStoryPhotoUpload}
             className="hidden"
           />
-          <div className="max-h-[420px] space-y-2 overflow-y-auto pr-1">
+          <Reorder.Group
+            as="div"
+            axis="y"
+            values={draft.filmFrames}
+            onReorder={(next) => updateField('filmFrames', next)}
+            className="space-y-2"
+          >
             {draft.filmFrames.map((frame, idx) => (
-              <div
+              <StoryFrameReorderRow
                 key={frame.id}
-                className="flex items-center gap-2 rounded-[8px] border border-ink/8 bg-alabaster/45 p-2"
-              >
-                <button
-                  type="button"
-                  onClick={() => {
-                    storyPhotoTargetIdxRef.current = idx
-                    storyPhotoInputRef.current?.click()
-                  }}
-                  title="Bấm để thay ảnh mới"
-                  className="group relative h-11 w-14 shrink-0 cursor-pointer overflow-hidden rounded-[6px] border border-ink/12 bg-stage"
-                >
-                  <img
-                    src={frame.src}
-                    alt={frame.alt}
-                    className="h-full w-full object-cover transition-opacity group-hover:opacity-75"
-                  />
-                  <span className="absolute inset-0 flex items-center justify-center bg-black/35 text-[9px] font-medium text-white opacity-0 transition-opacity group-hover:opacity-100">
-                    Đổi ảnh
-                  </span>
-                </button>
-                <span className="w-7 shrink-0 font-serif text-[13px] italic text-champagne tabular-nums">
-                  {String(idx + 1).padStart(2, '0')}
-                </span>
-                <input
-                  type="text"
-                  aria-label={`Chú thích ảnh Our Story ${idx + 1}`}
-                  value={frame.caption}
-                  onChange={(e) => {
-                    const next = draft.filmFrames.map((f, i) =>
-                      i === idx ? { ...f, caption: e.target.value } : f,
-                    )
-                    updateField('filmFrames', next)
-                  }}
-                  className="min-w-0 flex-1 rounded-[8px] border border-ink/15 bg-canvas px-3 py-1.5 text-[12.5px] text-ink focus:border-champagne focus:outline-none"
-                />
-                {draft.filmFrames.length > 3 && (
-                  <button
-                    type="button"
-                    onClick={() =>
-                      updateField(
-                        'filmFrames',
-                        draft.filmFrames.filter((_, i) => i !== idx),
-                      )
-                    }
-                    aria-label={`Xóa ảnh ${idx + 1}`}
-                    className="cursor-pointer p-1 text-muted hover:text-accent-wine"
-                  >
-                    <Trash2 className="h-3.5 w-3.5" />
-                  </button>
-                )}
-              </div>
+                frame={frame}
+                idx={idx}
+                total={draft.filmFrames.length}
+                onReplaceImage={(targetIdx) => {
+                  storyPhotoTargetIdxRef.current = targetIdx
+                  storyPhotoInputRef.current?.click()
+                }}
+                onCaptionChange={(targetIdx, caption) => {
+                  const next = draft.filmFrames.map((f, i) =>
+                    i === targetIdx ? { ...f, caption } : f,
+                  )
+                  updateField('filmFrames', next)
+                }}
+                onMove={(fromIdx, toIdx) =>
+                  updateField(
+                    'filmFrames',
+                    moveArrayItem(draft.filmFrames, fromIdx, toIdx),
+                  )
+                }
+                onDelete={(targetIdx) =>
+                  updateField(
+                    'filmFrames',
+                    draft.filmFrames.filter((_, i) => i !== targetIdx),
+                  )
+                }
+              />
             ))}
-          </div>
+          </Reorder.Group>
 
           <button
             type="button"
@@ -1208,23 +1422,39 @@ export function HostContentEditor({
           </button>
         </div>
 
-        <div className="space-y-2">
-          <span className={LABEL_CLASS}>Chú thích 5 ảnh Album Lookbook</span>
-          {draft.lookbookGallery.map((photo, idx) => (
-            <input
-              key={photo.id}
-              type="text"
-              aria-label={`Chú thích ảnh Lookbook ${idx + 1}`}
-              value={photo.caption}
-              onChange={(e) => {
-                const next = draft.lookbookGallery.map((p, i) =>
-                  i === idx ? { ...p, caption: e.target.value } : p,
-                )
-                updateField('lookbookGallery', next)
-              }}
-              className="w-full rounded-[8px] border border-ink/15 bg-alabaster/70 px-3 py-1.5 text-[12.5px] text-ink focus:border-champagne focus:bg-canvas focus:outline-none"
-            />
-          ))}
+        <div className="space-y-2 border-t border-ink/8 pt-3">
+          <span className={LABEL_CLASS}>
+            Ảnh & Chú thích Album Lookbook ({draft.lookbookGallery.length} ảnh —
+            kéo thả hoặc bấm ↑↓ để đổi thứ tự; ảnh 01 là khung ngang mở đầu)
+          </span>
+          <Reorder.Group
+            as="div"
+            axis="y"
+            values={draft.lookbookGallery}
+            onReorder={(next) => updateField('lookbookGallery', next)}
+            className="space-y-2"
+          >
+            {draft.lookbookGallery.map((photo, idx) => (
+              <LookbookPhotoReorderRow
+                key={photo.id}
+                photo={photo}
+                idx={idx}
+                total={draft.lookbookGallery.length}
+                onCaptionChange={(targetIdx, caption) => {
+                  const next = draft.lookbookGallery.map((p, i) =>
+                    i === targetIdx ? { ...p, caption } : p,
+                  )
+                  updateField('lookbookGallery', next)
+                }}
+                onMove={(fromIdx, toIdx) =>
+                  updateField(
+                    'lookbookGallery',
+                    moveArrayItem(draft.lookbookGallery, fromIdx, toIdx),
+                  )
+                }
+              />
+            ))}
+          </Reorder.Group>
         </div>
 
         <div className="grid grid-cols-1 gap-2 border-t border-ink/8 pt-3 sm:grid-cols-3">
