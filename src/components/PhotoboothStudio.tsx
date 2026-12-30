@@ -31,7 +31,9 @@ import {
 import { useInvitationConfig } from '../context/InvitationConfigContext'
 import type { AudioTrack } from '../data/invitation'
 import {
+  fetchPhotoboothDeviceQuota,
   uploadAndPublishPhotoboothPost,
+  type PhotoboothDeviceQuota,
   type PhotoboothGallerySettings,
   type PhotoboothPost,
 } from '../lib/rsvpApi'
@@ -163,7 +165,21 @@ export function PhotoboothStudio({
   const [publishNotice, setPublishNotice] = useState('')
   const [publishError, setPublishError] = useState('')
   const [showLockedModal, setShowLockedModal] = useState(false)
+  const [deviceQuota, setDeviceQuota] = useState<PhotoboothDeviceQuota | null>(
+    null,
+  )
   const [fontsReadyTick, setFontsReadyTick] = useState(0)
+
+  useEffect(() => {
+    if (!gallerySettings.uploadsOpen) return
+    let active = true
+    void fetchPhotoboothDeviceQuota().then((q) => {
+      if (active) setDeviceQuota(q)
+    })
+    return () => {
+      active = false
+    }
+  }, [gallerySettings.uploadsOpen])
 
   const videoRef = useRef<HTMLVideoElement | null>(null)
   const streamRef = useRef<MediaStream | null>(null)
@@ -689,7 +705,7 @@ export function PhotoboothStudio({
         throw new Error('BLOB_FAILED')
       }
 
-      const created = await uploadAndPublishPhotoboothPost({
+      const { post: created, quota } = await uploadAndPublishPhotoboothPost({
         blob,
         guestName: guestName.trim() || config.defaultGuestName,
         caption: customCaption.trim(),
@@ -697,15 +713,31 @@ export function PhotoboothStudio({
         layoutKey,
       })
 
+      setDeviceQuota(quota)
       onPostPublished(created)
       fireChampagneBurst(0.5, 0.62)
       playRevealChime()
-      setPublishNotice('Đã đăng lên Kho Ảnh Kỷ Yếu Chung! Mọi người đều thấy ảnh của bạn rồi nhé.')
+      setPublishNotice(
+        `Đã đăng lên Kho Ảnh Kỷ Yếu Chung! (Thiết bị này còn ${quota.remainingCount}/${quota.maxPerDevice} lượt đăng ảnh.)`,
+      )
     } catch (err) {
-      if (err instanceof Error && err.message.includes('GALLERY_UPLOADS_LOCKED')) {
+      const typedErr = err as Error & { code?: string }
+      if (
+        typedErr?.code === 'GALLERY_UPLOADS_LOCKED' ||
+        typedErr?.message?.includes('GALLERY_UPLOADS_LOCKED')
+      ) {
         setShowLockedModal(true)
+      } else if (typedErr?.code === 'DEVICE_UPLOAD_LIMIT_REACHED') {
+        setDeviceQuota({ usedCount: 10, maxPerDevice: 10, remainingCount: 0 })
+        setPublishError(
+          typedErr.message ||
+            'Thiết bị này đã đăng đủ tối đa 10 ảnh lên Kho Ảnh Chung rồi nhé! Bạn vẫn có thể chụp và lưu ảnh về máy thoải mái.',
+        )
       } else {
-        setPublishError('Chưa thể đăng ảnh lúc này. Bạn vui lòng thử lại sau nhé!')
+        setPublishError(
+          typedErr?.message ||
+            'Chưa thể đăng ảnh lúc này. Bạn vui lòng thử lại sau nhé!',
+        )
       }
     } finally {
       setIsPublishing(false)
@@ -1465,14 +1497,27 @@ export function PhotoboothStudio({
           <button
             type="button"
             onClick={() => void handlePublishToGallery()}
-            disabled={isPublishing}
-            className="cta-sheen inline-flex cursor-pointer items-center justify-center gap-1.5 rounded-full bg-accent-wine px-3 py-2.5 font-geo text-[10px] font-medium tracking-[0.14em] text-white uppercase shadow-sm transition-opacity hover:opacity-95 disabled:opacity-55"
+            disabled={
+              isPublishing ||
+              (gallerySettings.uploadsOpen &&
+                deviceQuota !== null &&
+                deviceQuota.remainingCount <= 0)
+            }
+            className="cta-sheen inline-flex cursor-pointer items-center justify-center gap-1.5 rounded-full bg-accent-wine px-3 py-2.5 font-geo text-[10px] font-medium tracking-[0.14em] text-white uppercase shadow-sm transition-opacity hover:opacity-95 disabled:cursor-not-allowed disabled:opacity-45"
           >
             <Send
               className="h-3.5 w-3.5 text-champagne-soft"
               strokeWidth={1.8}
             />
-            <span>{isPublishing ? 'Đang đăng...' : 'Đăng Kho Ảnh'}</span>
+            <span>
+              {isPublishing
+                ? 'Đang đăng...'
+                : gallerySettings.uploadsOpen &&
+                    deviceQuota !== null &&
+                    deviceQuota.remainingCount <= 0
+                  ? 'Đã đủ 10/10 ảnh'
+                  : 'Đăng Kho Ảnh'}
+            </span>
           </button>
 
           <button
@@ -1488,6 +1533,14 @@ export function PhotoboothStudio({
             <span>{isExporting ? 'Đang xuất...' : 'Tải ảnh về máy'}</span>
           </button>
         </div>
+
+        {gallerySettings.uploadsOpen && deviceQuota && (
+          <p className="mt-2 text-center text-[10.5px] font-light text-muted tabular-nums">
+            {deviceQuota.remainingCount > 0
+              ? `Mỗi thiết bị đăng tối đa ${deviceQuota.maxPerDevice} ảnh · Còn ${deviceQuota.remainingCount}/${deviceQuota.maxPerDevice} lượt`
+              : `Thiết bị này đã đăng đủ ${deviceQuota.maxPerDevice}/${deviceQuota.maxPerDevice} ảnh · Bạn vẫn tải về máy thoải mái`}
+          </p>
+        )}
       </div>
 
       {publishNotice && (

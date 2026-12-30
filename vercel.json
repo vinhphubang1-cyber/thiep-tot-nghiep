@@ -17,7 +17,7 @@
   },
   "rewrites": [
     {
-      "source": "/((?!api/|assets/|audio/|favicon\\.svg|index\\.html).*)",
+      "source": "/((?!api/|assets/|audio/|149e9513-01fa-4fb0-aad4-566afd725d1b/|_vercel/|favicon\\.svg|index\\.html).*)",
       "destination": "/index.html"
     }
   ]

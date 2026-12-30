@@ -170,6 +170,15 @@ export function HostStudioPanel({
       if (res.ok && res.token) {
         setHostToken(res.token)
         setPinInput('')
+      } else if (res.locked) {
+        const mins = Math.max(1, Math.ceil((res.retryAfterSeconds ?? 900) / 60))
+        setPinError(
+          `Nhập sai mã PIN quá 5 lần. Cổng quản lý đang tạm khóa khoảng ${mins} phút để bảo vệ thiệp.`,
+        )
+      } else if (typeof res.attemptsRemaining === 'number') {
+        setPinError(
+          `Mã PIN chưa chính xác (còn ${res.attemptsRemaining} lượt thử trước khi tạm khóa).`,
+        )
       } else {
         setPinError('Mã PIN chưa chính xác. Vui lòng kiểm tra lại nhé.')
       }

@@ -237,52 +237,80 @@ export async function incrementReactionInDb(
   }
 }
 
-export async function submitRsvp(input: SubmitRsvpInput): Promise<{
+export async function submitRsvp(input: SubmitRsvpInput & { honeypot?: string }): Promise<{
   submission: RsvpSubmission
   wishes: GuestbookWish[]
 }> {
-  if (!supabase) {
-    throw new Error('SUPABASE_NOT_CONFIGURED')
-  }
-
-  const { data, error } = await supabase.rpc('submit_rsvp_entry', {
-    p_guest_name: input.guestName.trim(),
-    p_status: input.status,
-    p_guests_count: input.status === 'attending' ? Math.max(1, input.guestsCount) : 0,
-    p_wish: input.wish.trim(),
-    p_role_tag: input.roleTag?.trim() || null,
-    p_photo_data_url: input.photoDataUrl?.trim() || null,
-    p_signature_data_url: input.signatureDataUrl?.trim() || null,
-    p_existing_ticket_code: null,
-    p_invite_code: input.inviteCode?.trim() || null,
+  const res = await fetch('/api/rsvp', {
+    method: 'POST',
+    credentials: 'same-origin',
+    headers: {
+      'Content-Type': 'application/json',
+      Accept: 'application/json',
+    },
+    body: JSON.stringify({
+      guestName: input.guestName.trim(),
+      inviteCode: input.inviteCode?.trim() || undefined,
+      status: input.status,
+      guestsCount:
+        input.status === 'attending' ? Math.max(1, input.guestsCount) : 0,
+      wish: input.wish.trim(),
+      roleTag: input.roleTag?.trim() || '',
+      photoDataUrl: input.photoDataUrl?.trim() || undefined,
+      signatureDataUrl: input.signatureDataUrl?.trim() || undefined,
+      website: input.honeypot ?? '',
+    }),
   })
 
-  if (error || !data) {
-    throw new Error(error?.message || 'RSVP_SUBMIT_FAILED')
+  const payload = (await res.json().catch(() => ({}))) as {
+    submission?: RsvpSubmission
+    error?: string
+    message?: string
   }
 
-  const submission = data as RsvpSubmission
-  const wishes = await fetchVisibleWishes()
+  if (!res.ok || !payload.submission) {
+    throw new Error(
+      payload.message || payload.error || 'Chưa thể gửi phản hồi lúc này. Bạn vui lòng thử lại sau nhé.',
+    )
+  }
 
-  return { submission, wishes }
+  const wishes = await fetchVisibleWishes()
+  return { submission: payload.submission, wishes }
 }
 
 // ---------- PIN-PROTECTED HOST ADMIN APIS (SUPABASE RPC) ----------
 
-export async function hostLoginWithPin(
-  pin: string,
-): Promise<{ ok: boolean; token?: string }> {
+export async function hostLoginWithPin(pin: string): Promise<{
+  ok: boolean
+  token?: string
+  locked?: boolean
+  retryAfterSeconds?: number
+  attemptsRemaining?: number
+}> {
   if (!supabase) return { ok: false }
   const { data, error } = await supabase.rpc('host_login', {
     p_pin: pin.trim(),
   })
   if (error || !data) return { ok: false }
-  const res = data as { ok?: boolean; token?: string }
+  const res = data as {
+    ok?: boolean
+    token?: string
+    locked?: boolean
+    retryAfterSeconds?: number
+    attemptsRemaining?: number
+  }
   if (res.ok && res.token) {
     setStoredHostToken(res.token)
     return { ok: true, token: res.token }
   }
-  return { ok: false }
+  return {
+    ok: false,
+    locked: Boolean(res.locked),
+    retryAfterSeconds:
+      typeof res.retryAfterSeconds === 'number' ? res.retryAfterSeconds : undefined,
+    attemptsRemaining:
+      typeof res.attemptsRemaining === 'number' ? res.attemptsRemaining : undefined,
+  }
 }
 
 export async function hostFetchDashboard(
@@ -475,6 +503,56 @@ export async function fetchVisiblePhotoboothPosts(): Promise<PhotoboothPost[]> {
   }
 }
 
+export interface PhotoboothDeviceQuota {
+  usedCount: number
+  maxPerDevice: number
+  remainingCount: number
+}
+
+const PHOTOBOOTH_DEVICE_ID_KEY = 'thiep_pb_device_id_v1'
+
+function getOrCreateLocalDeviceHint(): string {
+  if (typeof window === 'undefined') return ''
+  try {
+    const existing = window.localStorage.getItem(PHOTOBOOTH_DEVICE_ID_KEY)?.trim()
+    if (existing && /^[A-Za-z0-9_-]{12,48}$/.test(existing)) {
+      return existing
+    }
+    const generated =
+      typeof crypto !== 'undefined' && typeof crypto.randomUUID === 'function'
+        ? crypto.randomUUID().replace(/-/g, '')
+        : `${Date.now().toString(36)}${Math.random().toString(36).slice(2, 14)}`
+    window.localStorage.setItem(PHOTOBOOTH_DEVICE_ID_KEY, generated)
+    return generated
+  } catch {
+    return ''
+  }
+}
+
+export async function fetchPhotoboothDeviceQuota(): Promise<PhotoboothDeviceQuota> {
+  try {
+    const hint = getOrCreateLocalDeviceHint()
+    const res = await fetch('/api/photobooth', {
+      method: 'GET',
+      credentials: 'same-origin',
+      headers: hint ? { 'x-device-id': hint } : undefined,
+    })
+    if (!res.ok) {
+      return { usedCount: 0, maxPerDevice: 10, remainingCount: 10 }
+    }
+    const data = (await res.json()) as Partial<PhotoboothDeviceQuota>
+    const maxPerDevice = Number(data.maxPerDevice ?? 10)
+    const usedCount = Number(data.usedCount ?? 0)
+    return {
+      usedCount,
+      maxPerDevice,
+      remainingCount: Math.max(0, maxPerDevice - usedCount),
+    }
+  } catch {
+    return { usedCount: 0, maxPerDevice: 10, remainingCount: 10 }
+  }
+}
+
 export interface PublishPhotoboothInput {
   blob: Blob
   guestName: string
@@ -483,44 +561,51 @@ export interface PublishPhotoboothInput {
   layoutKey: string
 }
 
+export interface PublishPhotoboothResult {
+  post: PhotoboothPost
+  quota: PhotoboothDeviceQuota
+}
+
 export async function uploadAndPublishPhotoboothPost(
   input: PublishPhotoboothInput,
-): Promise<PhotoboothPost> {
-  if (!supabase) throw new Error('SUPABASE_NOT_CONFIGURED')
-
-  const rand = Math.random().toString(36).slice(2, 8)
-  const storagePath = `posts/${Date.now()}-${rand}.jpg`
-
-  const { error: uploadError } = await supabase.storage
-    .from('photobooth-gallery')
-    .upload(storagePath, input.blob, {
-      contentType: 'image/jpeg',
-      cacheControl: '31536000',
-      upsert: false,
-    })
-
-  if (uploadError) {
-    throw new Error(uploadError.message || 'GALLERY_UPLOAD_FAILED')
+): Promise<PublishPhotoboothResult> {
+  const form = new FormData()
+  form.append('image', input.blob, 'photobooth.jpg')
+  form.append('guestName', input.guestName.trim())
+  form.append('caption', input.caption.trim())
+  form.append('frameKey', input.frameKey)
+  form.append('layoutKey', input.layoutKey)
+  const hint = getOrCreateLocalDeviceHint()
+  if (hint) {
+    form.append('deviceId', hint)
   }
 
-  const { data: urlData } = supabase.storage
-    .from('photobooth-gallery')
-    .getPublicUrl(storagePath)
-
-  const { data, error } = await supabase.rpc('publish_photobooth_post', {
-    p_guest_name: input.guestName.trim(),
-    p_caption: input.caption.trim(),
-    p_frame_key: input.frameKey,
-    p_layout_key: input.layoutKey,
-    p_image_url: urlData.publicUrl,
-    p_storage_path: storagePath,
+  const res = await fetch('/api/photobooth', {
+    method: 'POST',
+    credentials: 'same-origin',
+    body: form,
   })
 
-  if (error || !data) {
-    throw new Error(error?.message || 'PUBLISH_POST_FAILED')
+  const payload = (await res.json().catch(() => ({}))) as {
+    post?: PhotoboothPost
+    quota?: PhotoboothDeviceQuota
+    error?: string
+    message?: string
   }
 
-  return data as PhotoboothPost
+  if (!res.ok || !payload.post) {
+    const errCode = payload.error || 'PUBLISH_POST_FAILED'
+    const err = new Error(
+      payload.message || 'Chưa thể đăng ảnh lúc này. Bạn vui lòng thử lại sau nhé!',
+    ) as Error & { code?: string }
+    err.code = errCode
+    throw err
+  }
+
+  return {
+    post: payload.post,
+    quota: payload.quota ?? { usedCount: 1, maxPerDevice: 10, remainingCount: 9 },
+  }
 }
 
 export async function likePhotoboothPost(

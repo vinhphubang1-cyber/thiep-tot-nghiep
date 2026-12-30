@@ -109,6 +109,7 @@ export function RsvpModal({
     () => existingRsvp?.signatureDataUrl ?? '',
   )
   const [suggestionIdx, setSuggestionIdx] = useState<number>(0)
+  const [honeypot, setHoneypot] = useState<string>('')
   const [nameError, setNameError] = useState<string>('')
   const [submitError, setSubmitError] = useState<string>('')
   const [isSubmitting, setIsSubmitting] = useState(false)
@@ -181,6 +182,7 @@ export function RsvpModal({
         roleTag: '',
         photoDataUrl,
         signatureDataUrl,
+        honeypot,
       })
 
       setSavedSubmission(submission)
@@ -189,9 +191,11 @@ export function RsvpModal({
       onSubmissionSaved(submission)
       playQuietPress()
       fireRsvpCelebration()
-    } catch {
+    } catch (err) {
       setSubmitError(
-        'Chưa thể gửi phản hồi lúc này. Bạn vui lòng thử lại sau nhé.',
+        err instanceof Error && err.message
+          ? err.message
+          : 'Chưa thể gửi phản hồi lúc này. Bạn vui lòng thử lại sau nhé.',
       )
     } finally {
       setIsSubmitting(false)
@@ -275,6 +279,17 @@ export function RsvpModal({
 
             {!showTicket ? (
               <form onSubmit={handleSubmit} className="space-y-4 text-left">
+                {/* Invisible anti-bot honeypot field */}
+                <input
+                  type="text"
+                  name="website"
+                  value={honeypot}
+                  onChange={(e) => setHoneypot(e.target.value)}
+                  tabIndex={-1}
+                  autoComplete="off"
+                  aria-hidden="true"
+                  className="pointer-events-none absolute -left-[9999px] h-0 w-0 opacity-0"
+                />
                 <div>
                   <label
                     htmlFor={isLinkedGuest ? undefined : 'modal-guest-name'}
