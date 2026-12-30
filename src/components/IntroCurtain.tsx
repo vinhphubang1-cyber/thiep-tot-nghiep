@@ -108,7 +108,7 @@ export function IntroCurtain({
               draggable={false}
               fetchPriority="high"
               decoding="async"
-              className="editorial-photo animate-ken-burns h-full w-full object-cover object-center select-none"
+              className="editorial-photo animate-ken-burns h-full w-full object-cover object-[50%_65%] select-none"
             />
           </motion.div>
 
