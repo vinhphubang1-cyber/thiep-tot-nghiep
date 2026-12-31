@@ -17,6 +17,7 @@ import { PhotoboothStudio } from './components/PhotoboothStudio'
 import { ReadingProgress } from './components/ReadingProgress'
 import { RsvpModal } from './components/RsvpModal'
 import { SaveTheDateSection } from './components/SaveTheDateSection'
+import { ThankYouExperience } from './components/ThankYouExperience'
 import { VinylSoundtrackDrawer } from './components/VinylSoundtrackDrawer'
 import { useInvitationConfig } from './context/InvitationConfigContext'
 import {
@@ -36,7 +37,7 @@ import {
 } from './lib/rsvpApi'
 import { fireOpeningCelebration } from './utils/confetti'
 import type { GuestInviteSession } from './utils/guestSession'
-import { getInviteContextFromUrl } from './utils/inviteLink'
+import { getInviteContextFromUrl, isThankYouRoute } from './utils/inviteLink'
 import { setFoleyEnabled } from './utils/soundEffects'
 
 function isHostQueryEnabled(): boolean {
@@ -60,6 +61,14 @@ function stripToParamFromUrl(): void {
 }
 
 function App() {
+  const [isThankYouPage] = useState<boolean>(() => isThankYouRoute())
+  if (isThankYouPage) {
+    return <ThankYouExperience />
+  }
+  return <MainInvitationApp />
+}
+
+function MainInvitationApp() {
   const { config, refreshConfig } = useInvitationConfig()
   const inviteContext = useMemo(() => getInviteContextFromUrl(), [])
   const hasCandidateInvite = Boolean(

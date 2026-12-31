@@ -74,6 +74,7 @@ export async function GET(request: Request): Promise<Response> {
     const url = new URL(request.url)
     const origin = url.origin
     const rawTo = url.searchParams.get('to')
+    const isThanksMode = url.searchParams.get('mode') === 'thanks'
 
     const [baseHtml, guest] = await Promise.all([
       loadBaseIndexHtml(origin),
@@ -83,23 +84,39 @@ export async function GET(request: Request): Promise<Response> {
     personalizedTag = guest.isPersonalized ? 'true' : 'false'
 
     const { meta, guestName, sessionTimeDisplay, canonicalTo } = guest
-    const title = guest.isPersonalized
-      ? `Thư Mời ${meta.vietnameseTitle} · Kính mời ${guestName}`
-      : `Thư Mời ${meta.vietnameseTitle} · ${meta.graduateName}`
+    const title = isThanksMode
+      ? guest.isPersonalized
+        ? `Thiệp Cảm Ơn · Gửi ${guestName} — ${meta.graduateName}`
+        : `Thiệp Cảm Ơn Lễ Tốt Nghiệp · ${meta.graduateName}`
+      : guest.isPersonalized
+        ? `Thư Mời ${meta.vietnameseTitle} · Kính mời ${guestName}`
+        : `Thư Mời ${meta.vietnameseTitle} · ${meta.graduateName}`
 
-    const description = guest.isPersonalized
-      ? `Trân trọng kính mời ${guestName} đến chung vui ${meta.vietnameseTitle} của ${meta.graduateName} · ${meta.dateDisplay} (${sessionTimeDisplay}) tại ${meta.venueName}.`
-      : `Trân trọng kính mời bạn đến chung vui ${meta.vietnameseTitle} của ${meta.graduateName} · ${meta.dateDisplay} (${sessionTimeDisplay}) tại ${meta.venueName}.`
+    const description = isThanksMode
+      ? guest.isPersonalized
+        ? `Cảm ơn ${guestName} đã đến chung vui và mang theo thật nhiều ấm áp trong ngày tốt nghiệp của ${meta.graduateName}. Mở thiệp để tự tay cắm một bình hoa nhỏ gửi riêng bạn nhé!`
+        : `Lời cảm ơn chân thành từ ${meta.graduateName} sau ngày Lễ Tốt Nghiệp. Nhập 5 ký tự cuối trong link mời để mở bình hoa và lá thư dành riêng cho bạn nhé!`
+      : guest.isPersonalized
+        ? `Trân trọng kính mời ${guestName} đến chung vui ${meta.vietnameseTitle} của ${meta.graduateName} · ${meta.dateDisplay} (${sessionTimeDisplay}) tại ${meta.venueName}.`
+        : `Trân trọng kính mời bạn đến chung vui ${meta.vietnameseTitle} của ${meta.graduateName} · ${meta.dateDisplay} (${sessionTimeDisplay}) tại ${meta.venueName}.`
 
-    const pageUrl = canonicalTo
-      ? `${origin}/?to=${encodeURIComponent(canonicalTo)}`
-      : `${origin}/`
+    const pageUrl = isThanksMode
+      ? canonicalTo
+        ? `${origin}/cam-on?to=${encodeURIComponent(canonicalTo)}`
+        : `${origin}/cam-on`
+      : canonicalTo
+        ? `${origin}/?to=${encodeURIComponent(canonicalTo)}`
+        : `${origin}/`
 
-    const ogImageUrl = canonicalTo
-      ? `${origin}/api/og?to=${encodeURIComponent(canonicalTo)}&v=3`
-      : `${origin}/assets/pbv/og-cover.jpg?v=3`
+    const ogImageUrl = isThanksMode
+      ? `${origin}/assets/thankyou/meadow-sky.jpg`
+      : canonicalTo
+        ? `${origin}/api/og?to=${encodeURIComponent(canonicalTo)}&v=3`
+        : `${origin}/assets/pbv/og-cover.jpg?v=3`
 
-    const ogImageAlt = `Thư mời ${meta.vietnameseTitle} của ${meta.graduateName} trân trọng kính mời ${guestName}`
+    const ogImageAlt = isThanksMode
+      ? `Thiệp cảm ơn sau Lễ Tốt Nghiệp từ ${meta.graduateName}`
+      : `Thư mời ${meta.vietnameseTitle} của ${meta.graduateName} trân trọng kính mời ${guestName}`
 
     let html = baseHtml.replace(
       /<title>[\s\S]*?<\/title>/i,
@@ -111,8 +128,18 @@ export async function GET(request: Request): Promise<Response> {
     html = replaceMetaTag(html, 'property', 'og:title', title)
     html = replaceMetaTag(html, 'property', 'og:description', description)
     html = replaceMetaTag(html, 'property', 'og:image', ogImageUrl)
-    html = replaceMetaTag(html, 'property', 'og:image:width', '1200')
-    html = replaceMetaTag(html, 'property', 'og:image:height', '630')
+    html = replaceMetaTag(
+      html,
+      'property',
+      'og:image:width',
+      isThanksMode ? '864' : '1200',
+    )
+    html = replaceMetaTag(
+      html,
+      'property',
+      'og:image:height',
+      isThanksMode ? '1152' : '630',
+    )
     html = replaceMetaTag(html, 'property', 'og:image:alt', ogImageAlt)
     html = replaceMetaTag(html, 'name', 'twitter:title', title)
     html = replaceMetaTag(html, 'name', 'twitter:description', description)

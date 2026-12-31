@@ -7,6 +7,7 @@ import {
   ExternalLink,
   Eye,
   EyeOff,
+  Heart,
   KeyRound,
   Link2,
   Lock,
@@ -56,6 +57,7 @@ import {
 } from '../utils/guestSession'
 import {
   buildPersonalizedInviteUrl,
+  buildThankYouUrl,
   deriveStableInviteCode,
   generateInviteCode,
 } from '../utils/inviteLink'
@@ -270,6 +272,16 @@ export function HostStudioPanel({
     )
   }
 
+  const thankYouBaseUrl = buildThankYouUrl(baseUrl)
+
+  const makeThankYouUrl = (name: string, explicitCode?: string) => {
+    return buildThankYouUrl(
+      baseUrl,
+      name,
+      explicitCode || getGuestCode(name),
+    )
+  }
+
   const ensurePersistedGuestCode = async (name: string): Promise<string> => {
     const existing = savedCodeMap[name]
     if (existing) return existing
@@ -367,7 +379,7 @@ export function HostStudioPanel({
 
   const handleCopyGuestInvite = async (
     name: string,
-    mode: 'url' | 'msg',
+    mode: 'url' | 'msg' | 'thanks',
   ) => {
     const id = `${mode}-${name}`
     try {
@@ -377,13 +389,15 @@ export function HostStudioPanel({
       const sessionLabel = getGuestSessionLabel(guestSession).toLowerCase()
       const sessionTime = getGuestSessionTimeDisplay(config, guestSession)
       const textToCopy =
-        mode === 'url'
-          ? guestUrl
-          : messageTemplate
-              .replace(/\{ten\}/g, name)
-              .replace(/\{link\}/g, guestUrl)
-              .replace(/\{ca\}/g, sessionLabel)
-              .replace(/\{gio\}/g, sessionTime)
+        mode === 'thanks'
+          ? makeThankYouUrl(name, persistedCode)
+          : mode === 'url'
+            ? guestUrl
+            : messageTemplate
+                .replace(/\{ten\}/g, name)
+                .replace(/\{link\}/g, guestUrl)
+                .replace(/\{ca\}/g, sessionLabel)
+                .replace(/\{gio\}/g, sessionTime)
       try {
         await navigator.clipboard.writeText(textToCopy)
       } catch {
@@ -392,7 +406,7 @@ export function HostStudioPanel({
       setCopiedId(id)
       window.setTimeout(() => setCopiedId(''), 1800)
 
-      if (!sentMap[name]) {
+      if (mode !== 'thanks' && !sentMap[name]) {
         void handleToggleSent(name, true)
       }
     } catch {
@@ -805,6 +819,53 @@ export function HostStudioPanel({
                 )}
               </div>
 
+              {/* Quick Banner for Post-Graduation Thank-You Page (/cam-on) */}
+              <div className="flex flex-wrap items-center justify-between gap-2.5 rounded-[10px] border border-champagne/35 bg-alabaster/70 px-3.5 py-3">
+                <div className="min-w-[200px] flex-1">
+                  <p className="text-[12px] font-semibold text-ink">
+                    Link Thiệp Cảm Ơn sau lễ (/cam-on)
+                  </p>
+                  <p className="mt-0.5 text-[11px] font-light text-muted">
+                    Quét QR chung vào <strong>/cam-on</strong> nhập mã 5 ký tự
+                    bên cạnh tên khách, hoặc bấm <em>Copy cảm ơn</em> từng người
+                    bên dưới.
+                  </p>
+                </div>
+                <div className="flex flex-wrap items-center gap-1.5">
+                  <button
+                    type="button"
+                    onClick={() => {
+                      void navigator.clipboard
+                        .writeText(thankYouBaseUrl)
+                        .catch(() => {})
+                      setCopiedId('thanks-base')
+                      window.setTimeout(() => setCopiedId(''), 1800)
+                    }}
+                    className="inline-flex cursor-pointer items-center gap-1 rounded-full border border-ink/15 bg-canvas px-3 py-1.5 text-[11px] font-medium text-ink hover:border-obsidian"
+                  >
+                    {copiedId === 'thanks-base' ? (
+                      <Check className="h-3 w-3 text-accent-wine" />
+                    ) : (
+                      <Copy className="h-3 w-3 text-champagne" />
+                    )}
+                    <span>
+                      {copiedId === 'thanks-base'
+                        ? 'Đã copy /cam-on'
+                        : 'Copy link chung'}
+                    </span>
+                  </button>
+                  <a
+                    href={thankYouBaseUrl}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="inline-flex items-center gap-1 rounded-full border border-ink/15 bg-canvas px-3 py-1.5 text-[11px] font-medium text-muted hover:border-obsidian hover:text-ink"
+                  >
+                    <ExternalLink className="h-3 w-3" />
+                    <span>Mở /cam-on</span>
+                  </a>
+                </div>
+              </div>
+
               <div>
                 <div className="mb-2.5 flex flex-wrap items-center justify-between gap-2 text-[12px]">
                   <span className="font-medium text-ink">
@@ -890,9 +951,12 @@ export function HostStudioPanel({
                                 >
                                   {name}
                                 </span>
-                                <span className="rounded border border-ink/10 bg-canvas px-1.5 py-0.5 font-geo text-[10px] font-medium tracking-[0.06em] text-muted">
+                                <span
+                                  title="Mã 5 ký tự dùng làm mật khẩu mở Thiệp Cảm Ơn"
+                                  className="rounded border border-ink/10 bg-canvas px-1.5 py-0.5 font-mono text-[10.5px] font-medium tracking-[0.04em] text-muted"
+                                >
                                   {persistedCode
-                                    ? `-${persistedCode}`
+                                    ? `${persistedCode}`
                                     : 'Chưa lưu'}
                                 </span>
                               </div>
@@ -971,6 +1035,25 @@ export function HostStudioPanel({
                                 {copiedId === `url-${name}`
                                   ? 'Đã copy'
                                   : 'Copy link'}
+                              </span>
+                            </button>
+
+                            <button
+                              type="button"
+                              onClick={() =>
+                                void handleCopyGuestInvite(name, 'thanks')
+                              }
+                              className="inline-flex cursor-pointer items-center gap-1 rounded-full border border-champagne/45 bg-canvas px-2.5 py-1 text-[11px] font-medium text-ink hover:border-obsidian"
+                            >
+                              {copiedId === `thanks-${name}` ? (
+                                <Check className="h-3 w-3 text-accent-wine" />
+                              ) : (
+                                <Heart className="h-3 w-3 text-accent-wine" />
+                              )}
+                              <span>
+                                {copiedId === `thanks-${name}`
+                                  ? 'Đã copy'
+                                  : 'Copy cảm ơn'}
                               </span>
                             </button>
 

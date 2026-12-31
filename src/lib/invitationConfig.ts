@@ -131,6 +131,11 @@ export interface InvitationConfig {
   closingScriptWord: string
   closingMessage: string
 
+  thankYouHeading: string
+  thankYouMessageTemplate: string
+  thankYouSignOff: string
+  thankYouPolaroids: string[]
+
   introCoverImage: string
   heroImage: string
   spreadLeftImage: string
@@ -140,6 +145,13 @@ export interface InvitationConfig {
   trackNotes: Record<string, string>
   trackLyrics: Record<string, string>
 }
+
+export const DEFAULT_THANK_YOU_POLAROIDS: string[] = [
+  '/assets/pbv/hero-main.jpg',
+  '/assets/pbv/spread-left.jpg',
+  '/assets/pbv/spread-right.jpg',
+  '/assets/pbv/lookbook-5-hall-bouquet.jpg',
+]
 
 export const DEFAULT_INVITATION_CONFIG: InvitationConfig = {
   topLineLeft: INVITATION_INFO.topLineLeft,
@@ -204,6 +216,12 @@ export const DEFAULT_INVITATION_CONFIG: InvitationConfig = {
   closingScriptWord: CLOSING_SECTION.scriptWord,
   closingMessage: CLOSING_SECTION.message,
 
+  thankYouHeading: 'Cảm ơn thật nhiều!',
+  thankYouMessageTemplate:
+    'Cảm ơn {ten} đã dành thời gian đến chung vui, gửi những lời chúc thật ấm áp và mang theo nguồn năng lượng rực rỡ trong ngày tốt nghiệp của mình. Mong rằng bình hoa nhỏ này sẽ thay mình gửi lại thật nhiều niềm vui và may mắn đến {ten} trên chặng đường sắp tới nhé!',
+  thankYouSignOff: 'Thương mến,',
+  thankYouPolaroids: [...DEFAULT_THANK_YOU_POLAROIDS],
+
   introCoverImage: INVITATION_INFO.introCoverImage,
   heroImage: INVITATION_INFO.heroImage,
   spreadLeftImage: INVITATION_INFO.spreadLeftImage,
@@ -228,6 +246,17 @@ export function mergeInvitationConfig(
       override.afternoonTimeDisplay?.trim() || base.afternoonTimeDisplay,
     introCoverImage:
       override.introCoverImage?.trim() || base.introCoverImage,
+    thankYouHeading:
+      override.thankYouHeading?.trim() || base.thankYouHeading,
+    thankYouMessageTemplate:
+      override.thankYouMessageTemplate?.trim() || base.thankYouMessageTemplate,
+    thankYouSignOff:
+      override.thankYouSignOff?.trim() || base.thankYouSignOff,
+    thankYouPolaroids:
+      Array.isArray(override.thankYouPolaroids) &&
+      override.thankYouPolaroids.length > 0
+        ? override.thankYouPolaroids.slice(0, 4)
+        : base.thankYouPolaroids,
     beforeAfter: {
       ...base.beforeAfter,
       ...(override.beforeAfter ?? {}),

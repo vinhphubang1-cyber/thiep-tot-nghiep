@@ -5,7 +5,7 @@
   "outputDirectory": "dist",
   "proxy": {
     "entrypoint": "proxy.ts",
-    "matcher": ["/"]
+    "matcher": ["/", "/cam-on"]
   },
   "functions": {
     "api/og.ts": {

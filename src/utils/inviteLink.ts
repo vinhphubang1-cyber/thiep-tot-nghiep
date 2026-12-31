@@ -175,3 +175,32 @@ export function getInviteContextFromUrl(): ParsedInviteUrl {
   const rawTo = new URLSearchParams(window.location.search).get('to') ?? ''
   return parseInviteToParam(rawTo)
 }
+
+/** Builds either the universal `/cam-on` QR URL or a personalized `/cam-on?to=Name-xxxxx` link. */
+export function buildThankYouUrl(
+  baseUrl: string,
+  guestName?: string,
+  inviteCode?: string,
+): string {
+  const url = new URL(baseUrl)
+  url.pathname = '/cam-on'
+  url.search = ''
+  url.hash = ''
+  if (guestName && guestName.trim()) {
+    const formattedTo = formatInviteToParam(guestName, inviteCode)
+    if (formattedTo) {
+      url.searchParams.set('to', formattedTo)
+    }
+  }
+  return url.toString()
+}
+
+/** Returns true when the current browser URL targets the post-graduation Thank-You page (`/cam-on`). */
+export function isThankYouRoute(): boolean {
+  if (typeof window === 'undefined') return false
+  const cleanPath = window.location.pathname.replace(/\/+$/, '').toLowerCase()
+  if (cleanPath === '/cam-on') return true
+  const thanksParam = new URLSearchParams(window.location.search).get('thanks')
+  return thanksParam === '1' || thanksParam === 'true'
+}
+

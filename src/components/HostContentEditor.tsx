@@ -1,11 +1,15 @@
 import { useEffect, useRef, useState, type ChangeEvent } from 'react'
 import { Reorder, useDragControls } from 'framer-motion'
+import QRCode from 'qrcode'
 import {
   Check,
   ChevronDown,
   ChevronUp,
   Clock,
+  Copy,
   Disc3,
+  Download,
+  ExternalLink,
   Eye,
   GripVertical,
   ImagePlus,
@@ -25,6 +29,7 @@ import {
 import {
   buildGoogleMapsEmbedFromQuery,
   DEFAULT_INVITATION_CONFIG,
+  DEFAULT_THANK_YOU_POLAROIDS,
   deriveDateFieldsFromLocalDatetime,
   isoToLocalDatetimeInput,
   type InvitationConfig,
@@ -33,6 +38,7 @@ import {
   inferTimelineItemSession,
   type TimelineSessionTag,
 } from '../utils/guestSession'
+import { buildThankYouUrl } from '../utils/inviteLink'
 import { formatLrcTimestamp, parseLyrics } from '../utils/lyrics'
 
 interface HostContentEditorProps {
@@ -355,9 +361,89 @@ export function HostContentEditor({
   const cutoutInputRef = useRef<HTMLInputElement | null>(null)
   const storyPhotoInputRef = useRef<HTMLInputElement | null>(null)
   const storyPhotoTargetIdxRef = useRef<number | null>(null)
+  const thankYouPolaroidInputRef = useRef<HTMLInputElement | null>(null)
+  const thankYouPolaroidTargetIdxRef = useRef<number | null>(null)
   const previewAudioRef = useRef<HTMLAudioElement | null>(null)
   const lyricsTextareaRef = useRef<HTMLTextAreaElement | null>(null)
   const lyricsFileInputRef = useRef<HTMLInputElement | null>(null)
+  const [thankYouQrDataUrl, setThankYouQrDataUrl] = useState('')
+  const [copiedThankYouBase, setCopiedThankYouBase] = useState(false)
+
+  const thankYouBaseUrl =
+    typeof window !== 'undefined'
+      ? buildThankYouUrl(window.location.href)
+      : 'https://thiep-tot-nghiep-orpin.vercel.app/cam-on'
+
+  useEffect(() => {
+    let active = true
+    QRCode.toDataURL(thankYouBaseUrl, {
+      width: 320,
+      margin: 2,
+      color: { dark: '#1E1F23', light: '#FFFFFF' },
+    })
+      .then((url) => {
+        if (active) setThankYouQrDataUrl(url)
+      })
+      .catch(() => {
+        // Ignore QR generation error
+      })
+    return () => {
+      active = false
+    }
+  }, [thankYouBaseUrl])
+
+  const handleDownloadThankYouQr = async () => {
+    try {
+      const hiResQr = await QRCode.toDataURL(thankYouBaseUrl, {
+        width: 1000,
+        margin: 3,
+        color: { dark: '#1E1F23', light: '#FFFFFF' },
+      })
+      const a = document.createElement('a')
+      a.download = 'qr-thiep-cam-on.png'
+      a.href = hiResQr
+      document.body.appendChild(a)
+      a.click()
+      document.body.removeChild(a)
+    } catch {
+      setSaveError('Không thể tạo ảnh mã QR lúc này.')
+    }
+  }
+
+  const handleCopyThankYouBaseUrl = async () => {
+    try {
+      await navigator.clipboard.writeText(thankYouBaseUrl)
+      setCopiedThankYouBase(true)
+      window.setTimeout(() => setCopiedThankYouBase(false), 1800)
+    } catch {
+      // Ignore clipboard restriction
+    }
+  }
+
+  const handleThankYouPolaroidUpload = async (
+    event: ChangeEvent<HTMLInputElement>,
+  ) => {
+    const file = event.target.files?.[0]
+    const targetIdx = thankYouPolaroidTargetIdxRef.current
+    thankYouPolaroidTargetIdxRef.current = null
+    if (!file || targetIdx === null) return
+    try {
+      const compressed = await compressStoryPhoto(file)
+      const current =
+        draft.thankYouPolaroids.length === 4
+          ? [...draft.thankYouPolaroids]
+          : [...DEFAULT_THANK_YOU_POLAROIDS]
+      current[targetIdx] = compressed
+      updateField('thankYouPolaroids', current)
+      setSaveMessage(
+        `Đã thay ảnh Polaroid số 0${targetIdx + 1} của Thiệp Cảm Ơn! Nhớ bấm "Lưu toàn bộ lên thiệp" nhé.`,
+      )
+    } catch {
+      setSaveError('Không đọc được ảnh này. Hãy chọn file ảnh hợp lệ nhé.')
+    } finally {
+      event.target.value = ''
+    }
+  }
 
   const selectedTrack =
     BACKGROUND_PLAYLIST.find((t) => t.id === selectedTrackId) ??
@@ -1655,6 +1741,169 @@ export function HostContentEditor({
                 </p>
               )
             })()}
+          </div>
+        </div>
+      </fieldset>
+
+      {/* SECTION 8: THIỆP CẢM ƠN SAU LỄ & MÃ QR QUÀ ĐÁP LỄ */}
+      <fieldset className="space-y-4 rounded-[10px] border border-ink/10 bg-canvas p-4">
+        <legend className="px-2 font-geo text-[10px] font-semibold tracking-[0.22em] text-champagne uppercase">
+          8. Thiệp Cảm Ơn sau lễ (/cam-on)
+        </legend>
+
+        {/* Universal QR Card for Printing on Thank-You Gift Tags */}
+        <div className="flex flex-wrap items-center gap-4 rounded-[10px] border border-champagne/35 bg-alabaster/70 p-3.5">
+          <div className="flex h-24 w-24 shrink-0 items-center justify-center overflow-hidden rounded-[8px] border border-ink/10 bg-white p-1.5 shadow-2xs">
+            {thankYouQrDataUrl ? (
+              <img
+                src={thankYouQrDataUrl}
+                alt="Mã QR dẫn tới trang Thiệp Cảm Ơn"
+                className="h-full w-full object-contain"
+              />
+            ) : (
+              <span className="text-[10px] text-muted">Đang tạo QR...</span>
+            )}
+          </div>
+
+          <div className="min-w-[190px] flex-1 space-y-2">
+            <p className="text-[12.5px] font-semibold text-ink">
+              Mã QR in lên quà đáp lễ
+            </p>
+            <p className="text-[11.5px] leading-relaxed font-light text-muted">
+              Khách quét mã QR này sẽ vào thẳng{' '}
+              <strong className="font-medium text-ink">/cam-on</strong> và nhập{' '}
+              <strong className="font-medium text-ink">
+                5 ký tự cuối ở link mời riêng
+              </strong>{' '}
+              để mở bình hoa & lá thư gọi đúng tên của mình.
+            </p>
+
+            <div className="flex flex-wrap gap-1.5">
+              <button
+                type="button"
+                onClick={() => void handleDownloadThankYouQr()}
+                className="inline-flex cursor-pointer items-center gap-1.5 rounded-full bg-obsidian px-3.5 py-1.5 text-[11px] font-medium text-white hover:opacity-90"
+              >
+                <Download className="h-3.5 w-3.5 text-champagne-soft" />
+                <span>Tải mã QR (.PNG)</span>
+              </button>
+
+              <button
+                type="button"
+                onClick={() => void handleCopyThankYouBaseUrl()}
+                className="inline-flex cursor-pointer items-center gap-1 rounded-full border border-ink/15 bg-canvas px-3 py-1.5 text-[11px] font-medium text-ink hover:border-obsidian"
+              >
+                {copiedThankYouBase ? (
+                  <Check className="h-3 w-3 text-accent-wine" />
+                ) : (
+                  <Copy className="h-3 w-3 text-champagne" />
+                )}
+                <span>
+                  {copiedThankYouBase ? 'Đã copy link' : 'Copy link /cam-on'}
+                </span>
+              </button>
+
+              <a
+                href={thankYouBaseUrl}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="inline-flex items-center gap-1 rounded-full border border-ink/15 bg-canvas px-3 py-1.5 text-[11px] font-medium text-muted hover:border-obsidian hover:text-ink"
+              >
+                <ExternalLink className="h-3 w-3" />
+                <span>Mở xem thử</span>
+              </a>
+            </div>
+          </div>
+        </div>
+
+        <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+          <div>
+            <label htmlFor="edit-ty-heading" className={LABEL_CLASS}>
+              Tiêu đề bìa cảm ơn
+            </label>
+            <input
+              id="edit-ty-heading"
+              type="text"
+              value={draft.thankYouHeading}
+              onChange={(e) => updateField('thankYouHeading', e.target.value)}
+              placeholder="VD: Cảm ơn thật nhiều!"
+              className={INPUT_CLASS}
+            />
+          </div>
+
+          <div>
+            <label htmlFor="edit-ty-signoff" className={LABEL_CLASS}>
+              Dòng ký tên cuối thư
+            </label>
+            <input
+              id="edit-ty-signoff"
+              type="text"
+              value={draft.thankYouSignOff}
+              onChange={(e) => updateField('thankYouSignOff', e.target.value)}
+              placeholder="VD: Thương mến,"
+              className={INPUT_CLASS}
+            />
+          </div>
+        </div>
+
+        <div>
+          <label htmlFor="edit-ty-template" className={LABEL_CLASS}>
+            Nội dung lời cảm ơn chung{' '}
+            <span className="font-light">
+              (dùng {'{ten}'} để tự ghép đúng tên từng khách mời)
+            </span>
+          </label>
+          <textarea
+            id="edit-ty-template"
+            rows={4}
+            value={draft.thankYouMessageTemplate}
+            onChange={(e) =>
+              updateField('thankYouMessageTemplate', e.target.value)
+            }
+            placeholder="Cảm ơn {ten} đã đến chung vui..."
+            className={INPUT_CLASS}
+          />
+        </div>
+
+        <div className="space-y-2">
+          <span className={LABEL_CLASS}>
+            4 ảnh Polaroid đung đưa quanh lá thư (chạm ảnh để thay)
+          </span>
+          <input
+            ref={thankYouPolaroidInputRef}
+            type="file"
+            accept="image/*"
+            onChange={handleThankYouPolaroidUpload}
+            className="hidden"
+          />
+          <div className="grid grid-cols-4 gap-2">
+            {(draft.thankYouPolaroids.length === 4
+              ? draft.thankYouPolaroids
+              : DEFAULT_THANK_YOU_POLAROIDS
+            ).map((src, idx) => (
+              <button
+                key={`ty-pol-${idx}`}
+                type="button"
+                onClick={() => {
+                  thankYouPolaroidTargetIdxRef.current = idx
+                  thankYouPolaroidInputRef.current?.click()
+                }}
+                title={`Bấm để đổi ảnh Polaroid ${idx + 1}`}
+                className="group relative aspect-square w-full cursor-pointer overflow-hidden rounded-[8px] border border-ink/12 bg-stage"
+              >
+                <img
+                  src={src}
+                  alt={`Ảnh Polaroid cảm ơn ${idx + 1}`}
+                  className="h-full w-full object-cover object-top transition-opacity group-hover:opacity-75"
+                />
+                <span className="absolute inset-0 flex items-center justify-center bg-black/35 text-[10px] font-medium text-white opacity-0 transition-opacity group-hover:opacity-100">
+                  Đổi ảnh
+                </span>
+                <span className="absolute top-1 left-1 rounded bg-obsidian/70 px-1.5 py-0.5 font-geo text-[9px] text-white tabular-nums">
+                  0{idx + 1}
+                </span>
+              </button>
+            ))}
           </div>
         </div>
       </fieldset>

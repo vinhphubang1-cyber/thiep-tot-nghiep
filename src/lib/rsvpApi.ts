@@ -190,6 +190,55 @@ export async function verifyGuestInvite(
   }
 }
 
+export interface ThankYouCodeLookupResult {
+  ok: boolean
+  valid: boolean
+  guestName?: string
+  inviteCode?: string
+  rateLimited?: boolean
+}
+
+export async function lookupThankYouGuestByCode(
+  code: string,
+): Promise<ThankYouCodeLookupResult> {
+  const cleanCode = code.trim()
+  if (!/^[A-Za-z0-9]{5}$/.test(cleanCode)) {
+    return { ok: true, valid: false }
+  }
+
+  try {
+    const res = await fetch('/api/thankyou-lookup', {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        Accept: 'application/json',
+      },
+      body: JSON.stringify({ code: cleanCode }),
+    })
+
+    const data = (await res.json().catch(() => null)) as
+      | ThankYouCodeLookupResult
+      | null
+
+    if (res.status === 429 || data?.rateLimited) {
+      return { ok: false, valid: false, rateLimited: true }
+    }
+
+    if (!res.ok || !data) {
+      return { ok: false, valid: false }
+    }
+
+    return {
+      ok: Boolean(data.ok),
+      valid: Boolean(data.valid),
+      guestName: data.guestName,
+      inviteCode: data.inviteCode,
+    }
+  } catch {
+    return { ok: false, valid: false }
+  }
+}
+
 export async function fetchReactionCountsFromDb(): Promise<{
   reactions: Record<string, number>
   heartCheers: number
