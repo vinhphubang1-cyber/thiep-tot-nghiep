@@ -1040,8 +1040,7 @@ export function HostContentEditor({
           <div className="flex flex-wrap items-center justify-between gap-2">
             <span className={LABEL_CLASS}>
               Danh sách thành tích ({draft.achievements.length} mục — 4 mục đầu
-              hiện nổi quanh ảnh tách nền; dùng dấu · ở ô mô tả để tách thành
-              thẻ nhỏ trong bảng chi tiết)
+              hiện nổi quanh ảnh tách nền)
             </span>
             <button
               type="button"
