@@ -1,125 +1,158 @@
-import { useEffect, useMemo, useRef, useState } from 'react'
-import { AnimatePresence, motion, useScroll, useTransform } from 'framer-motion'
-import { ArrowUpRight, Award, Sparkles, X } from 'lucide-react'
+import { useMemo, useRef, useState } from 'react'
+import { motion, useScroll, useTransform } from 'framer-motion'
+import { Award, Sparkles } from 'lucide-react'
 import { useInvitationConfig } from '../context/InvitationConfigContext'
 import type { AchievementItem } from '../lib/invitationConfig'
 import { getDisplayImageSrc } from '../utils/responsiveImage'
+import { playQuietPress } from '../utils/soundEffects'
 
 const EASE_CINEMA = [0.22, 1, 0.36, 1] as const
 
-interface IndexedAchievement extends AchievementItem {
+interface FormattedAchievement extends AchievementItem {
   order: number
-  extractedYear: string
-  shortBadge: string
+  categoryLabel: string
+  detailChips: string[]
+  isCityHonor: boolean
 }
 
-function extractYearTag(rawYear: string): string {
-  const match = rawYear.match(/\b(20\d{2})\b/)
-  return match ? match[1] : 'Khác'
+/** Strips any standalone leading year (e.g. "2026 · ") so achievements stay timeless */
+function formatCategoryLabel(raw: string): string {
+  const cleaned = raw
+    .replace(/^\s*(?:19|20)\d{2}\s*(?:[·\-–—|:/]\s*)?/, '')
+    .trim()
+  if (!cleaned || /^(?:19|20)\d{2}$/.test(cleaned)) {
+    return 'DẤU ẤN TIÊU BIỂU'
+  }
+  return cleaned
+}
+
+/** Splits multi-item detail strings (separated by · or ;) into clean visual chips */
+function parseDetailChips(detail: string): string[] {
+  const trimmed = detail.trim()
+  if (!trimmed) return []
+  const parts = trimmed
+    .split(/\s*[·;]\s*/)
+    .map((part) => part.trim())
+    .filter(Boolean)
+  return parts.length >= 2 ? parts : []
+}
+
+/** Minimalist golden laurel branch SVG flanking the centerpiece graduation honor */
+function LaurelBranch({ mirrored = false }: { mirrored?: boolean }) {
+  return (
+    <svg
+      viewBox="0 0 28 44"
+      fill="none"
+      aria-hidden="true"
+      className={`h-8 w-5 shrink-0 text-champagne-soft/85 ${
+        mirrored ? '-scale-x-100' : ''
+      }`}
+    >
+      <path
+        d="M20 40C11.5 34.5 7 25.5 8 14.5C8.5 9.5 10.5 5.5 13.5 3"
+        stroke="currentColor"
+        strokeWidth="1.15"
+        strokeLinecap="round"
+      />
+      <path
+        d="M12.5 6.5C8.5 6.2 6.5 3.8 7 1.5C10.2 1.8 12.2 3.8 12.5 6.5Z"
+        fill="currentColor"
+        fillOpacity="0.88"
+      />
+      <path
+        d="M9.6 13.5C5.4 13.2 3.2 10.8 3.6 8.2C7.2 8.4 9.2 10.6 9.6 13.5Z"
+        fill="currentColor"
+        fillOpacity="0.88"
+      />
+      <path
+        d="M10.4 14.6C13.6 12.4 15.6 12.6 17.2 14.4C14.8 16.5 12.4 16.6 10.4 14.6Z"
+        fill="currentColor"
+        fillOpacity="0.72"
+      />
+      <path
+        d="M9.5 21.8C5.1 21.7 2.8 19.3 3.2 16.6C6.9 16.8 9.1 18.9 9.5 21.8Z"
+        fill="currentColor"
+        fillOpacity="0.88"
+      />
+      <path
+        d="M10.7 22.8C14.1 20.8 16.3 21.2 17.8 23.2C15.2 25.1 12.8 25 10.7 22.8Z"
+        fill="currentColor"
+        fillOpacity="0.72"
+      />
+      <path
+        d="M12.1 29.8C7.7 30.2 5.2 28.2 5.2 25.5C8.9 25.2 11.4 27 12.1 29.8Z"
+        fill="currentColor"
+        fillOpacity="0.88"
+      />
+      <path
+        d="M13.5 30.5C16.9 28.9 19.2 29.5 20.4 31.6C17.6 33.2 15.2 32.8 13.5 30.5Z"
+        fill="currentColor"
+        fillOpacity="0.72"
+      />
+      <path
+        d="M16.5 36.4C12.3 37.3 9.7 35.8 9.4 33.2C13 32.4 15.5 33.8 16.5 36.4Z"
+        fill="currentColor"
+        fillOpacity="0.85"
+      />
+    </svg>
+  )
 }
 
 /**
- * Ultra-compact Magazine Editorial Poster Spread for 15+ achievements:
- * - Centered transparent cutout graduate portrait anchored cleanly on the bottom border
- * - 4 sleek floating callout tags placed safely in the 4 outer corners (zero face overlap)
- * - Compact "+N dấu ấn khác · Xem trọn bộ →" pill opening a full Bottom Sheet with year filters
- *   so the main invitation stays clean, visual, and ~1 screen tall regardless of milestone count.
+ * Modern Editorial Magazine Honor Roll Spread (CineLove Aesthetic):
+ * - Act 1: Studio cutout portrait framed in a champagne architectural arch niche,
+ *   grounded on an obsidian laurel pedestal crowning the #01 degree honor.
+ * - Act 2: Champagne-trimmed featured scholarship plaque (#02) with crisp partner medallions.
+ * - Act 3: Museum-catalog interactive honor ledger (#03–#07) with smart pill chips,
+ *   HUB wine prestige accents, and zero year clutter.
  */
 export function AchievementsSpread() {
   const { config } = useInvitationConfig()
   const sectionRef = useRef<HTMLElement | null>(null)
-  const [isSheetOpen, setIsSheetOpen] = useState(false)
-  const [selectedYear, setSelectedYear] = useState<string>('ALL')
-  const [highlightedOrder, setHighlightedOrder] = useState<number | null>(null)
+  const [activeOrder, setActiveOrder] = useState<number | null>(null)
 
   const { scrollYProgress } = useScroll({
     target: sectionRef,
     offset: ['start end', 'end start'],
   })
 
-  const watermarkY = useTransform(scrollYProgress, [0, 1], [-12, 16])
+  const watermarkY = useTransform(scrollYProgress, [0, 1], [-10, 14])
   const cutoutScale = useTransform(scrollYProgress, [0, 1], [0.97, 1.03])
 
-  const indexedItems = useMemo<IndexedAchievement[]>(
+  const items = useMemo<FormattedAchievement[]>(
     () =>
       config.achievements.map((item, idx) => {
-        const yearOnly = extractYearTag(item.year)
-        const parts = item.year.split('·').map((s) => s.trim())
-        const shortBadge = parts.length >= 2 ? parts[0] : yearOnly
+        const categoryLabel = formatCategoryLabel(item.year)
+        const isCityHonor =
+          /thành phố/i.test(categoryLabel) || /thành phố/i.test(item.detail)
         return {
           ...item,
           order: idx + 1,
-          extractedYear: yearOnly,
-          shortBadge,
+          categoryLabel,
+          detailChips: parseDetailChips(item.detail),
+          isCityHonor,
         }
       }),
     [config.achievements],
   )
 
-  const yearTabs = useMemo(() => {
-    const seen = new Set<string>()
-    const years: string[] = []
-    indexedItems.forEach((item) => {
-      if (item.extractedYear !== 'Khác' && !seen.has(item.extractedYear)) {
-        seen.add(item.extractedYear)
-        years.push(item.extractedYear)
-      }
-    })
-    return years
-  }, [indexedItems])
+  const heroHonor = items[0]
+  const featuredHonor = items[1]
+  const ledgerHonors = items.slice(2)
+  const totalCount = items.length
 
-  // Lock body scroll cleanly while the full Honor Roll bottom sheet is open
-  useEffect(() => {
-    if (!isSheetOpen) return
-    const prevOverflow = document.body.style.overflow
-    document.body.style.overflow = 'hidden'
-    const onKeyDown = (e: KeyboardEvent) => {
-      if (e.key === 'Escape') setIsSheetOpen(false)
-    }
-    window.addEventListener('keydown', onKeyDown)
-    return () => {
-      document.body.style.overflow = prevOverflow
-      window.removeEventListener('keydown', onKeyDown)
-    }
-  }, [isSheetOpen])
-
-  const openSheet = (focusOrder?: number, yearFilter = 'ALL') => {
-    setSelectedYear(yearFilter)
-    setHighlightedOrder(focusOrder ?? null)
-    setIsSheetOpen(true)
+  const handleToggleRow = (order: number) => {
+    playQuietPress()
+    setActiveOrder((prev) => (prev === order ? null : order))
   }
-
-  const totalCount = indexedItems.length
-  const calloutItems = indexedItems.slice(0, 4)
-  const extraCount = Math.max(0, totalCount - calloutItems.length)
-
-  const activeYearTab =
-    selectedYear === 'ALL' || yearTabs.includes(selectedYear)
-      ? selectedYear
-      : 'ALL'
-
-  const sheetItems = useMemo(() => {
-    if (activeYearTab === 'ALL') return indexedItems
-    return indexedItems.filter((item) => item.extractedYear === activeYearTab)
-  }, [indexedItems, activeYearTab])
-
-  // Four safe outer corner slots framing the centered graduate portrait without touching the face
-  const cornerPositions = [
-    'top-3.5 left-3 text-left',
-    'top-4 right-3 text-right',
-    'bottom-[68px] left-3 text-left',
-    'bottom-[64px] right-3 text-right',
-  ] as const
-
-  const floatDelays = [0, 0.7, 1.3, 0.4]
 
   return (
     <section
       ref={sectionRef}
-      aria-label="Thành tích và dấu ấn 4 năm đại học"
+      aria-label="Thành tích và dấu ấn nổi bật"
       className="relative overflow-hidden bg-alabaster px-5 pt-14 pb-14 text-center"
     >
-      {/* Compact Centered Editorial Header */}
+      {/* Editorial Section Masthead */}
       <motion.header
         initial={{ opacity: 0, y: 14 }}
         whileInView={{ opacity: 1, y: 0 }}
@@ -129,7 +162,7 @@ export function AchievementsSpread() {
       >
         <p className="inline-flex items-center gap-1.5 font-geo text-[9.5px] font-medium tracking-[0.26em] text-champagne uppercase">
           <Award className="h-3 w-3" strokeWidth={1.7} />
-          <span>FOUR YEARS · HONOR ROLL</span>
+          <span>HONOR ROLL · HALL OF PRIDE</span>
         </p>
         <p className="mt-1 font-script text-[44px] leading-[0.82] text-champagne">
           {config.achievementsScriptTitle}
@@ -142,111 +175,272 @@ export function AchievementsSpread() {
         </p>
       </motion.header>
 
-      {/* Compact Magazine Cover Poster: Centered Cutout Portrait + 4 Floating Corner Callouts */}
+      {/* ACT 1: Studio Magazine Cover Card + Obsidian Laurel Pedestal (#01) */}
       <motion.div
         initial={{ opacity: 0, y: 18 }}
         whileInView={{ opacity: 1, y: 0 }}
         viewport={{ once: true, amount: 0.2 }}
         transition={{ duration: 0.85, ease: EASE_CINEMA }}
-        className="relative mx-auto mt-6 h-[356px] w-full overflow-hidden rounded-[16px] border border-champagne/28 bg-canvas shadow-[0_22px_48px_-28px_rgba(26,27,30,0.2)]"
+        className="relative mx-auto mt-6 overflow-hidden rounded-[18px] border border-champagne/30 bg-canvas shadow-[0_24px_52px_-28px_rgba(26,27,30,0.22)]"
       >
-        {/* Subtle Editorial Watermark Drifting Behind Portrait */}
-        <motion.div
-          aria-hidden="true"
-          style={{ y: watermarkY }}
-          className="pointer-events-none absolute inset-x-0 top-12 flex flex-col items-center select-none"
-        >
-          <span className="font-serif text-[82px] leading-[0.88] font-light tracking-[-0.04em] text-ink/[0.045]">
-            2022–26
-          </span>
-          <span className="mt-1 font-geo text-[10px] font-medium tracking-[0.42em] text-champagne/35 uppercase">
-            GRADUATION ARCHIVE
-          </span>
-        </motion.div>
+        {/* Upper Bright Studio Portrait Stage */}
+        <div className="relative h-[288px] w-full overflow-hidden bg-gradient-to-b from-canvas via-canvas to-alabaster/65">
+          {/* Subtle Top Editorial Folio Marks (Zero Years) */}
+          <div className="pointer-events-none absolute inset-x-4 top-3.5 z-20 flex items-center justify-between font-geo text-[8.5px] font-medium tracking-[0.22em] uppercase">
+            <span className="inline-flex items-center gap-1.5 text-champagne">
+              <span className="h-1.5 w-1.5 rounded-full bg-accent-wine" />
+              <span className="tabular-nums">
+                {String(totalCount).padStart(2, '0')} DẤU ẤN
+              </span>
+            </span>
+            <span className="text-muted/70">HONORS ARCHIVE</span>
+          </div>
 
-        {/* Warm Diffused Champagne Spotlight Directly Behind Graduate */}
-        <div
-          aria-hidden="true"
-          className="pointer-events-none absolute bottom-0 left-1/2 h-[290px] w-[230px] -translate-x-1/2 rounded-full bg-radial from-champagne-soft/50 via-champagne-soft/16 to-transparent blur-2xl"
-        />
+          {/* Architectural Serif Watermark Drifting Softly Behind Portrait */}
+          <motion.div
+            aria-hidden="true"
+            style={{ y: watermarkY }}
+            className="pointer-events-none absolute inset-x-0 top-11 flex flex-col items-center select-none"
+          >
+            <span className="font-serif text-[72px] leading-[0.88] font-light tracking-[0.06em] text-ink/[0.042] uppercase">
+              HONORS
+            </span>
+            <span className="mt-1 font-geo text-[9px] font-medium tracking-[0.44em] text-champagne/38 uppercase">
+              GRADUATION EDITION
+            </span>
+          </motion.div>
 
-        {/* Centered Transparent Cutout Portrait Anchored Cleanly on Bottom Edge */}
-        <motion.div
-          style={{ scale: cutoutScale }}
-          className="pointer-events-none absolute inset-x-0 bottom-0 z-10 flex justify-center origin-bottom select-none"
-        >
-          <img
-            src={getDisplayImageSrc(config.achievementsCutoutImage)}
-            alt={`Chân dung tân cử nhân ${config.graduateName}`}
-            draggable={false}
-            loading="lazy"
-            decoding="async"
-            className="h-[316px] w-auto max-w-[230px] object-contain object-bottom drop-shadow-[0_18px_26px_rgba(26,27,30,0.18)]"
+          {/* Delicate Architectural Arch Niche Framing Behind Cutout Portrait */}
+          <div
+            aria-hidden="true"
+            className="pointer-events-none absolute bottom-0 left-1/2 h-[252px] w-[224px] -translate-x-1/2 rounded-t-full border border-b-0 border-champagne/26 bg-gradient-to-b from-champagne-soft/16 via-transparent to-transparent"
           />
-        </motion.div>
 
-        {/* Soft bottom vignette fade so bottom CTA pill stays crisp against gown */}
-        <div
-          aria-hidden="true"
-          className="pointer-events-none absolute inset-x-0 bottom-0 z-15 h-20 bg-gradient-to-t from-canvas/85 via-canvas/25 to-transparent"
-        />
+          {/* Warm Diffused Champagne Studio Spotlight */}
+          <div
+            aria-hidden="true"
+            className="pointer-events-none absolute bottom-0 left-1/2 h-[240px] w-[220px] -translate-x-1/2 rounded-full bg-radial from-champagne-soft/55 via-champagne-soft/16 to-transparent blur-2xl"
+          />
 
-        {/* 4 Sleek Floating Callout Tags Placed Safely in Outer Corners */}
-        {calloutItems.map((item, idx) => (
-          <motion.button
-            key={`poster-tag-${item.order}`}
-            type="button"
-            onClick={() => openSheet(item.order, 'ALL')}
-            initial={{ opacity: 0, scale: 0.92 }}
-            whileInView={{ opacity: 1, scale: 1 }}
-            viewport={{ once: true, amount: 0.25 }}
-            animate={{ y: [0, idx % 2 === 0 ? -3.5 : 3.5, 0] }}
-            transition={{
-              opacity: { duration: 0.6, delay: 0.12 + idx * 0.08 },
-              scale: { duration: 0.6, delay: 0.12 + idx * 0.08 },
-              y: {
-                duration: 4.8 + idx * 0.4,
-                repeat: Infinity,
-                ease: 'easeInOut',
-                delay: floatDelays[idx],
-              },
-            }}
-            whileTap={{ scale: 0.96 }}
-            className={`absolute z-20 max-w-[132px] cursor-pointer rounded-[10px] border border-champagne/32 bg-canvas/92 px-2.5 py-2 shadow-[0_10px_24px_-12px_rgba(26,27,30,0.22)] backdrop-blur-md transition-colors hover:border-obsidian ${cornerPositions[idx]}`}
+          {/* Centered Transparent Cutout Portrait Anchored Cleanly on Pedestal */}
+          <motion.div
+            style={{ scale: cutoutScale }}
+            className="pointer-events-none absolute inset-x-0 bottom-0 z-10 flex origin-bottom justify-center select-none"
           >
-            <span className="block font-geo text-[8.5px] font-semibold tracking-[0.16em] text-champagne uppercase">
-              {item.shortBadge}
-            </span>
-            <span className="mt-0.5 line-clamp-2 block font-serif text-[12.5px] leading-tight font-normal text-ink">
-              {item.title}
-            </span>
-          </motion.button>
-        ))}
-
-        {/* Bottom-Center Trigger Pill to Open Full 15-Milestone Honor Roll Sheet */}
-        <div className="absolute inset-x-0 bottom-3.5 z-30 flex justify-center px-4">
-          <motion.button
-            type="button"
-            onClick={() => openSheet(undefined, 'ALL')}
-            whileHover={{ y: -1.5, scale: 1.02 }}
-            whileTap={{ scale: 0.97 }}
-            className="cta-sheen inline-flex cursor-pointer items-center gap-1.5 rounded-full bg-obsidian px-4.5 py-2 text-[11px] font-medium text-white shadow-[0_14px_28px_-10px_rgba(26,27,30,0.55)]"
-          >
-            <Sparkles
-              className="h-3.5 w-3.5 text-champagne-soft"
-              strokeWidth={1.7}
+            <img
+              src={getDisplayImageSrc(config.achievementsCutoutImage)}
+              alt={`Chân dung tân cử nhân ${config.graduateName}`}
+              draggable={false}
+              loading="lazy"
+              decoding="async"
+              className="h-[268px] w-auto max-w-[224px] object-contain object-bottom drop-shadow-[0_18px_28px_rgba(26,27,30,0.18)]"
             />
-            <span>
-              {extraCount > 0
-                ? `+${extraCount} dấu ấn khác · Xem đủ ${totalCount}`
-                : `Xem chi tiết ${totalCount} dấu ấn`}
-            </span>
-            <ArrowUpRight className="h-3.5 w-3.5 text-champagne-soft" />
-          </motion.button>
+          </motion.div>
         </div>
+
+        {/* Obsidian Velvet Honor Pedestal Crowning #01 Achievement */}
+        {heroHonor && (
+          <div className="cta-sheen relative border-t border-champagne/38 bg-obsidian px-4 py-4.5 text-center">
+            <p className="font-geo text-[8.5px] font-semibold tracking-[0.26em] text-champagne-soft/85 uppercase">
+              01 · {heroHonor.categoryLabel}
+            </p>
+            <div className="mt-2 flex items-center justify-center gap-2.5">
+              <LaurelBranch />
+              <h3 className="font-serif text-[23px] leading-tight font-light tracking-[0.01em] text-white">
+                {heroHonor.title}
+              </h3>
+              <LaurelBranch mirrored />
+            </div>
+            {heroHonor.detail.trim() && (
+              <p className="mt-1.5 text-[11.5px] font-light text-white/70">
+                {heroHonor.detail}
+              </p>
+            )}
+          </div>
+        )}
       </motion.div>
 
-      {/* Compact Editorial Motto Footnote */}
+      {/* ACT 2: Featured Champagne-Trimmed Spotlight Card (#02 — Scholarships) */}
+      {featuredHonor && (
+        <motion.article
+          initial={{ opacity: 0, y: 16 }}
+          whileInView={{ opacity: 1, y: 0 }}
+          viewport={{ once: true, amount: 0.25 }}
+          transition={{ duration: 0.75, ease: EASE_CINEMA }}
+          className="relative mt-3.5 overflow-hidden rounded-[16px] border border-champagne/40 bg-canvas px-4.5 py-4 text-left shadow-[0_14px_34px_-24px_rgba(26,27,30,0.2)]"
+        >
+          {/* Left vertical champagne ribbon accent */}
+          <span
+            aria-hidden="true"
+            className="absolute inset-y-3 left-0 w-[3px] rounded-r-full bg-gradient-to-b from-champagne via-champagne/75 to-champagne-soft/30"
+          />
+
+          {/* Decorative folio watermark */}
+          <span
+            aria-hidden="true"
+            className="pointer-events-none absolute top-2.5 right-4 font-serif text-[42px] leading-none font-light italic text-champagne/18 tabular-nums select-none"
+          >
+            02
+          </span>
+
+          <div className="relative pr-10">
+            <p className="inline-flex items-center gap-1.5 font-geo text-[8.5px] font-semibold tracking-[0.2em] text-champagne uppercase">
+              <Sparkles className="h-3 w-3" strokeWidth={1.7} />
+              <span>{featuredHonor.categoryLabel}</span>
+            </p>
+            <h3 className="mt-1 font-serif text-[19.5px] leading-snug font-normal text-ink">
+              {featuredHonor.title}
+            </h3>
+          </div>
+
+          {featuredHonor.detailChips.length > 0 ? (
+            <div className="relative mt-3 flex flex-wrap gap-1.5">
+              {featuredHonor.detailChips.map((chip) => (
+                <span
+                  key={chip}
+                  className="inline-flex items-center gap-1.5 rounded-full border border-champagne/42 bg-alabaster px-2.5 py-1 font-geo text-[10.5px] font-medium text-ink/90 shadow-[0_2px_8px_-6px_rgba(26,27,30,0.18)]"
+                >
+                  <span
+                    aria-hidden="true"
+                    className="h-1 w-1 rounded-full bg-champagne"
+                  />
+                  <span>{chip}</span>
+                </span>
+              ))}
+            </div>
+          ) : (
+            featuredHonor.detail.trim() && (
+              <p className="mt-1.5 text-[12px] leading-relaxed font-light text-muted">
+                {featuredHonor.detail}
+              </p>
+            )
+          )}
+        </motion.article>
+      )}
+
+      {/* ACT 3: Museum-Catalog Editorial Honor Ledger (#03–#07) */}
+      {ledgerHonors.length > 0 && (
+        <motion.div
+          initial={{ opacity: 0, y: 16 }}
+          whileInView={{ opacity: 1, y: 0 }}
+          viewport={{ once: true, amount: 0.12 }}
+          transition={{ duration: 0.8, ease: EASE_CINEMA }}
+          className="mt-3.5 overflow-hidden rounded-[16px] border border-ink/8 bg-canvas text-left shadow-[0_14px_34px_-24px_rgba(26,27,30,0.16)]"
+        >
+          {/* Subtle Exhibition Index Header */}
+          <div className="flex items-center justify-between border-b border-ink/8 bg-alabaster/55 px-4.5 py-2.5">
+            <span className="font-geo text-[8.5px] font-semibold tracking-[0.22em] text-muted uppercase">
+              Vinh danh & Hành trình cống hiến
+            </span>
+            <span className="font-serif text-[12px] italic text-champagne tabular-nums">
+              03 — {String(totalCount).padStart(2, '0')}
+            </span>
+          </div>
+
+          <ul className="divide-y divide-ink/8">
+            {ledgerHonors.map((item, idx) => {
+              const isActive = activeOrder === item.order
+              return (
+                <motion.li
+                  key={`honor-row-${item.order}`}
+                  initial={{ opacity: 0, y: 12 }}
+                  whileInView={{ opacity: 1, y: 0 }}
+                  viewport={{ once: true, amount: 0.25 }}
+                  transition={{
+                    duration: 0.55,
+                    delay: idx * 0.05,
+                    ease: EASE_CINEMA,
+                  }}
+                >
+                  <button
+                    type="button"
+                    onClick={() => handleToggleRow(item.order)}
+                    aria-pressed={isActive}
+                    className={`group relative flex w-full cursor-pointer items-start gap-3 px-4.5 py-3.5 text-left transition-colors duration-200 focus:outline-none ${
+                      isActive
+                        ? 'bg-alabaster/85'
+                        : 'bg-canvas hover:bg-alabaster/45'
+                    }`}
+                  >
+                    {/* Animated Left Accent Bar When Spotlighted */}
+                    <span
+                      aria-hidden="true"
+                      className={`absolute inset-y-2.5 left-0 w-[2.5px] rounded-r-full transition-all duration-300 ${
+                        isActive
+                          ? 'bg-accent-wine opacity-100'
+                          : 'bg-champagne opacity-0 group-hover:opacity-60'
+                      }`}
+                    />
+
+                    {/* Editorial Folio Number */}
+                    <span
+                      className={`mt-0.5 w-6 shrink-0 font-serif text-[18px] leading-none font-light italic tabular-nums transition-colors ${
+                        isActive || item.isCityHonor
+                          ? 'text-accent-wine'
+                          : 'text-champagne'
+                      }`}
+                    >
+                      {String(item.order).padStart(2, '0')}
+                    </span>
+
+                    <div className="min-w-0 flex-1">
+                      {/* Category Micro-Eyebrow (Zero Years) */}
+                      <div className="flex items-center gap-1.5">
+                        {item.isCityHonor && (
+                          <span
+                            aria-hidden="true"
+                            className="h-1.5 w-1.5 shrink-0 rounded-full bg-accent-wine"
+                          />
+                        )}
+                        <span
+                          className={`font-geo text-[8.5px] font-semibold tracking-[0.18em] uppercase ${
+                            item.isCityHonor
+                              ? 'text-accent-wine/90'
+                              : 'text-champagne'
+                          }`}
+                        >
+                          {item.categoryLabel}
+                        </span>
+                      </div>
+
+                      {/* Official Honor Title */}
+                      <p className="mt-1 font-serif text-[16px] leading-[1.36] font-normal text-ink">
+                        {item.title}
+                      </p>
+
+                      {/* Multi-Org / Multi-Campaign Chips OR Concise Organization Line */}
+                      {item.detailChips.length > 0 ? (
+                        <div className="mt-2 flex flex-wrap gap-1.5">
+                          {item.detailChips.map((chip) => (
+                            <span
+                              key={chip}
+                              className="inline-flex items-center rounded-full border border-ink/10 bg-alabaster px-2.5 py-0.5 text-[10.5px] font-normal text-ink/82"
+                            >
+                              {chip}
+                            </span>
+                          ))}
+                        </div>
+                      ) : (
+                        item.detail.trim() && (
+                          <p className="mt-1 flex items-center gap-1.5 text-[11.5px] leading-relaxed font-light text-muted">
+                            <span
+                              aria-hidden="true"
+                              className="inline-block h-px w-3 shrink-0 bg-champagne/75"
+                            />
+                            <span>{item.detail}</span>
+                          </p>
+                        )
+                      )}
+                    </div>
+                  </button>
+                </motion.li>
+              )
+            })}
+          </ul>
+        </motion.div>
+      )}
+
+      {/* Editorial Motto Footnote */}
       {config.achievementsQuote.trim() && (
         <motion.p
           initial={{ opacity: 0, y: 10 }}
@@ -258,152 +452,6 @@ export function AchievementsSpread() {
           “{config.achievementsQuote}”
         </motion.p>
       )}
-
-      {/* Full-Screen / Bottom-Sheet Honor Roll Modal (all 15+ milestones with year filters) */}
-      <AnimatePresence>
-        {isSheetOpen && (
-          <motion.div
-            role="dialog"
-            aria-modal="true"
-            aria-label={`Trọn bộ ${totalCount} thành tích và dấu ấn 4 năm`}
-            initial={{ opacity: 0 }}
-            animate={{ opacity: 1 }}
-            exit={{ opacity: 0 }}
-            transition={{ duration: 0.22 }}
-            onClick={() => setIsSheetOpen(false)}
-            className="fixed inset-0 z-50 flex items-end justify-center bg-black/55 backdrop-blur-[3px] sm:items-center sm:p-4"
-          >
-            <motion.div
-              initial={{ y: 48, opacity: 0 }}
-              animate={{ y: 0, opacity: 1 }}
-              exit={{ y: 36, opacity: 0 }}
-              transition={{ duration: 0.34, ease: EASE_CINEMA }}
-              onClick={(e) => e.stopPropagation()}
-              className="relative flex max-h-[86dvh] w-full max-w-[430px] flex-col overflow-hidden rounded-t-[20px] bg-canvas text-left shadow-2xl sm:rounded-[16px]"
-            >
-              {/* Sticky Sheet Header + Year Filter Pills */}
-              <div className="shrink-0 border-b border-ink/8 bg-canvas px-5 pt-5 pb-3.5">
-                <div className="flex items-start justify-between gap-3">
-                  <div>
-                    <p className="inline-flex items-center gap-1.5 font-geo text-[9.5px] font-medium tracking-[0.24em] text-champagne uppercase">
-                      <Award className="h-3 w-3" strokeWidth={1.7} />
-                      <span>HONOR ROLL · 2022 – 2026</span>
-                    </p>
-                    <h3 className="mt-1 font-serif text-[23px] leading-tight font-light text-ink">
-                      Trọn bộ {totalCount} dấu ấn
-                    </h3>
-                  </div>
-
-                  <button
-                    type="button"
-                    onClick={() => setIsSheetOpen(false)}
-                    aria-label="Đóng bảng thành tích"
-                    className="flex h-8 w-8 shrink-0 cursor-pointer items-center justify-center rounded-full bg-alabaster text-muted transition-colors hover:bg-ink/10 hover:text-ink"
-                  >
-                    <X className="h-4 w-4" strokeWidth={1.7} />
-                  </button>
-                </div>
-
-                {yearTabs.length > 1 && (
-                  <div
-                    role="tablist"
-                    aria-label="Lọc thành tích theo năm"
-                    className="no-scrollbar mt-3.5 flex gap-1.5 overflow-x-auto pb-0.5"
-                  >
-                    <button
-                      type="button"
-                      role="tab"
-                      aria-selected={activeYearTab === 'ALL'}
-                      onClick={() => setSelectedYear('ALL')}
-                      className={`shrink-0 cursor-pointer rounded-full px-3 py-1 font-geo text-[10.5px] font-medium transition-colors tabular-nums ${
-                        activeYearTab === 'ALL'
-                          ? 'bg-obsidian text-champagne-soft'
-                          : 'border border-ink/12 bg-alabaster text-muted hover:text-ink'
-                      }`}
-                    >
-                      Tất cả ({totalCount})
-                    </button>
-
-                    {yearTabs.map((yr) => {
-                      const yrCount = indexedItems.filter(
-                        (item) => item.extractedYear === yr,
-                      ).length
-                      const active = activeYearTab === yr
-                      return (
-                        <button
-                          key={yr}
-                          type="button"
-                          role="tab"
-                          aria-selected={active}
-                          onClick={() => setSelectedYear(yr)}
-                          className={`shrink-0 cursor-pointer rounded-full px-3 py-1 font-geo text-[10.5px] font-medium transition-colors tabular-nums ${
-                            active
-                              ? 'bg-obsidian text-champagne-soft'
-                              : 'border border-ink/12 bg-alabaster text-muted hover:text-ink'
-                          }`}
-                        >
-                          {yr} · {yrCount}
-                        </button>
-                      )
-                    })}
-                  </div>
-                )}
-              </div>
-
-              {/* Scrollable Clean Editorial Ledger of All 15+ Milestones */}
-              <div className="min-h-0 flex-1 overflow-y-auto px-5 py-2">
-                <ul className="divide-y divide-ink/8">
-                  {sheetItems.map((item) => {
-                    const isHighlighted = highlightedOrder === item.order
-                    return (
-                      <li
-                        key={`sheet-ach-${item.order}`}
-                        className={`flex items-start gap-3 py-3.5 transition-colors ${
-                          isHighlighted
-                            ? '-mx-3 rounded-[10px] bg-alabaster px-3'
-                            : ''
-                        }`}
-                      >
-                        <span
-                          className={`mt-0.5 w-6 shrink-0 font-serif text-[16px] italic tabular-nums ${
-                            isHighlighted ? 'text-accent-wine' : 'text-champagne'
-                          }`}
-                        >
-                          {String(item.order).padStart(2, '0')}
-                        </span>
-                        <div className="min-w-0 flex-1">
-                          <span className="font-geo text-[8.5px] font-semibold tracking-[0.16em] text-champagne uppercase">
-                            {item.year}
-                          </span>
-                          <p className="mt-0.5 font-serif text-[16.5px] leading-snug font-normal text-ink">
-                            {item.title}
-                          </p>
-                          {item.detail && (
-                            <p className="mt-0.5 text-[11.5px] leading-relaxed font-light text-muted">
-                              {item.detail}
-                            </p>
-                          )}
-                        </div>
-                      </li>
-                    )
-                  })}
-                </ul>
-              </div>
-
-              {/* Clean Footer Bar */}
-              <div className="shrink-0 border-t border-ink/8 bg-alabaster/70 px-5 py-3 text-center">
-                <button
-                  type="button"
-                  onClick={() => setIsSheetOpen(false)}
-                  className="w-full cursor-pointer rounded-full bg-obsidian py-2.5 font-geo text-[10.5px] font-medium tracking-[0.18em] text-white uppercase hover:opacity-92"
-                >
-                  Đóng lại
-                </button>
-              </div>
-            </motion.div>
-          </motion.div>
-        )}
-      </AnimatePresence>
     </section>
   )
 }

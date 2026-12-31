@@ -469,20 +469,20 @@ export function HostContentEditor({
         const parts = line.split('|').map((p) => p.trim())
         if (parts.length >= 3) {
           return {
-            year: parts[0] || '2026',
+            year: parts[0] || 'DẤU ẤN TIÊU BIỂU',
             title: parts[1] || parts[0],
             detail: parts.slice(2).join(' · '),
           }
         }
         if (parts.length === 2) {
           return {
-            year: parts[0] || '2026',
+            year: parts[0] || 'DẤU ẤN TIÊU BIỂU',
             title: parts[1],
             detail: '',
           }
         }
         return {
-          year: '2026 · DẤU ẤN',
+          year: 'DẤU ẤN TIÊU BIỂU',
           title: parts[0],
           detail: '',
         }
@@ -1039,8 +1039,9 @@ export function HostContentEditor({
         <div className="space-y-2">
           <div className="flex flex-wrap items-center justify-between gap-2">
             <span className={LABEL_CLASS}>
-              Danh sách thành tích ({draft.achievements.length} mục — 4 mục đầu
-              hiện nổi quanh ảnh tách nền)
+              Danh sách thành tích ({draft.achievements.length} mục — mục 01
+              hiện nổi trên bệ vinh danh, mục 02 hiện thẻ học bổng nổi bật; dùng
+              dấu · ở ô mô tả để tách thành thẻ nhỏ)
             </span>
             <button
               type="button"
@@ -1058,9 +1059,13 @@ export function HostContentEditor({
               <p className="text-[11px] leading-relaxed text-muted">
                 Mỗi thành tích 1 dòng theo mẫu:{' '}
                 <strong className="font-medium text-ink">
-                  Năm · Nhãn | Tên thành tích | Mô tả ngắn
+                  Nhãn danh mục | Tên thành tích | Chi tiết / Đơn vị
                 </strong>{' '}
-                (ví dụ: <em>2025 · Giải thưởng | Giải Nhất NCKH | Cấp Trường</em>
+                (ví dụ:{' '}
+                <em>
+                  BẰNG KHEN CẤP THÀNH PHỐ | Bằng khen Thanh niên tiêu biểu | Hội
+                  LHTN Việt Nam Thành phố
+                </em>
                 ).
               </p>
               <textarea
@@ -1088,12 +1093,42 @@ export function HostContentEditor({
             </div>
           )}
 
-          <div className="max-h-[420px] space-y-2 overflow-y-auto pr-1">
+          <div className="space-y-2">
             {draft.achievements.map((item, idx) => (
               <div
                 key={`ach-edit-${idx}`}
-                className="grid grid-cols-[24px_1fr_auto] items-start gap-2 rounded-[8px] border border-ink/8 bg-alabaster/50 p-2.5"
+                className="grid grid-cols-[auto_24px_1fr_auto] items-start gap-2 rounded-[8px] border border-ink/8 bg-alabaster/50 p-2.5"
               >
+                <div className="mt-0.5 flex flex-col gap-0.5">
+                  <button
+                    type="button"
+                    disabled={idx === 0}
+                    onClick={() =>
+                      updateField(
+                        'achievements',
+                        moveArrayItem(draft.achievements, idx, idx - 1),
+                      )
+                    }
+                    aria-label={`Đưa thành tích ${idx + 1} lên trước`}
+                    className="flex h-5 w-5 cursor-pointer items-center justify-center rounded border border-ink/10 bg-canvas text-muted hover:border-champagne hover:text-ink disabled:cursor-not-allowed disabled:opacity-30"
+                  >
+                    <ChevronUp className="h-3 w-3" />
+                  </button>
+                  <button
+                    type="button"
+                    disabled={idx === draft.achievements.length - 1}
+                    onClick={() =>
+                      updateField(
+                        'achievements',
+                        moveArrayItem(draft.achievements, idx, idx + 1),
+                      )
+                    }
+                    aria-label={`Đưa thành tích ${idx + 1} xuống sau`}
+                    className="flex h-5 w-5 cursor-pointer items-center justify-center rounded border border-ink/10 bg-canvas text-muted hover:border-champagne hover:text-ink disabled:cursor-not-allowed disabled:opacity-30"
+                  >
+                    <ChevronDown className="h-3 w-3" />
+                  </button>
+                </div>
                 <span className="mt-1 font-serif text-[13px] italic text-champagne tabular-nums">
                   {String(idx + 1).padStart(2, '0')}
                 </span>
@@ -1101,9 +1136,9 @@ export function HostContentEditor({
                   <div className="grid grid-cols-1 gap-1.5 sm:grid-cols-2">
                     <input
                       type="text"
-                      aria-label={`Năm hoặc nhãn thành tích ${idx + 1}`}
+                      aria-label={`Nhãn danh mục thành tích ${idx + 1}`}
                       value={item.year}
-                      placeholder="VD: 2026 · TỐT NGHIỆP"
+                      placeholder="VD: HỌC BỔNG TIÊU BIỂU"
                       onChange={(e) => {
                         const next = draft.achievements.map((a, i) =>
                           i === idx ? { ...a, year: e.target.value } : a,
@@ -1130,7 +1165,7 @@ export function HostContentEditor({
                     type="text"
                     aria-label={`Mô tả thành tích ${idx + 1}`}
                     value={item.detail}
-                    placeholder="Ghi chú ngắn gọn..."
+                    placeholder="Đơn vị trao tặng hoặc danh sách ngăn cách bằng ·"
                     onChange={(e) => {
                       const next = draft.achievements.map((a, i) =>
                         i === idx ? { ...a, detail: e.target.value } : a,
@@ -1165,9 +1200,9 @@ export function HostContentEditor({
               updateField('achievements', [
                 ...draft.achievements,
                 {
-                  year: '2026 · DẤU ẤN',
+                  year: 'DẤU ẤN TIÊU BIỂU',
                   title: 'Thành tích mới',
-                  detail: 'Mô tả ngắn gọn kỷ niệm hoặc giải thưởng...',
+                  detail: 'Đơn vị trao tặng hoặc chi tiết ngắn gọn...',
                 },
               ])
             }
