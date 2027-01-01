@@ -239,9 +239,13 @@ export function FloatingActionBar({
           exit={{ y: 72, opacity: 0, scale: 0.96 }}
           transition={{ duration: 0.28, ease: [0.22, 1, 0.36, 1] }}
           style={{
-            bottom: 'calc(env(safe-area-inset-bottom, 0px) + 22px)',
+            bottom: 'calc(env(safe-area-inset-bottom, 0px) + 20px)',
           }}
-          className="pointer-events-none fixed inset-x-3.5 z-40 mx-auto max-w-[402px] will-change-transform"
+          className={
+            isShareOpen
+              ? 'pointer-events-none fixed inset-x-3.5 z-40 mx-auto max-w-[396px] will-change-transform'
+              : 'pointer-events-none fixed right-0 left-0 z-40 mx-auto flex w-fit max-w-[min(68vw,272px)] flex-col items-center will-change-transform'
+          }
         >
       {/* Share Link & Live QR Popover */}
       <AnimatePresence>
@@ -253,7 +257,7 @@ export function FloatingActionBar({
             animate={{ opacity: 1, y: 0, scale: 1 }}
             exit={{ opacity: 0, y: 12, scale: 0.96 }}
             transition={{ duration: 0.25 }}
-            className="pointer-events-auto mb-2.5 rounded-[14px] border border-ink/10 bg-canvas/96 p-4 text-left text-ink shadow-[0_18px_42px_-14px_rgba(26,27,30,0.34)] backdrop-blur-xl"
+            className="pointer-events-auto mb-2.5 w-full rounded-[14px] border border-ink/10 bg-canvas/96 p-4 text-left text-ink shadow-[0_18px_42px_-14px_rgba(26,27,30,0.34)] backdrop-blur-xl"
           >
             <div className="flex items-center justify-between gap-2">
               <div>
@@ -325,7 +329,7 @@ export function FloatingActionBar({
             animate={{ opacity: 1, y: 0, scale: 1 }}
             exit={{ opacity: 0, y: 4, scale: 0.94 }}
             transition={{ duration: 0.25 }}
-            className="mb-2 flex justify-end pr-16"
+            className="mb-2 flex justify-center"
           >
             <span className="rounded-full border border-champagne-soft/45 bg-obsidian/85 px-3 py-1 font-geo text-[10.5px] font-medium text-champagne-soft shadow-md backdrop-blur-md tabular-nums">
               {cheerCount} lời chúc mừng đã gửi
@@ -342,7 +346,7 @@ export function FloatingActionBar({
             animate={{ opacity: 1, y: 0 }}
             exit={{ opacity: 0, y: 8 }}
             transition={{ duration: 0.3 }}
-            className={`${isBarHidden ? 'pointer-events-none' : 'pointer-events-auto'} mb-2.5 flex items-center justify-between gap-2`}
+            className="pointer-events-auto mb-2 flex w-full items-center justify-center gap-1.5"
           >
             <AnimatePresence mode="wait">
               <motion.button
@@ -353,7 +357,7 @@ export function FloatingActionBar({
                 animate={{ opacity: 1, y: 0 }}
                 exit={{ opacity: 0, y: -6 }}
                 transition={{ duration: 0.35 }}
-                className="max-w-[310px] cursor-pointer truncate rounded-full border border-white/50 bg-obsidian/74 px-3.5 py-1.5 text-left text-[11.5px] text-white/95 shadow-md backdrop-blur-md"
+                className="min-w-0 flex-1 cursor-pointer truncate rounded-full border border-white/50 bg-obsidian/74 px-3 py-1.5 text-left text-[11px] text-white/95 shadow-md backdrop-blur-md"
               >
                 <span className="font-medium text-champagne-soft">
                   {currentWish.author}:
@@ -374,10 +378,8 @@ export function FloatingActionBar({
         )}
       </AnimatePresence>
 
-      {/* Glassmorphic Bottom Control Pill Bar */}
-      <div
-        className={`${isBarHidden ? 'pointer-events-none' : 'pointer-events-auto'} relative flex items-center gap-2 rounded-full border border-white/45 bg-obsidian/78 p-1.5 shadow-[0_12px_32px_-8px_rgba(0,0,0,0.4)] backdrop-blur-lg`}
-      >
+      {/* Compact Glassmorphic Bottom Control Pill (< 68% viewport width to preserve Safari Liquid Glass) */}
+      <div className="pointer-events-auto relative mx-auto flex w-fit items-center gap-1.5 rounded-full border border-white/45 bg-obsidian/80 p-1.5 shadow-[0_12px_30px_-8px_rgba(0,0,0,0.42)] backdrop-blur-lg">
         {/* Main RSVP & Guestbook Pill Trigger */}
         <button
           type="button"
@@ -385,13 +387,13 @@ export function FloatingActionBar({
             setIsShareOpen(false)
             onOpenRsvp()
           }}
-          className="flex flex-1 cursor-pointer items-center gap-2 rounded-full bg-white/14 px-4 py-2.5 text-left text-[12px] font-normal text-white/95 transition-colors hover:bg-white/22"
+          className="flex cursor-pointer items-center gap-1.5 rounded-full bg-white/14 px-3 py-2 text-left text-[11.5px] font-normal whitespace-nowrap text-white/95 transition-colors hover:bg-white/22"
         >
           <MessageSquareHeart
             className="h-3.5 w-3.5 shrink-0 text-champagne-soft"
             strokeWidth={1.7}
           />
-          <span className="truncate">Xác nhận & ký lưu bút...</span>
+          <span>Xác nhận dự lễ</span>
         </button>
 
         {/* Champagne Confetti + Floating Heart Celebration Button */}
@@ -426,9 +428,9 @@ export function FloatingActionBar({
             onClick={handleCelebrateHeart}
             aria-label="Thả tim & pháo kim tuyến chúc mừng"
             title="Thả tim chúc mừng"
-            className="flex h-9 w-9 cursor-pointer items-center justify-center rounded-full bg-white/12 text-champagne-soft transition-colors hover:bg-white/22 active:scale-90"
+            className="flex h-8 w-8 cursor-pointer items-center justify-center rounded-full bg-white/12 text-champagne-soft transition-colors hover:bg-white/22 active:scale-90"
           >
-            <Heart className="h-4 w-4" strokeWidth={1.7} />
+            <Heart className="h-3.5 w-3.5" strokeWidth={1.7} />
           </button>
         </div>
 
@@ -438,9 +440,9 @@ export function FloatingActionBar({
           onClick={() => downloadCeremonyIcs(config)}
           aria-label="Lưu vào lịch hẹn"
           title="Lưu vào lịch hẹn"
-          className="flex h-9 w-9 cursor-pointer items-center justify-center rounded-full bg-white/12 text-white/90 transition-colors hover:bg-white/22 active:scale-92"
+          className="flex h-8 w-8 cursor-pointer items-center justify-center rounded-full bg-white/12 text-white/90 transition-colors hover:bg-white/22 active:scale-92"
         >
-          <CalendarPlus className="h-4 w-4" strokeWidth={1.6} />
+          <CalendarPlus className="h-3.5 w-3.5" strokeWidth={1.6} />
         </button>
 
         {/* Share Link & QR Toggle */}
@@ -450,13 +452,13 @@ export function FloatingActionBar({
           aria-expanded={isShareOpen}
           aria-label="Chia sẻ đường dẫn thiệp mời"
           title="Chia sẻ đường dẫn & mã QR"
-          className={`flex h-9 w-9 cursor-pointer items-center justify-center rounded-full transition-colors active:scale-92 ${
+          className={`flex h-8 w-8 cursor-pointer items-center justify-center rounded-full transition-colors active:scale-92 ${
             isShareOpen
               ? 'bg-champagne text-white'
               : 'bg-white/12 text-white/90 hover:bg-white/22'
           }`}
         >
-          <Link2 className="h-4 w-4" strokeWidth={1.6} />
+          <Link2 className="h-3.5 w-3.5" strokeWidth={1.6} />
         </button>
       </div>
         </motion.div>
