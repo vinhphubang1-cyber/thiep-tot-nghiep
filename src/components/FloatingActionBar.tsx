@@ -78,16 +78,67 @@ export function FloatingActionBar({
   const [isShareOpen, setIsShareOpen] = useState(false)
   const [shareQrUrl, setShareQrUrl] = useState('')
   const [copied, setCopied] = useState(false)
+  const [isBarHidden, setIsBarHidden] = useState(false)
 
   const heartIdRef = useRef(0)
   const cheerTimerRef = useRef<number | null>(null)
+  const lastScrollYRef = useRef(0)
+  const directionAccumRef = useRef(0)
+  const lastDirectionRef = useRef<'up' | 'down' | null>(null)
+  const isShareOpenRef = useRef(false)
 
   const verifiedCode = inviteCode?.trim() || ''
 
   useEffect(() => {
-    const onScroll = () => {
-      setHasScrolledPastHero(window.scrollY > 120)
+    isShareOpenRef.current = isShareOpen
+    if (isShareOpen) {
+      setIsBarHidden(false)
     }
+  }, [isShareOpen])
+
+  useEffect(() => {
+    const getClampedScrollY = () => {
+      const maxScroll = Math.max(
+        0,
+        document.documentElement.scrollHeight - window.innerHeight,
+      )
+      return Math.max(0, Math.min(window.scrollY, maxScroll))
+    }
+
+    lastScrollYRef.current = getClampedScrollY()
+
+    const onScroll = () => {
+      const currentY = getClampedScrollY()
+      setHasScrolledPastHero(currentY > 120)
+
+      // Keep bar visible at the top of the invitation or while Share/QR popover is open
+      if (currentY <= 48 || isShareOpenRef.current) {
+        setIsBarHidden(false)
+        directionAccumRef.current = 0
+        lastDirectionRef.current = null
+        lastScrollYRef.current = currentY
+        return
+      }
+
+      const delta = currentY - lastScrollYRef.current
+      lastScrollYRef.current = currentY
+      if (Math.abs(delta) < 1) return
+
+      const dir: 'up' | 'down' = delta > 0 ? 'down' : 'up'
+      if (lastDirectionRef.current !== dir) {
+        lastDirectionRef.current = dir
+        directionAccumRef.current = Math.abs(delta)
+      } else {
+        directionAccumRef.current += Math.abs(delta)
+      }
+
+      if (dir === 'down' && directionAccumRef.current >= 14 && currentY > 64) {
+        setIsBarHidden(true)
+      } else if (dir === 'up' && directionAccumRef.current >= 10) {
+        setIsBarHidden(false)
+      }
+    }
+
     onScroll()
     window.addEventListener('scroll', onScroll, { passive: true })
     return () => window.removeEventListener('scroll', onScroll)
@@ -179,7 +230,23 @@ export function FloatingActionBar({
   const currentWish = wishes[activeWishIndex]
 
   return (
-    <div className="pointer-events-none fixed inset-x-0 bottom-0 z-40 mx-auto w-full max-w-[430px] px-3.5 pb-4">
+    <motion.div
+      initial={false}
+      animate={
+        isBarHidden
+          ? { y: 120, opacity: 0, scale: 0.96 }
+          : { y: 0, opacity: 1, scale: 1 }
+      }
+      transition={
+        isBarHidden
+          ? { duration: 0.26, ease: [0.32, 0.72, 0, 1] }
+          : { duration: 0.34, ease: [0.22, 1, 0.36, 1] }
+      }
+      style={{
+        paddingBottom: 'calc(env(safe-area-inset-bottom, 0px) + 14px)',
+      }}
+      className="pointer-events-none fixed inset-x-0 bottom-0 z-40 mx-auto w-full max-w-[430px] px-3.5 will-change-transform"
+    >
       {/* Share Link & Live QR Popover */}
       <AnimatePresence>
         {isShareOpen && (
@@ -279,7 +346,7 @@ export function FloatingActionBar({
             animate={{ opacity: 1, y: 0 }}
             exit={{ opacity: 0, y: 8 }}
             transition={{ duration: 0.3 }}
-            className="pointer-events-auto mb-2.5 flex items-center justify-between gap-2"
+            className={`${isBarHidden ? 'pointer-events-none' : 'pointer-events-auto'} mb-2.5 flex items-center justify-between gap-2`}
           >
             <AnimatePresence mode="wait">
               <motion.button
@@ -312,7 +379,9 @@ export function FloatingActionBar({
       </AnimatePresence>
 
       {/* Glassmorphic Bottom Control Pill Bar */}
-      <div className="pointer-events-auto relative flex items-center gap-2 rounded-full border border-white/45 bg-obsidian/78 p-1.5 shadow-[0_12px_32px_-8px_rgba(0,0,0,0.4)] backdrop-blur-lg">
+      <div
+        className={`${isBarHidden ? 'pointer-events-none' : 'pointer-events-auto'} relative flex items-center gap-2 rounded-full border border-white/45 bg-obsidian/78 p-1.5 shadow-[0_12px_32px_-8px_rgba(0,0,0,0.4)] backdrop-blur-lg`}
+      >
         {/* Main RSVP & Guestbook Pill Trigger */}
         <button
           type="button"
@@ -394,6 +463,6 @@ export function FloatingActionBar({
           <Link2 className="h-4 w-4" strokeWidth={1.6} />
         </button>
       </div>
-    </div>
+    </motion.div>
   )
 }

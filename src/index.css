@@ -20,19 +20,26 @@
 @layer base {
   html {
     scroll-behavior: smooth;
-    background-color: #EFECE8;
+    background-color: #FFFFFF;
     font-variant-numeric: lining-nums;
   }
 
   body {
     margin: 0;
-    background-color: #EFECE8;
+    background-color: #FFFFFF;
     color: #1E1F23;
     font-family: "Manrope", system-ui, -apple-system, sans-serif;
     font-variant-numeric: lining-nums;
     -webkit-font-smoothing: antialiased;
     -moz-osx-font-smoothing: grayscale;
-    overflow-x: hidden;
+    overflow-x: clip;
+  }
+
+  @media (min-width: 640px) {
+    html,
+    body {
+      background-color: #EFECE8;
+    }
   }
 }
 

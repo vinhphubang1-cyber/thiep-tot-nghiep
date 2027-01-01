@@ -56,7 +56,12 @@ export function ClosingPortrait() {
           />
 
           {/* Mature Closing Typography anchored cleanly in the lower dark blazer zone below HUB & head */}
-          <div className="absolute inset-x-0 bottom-0 px-7 pb-[84px] text-center text-white">
+          <div
+            style={{
+              paddingBottom: 'calc(env(safe-area-inset-bottom, 0px) + 84px)',
+            }}
+            className="absolute inset-x-0 bottom-0 px-7 text-center text-white"
+          >
             <motion.p
               initial={{ opacity: 0, y: 20, scale: 0.96 }}
               whileInView={{ opacity: 1, y: 0, scale: 1 }}

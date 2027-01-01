@@ -110,7 +110,10 @@ export function MusicToggle({
   }, [isAutoScrolling])
 
   return (
-    <div className="fixed top-4 right-4 z-40 flex flex-col items-end gap-2.5 sm:right-[max(1rem,calc(50%-215px+1rem))]">
+    <div
+      style={{ top: 'calc(env(safe-area-inset-top, 0px) + 16px)' }}
+      className="fixed right-4 z-40 flex flex-col items-end gap-2.5 sm:right-[max(1rem,calc(50%-215px+1rem))]"
+    >
       {/* Music button + clickable sliding song title pill */}
       <div className="relative flex items-center justify-end">
         <AnimatePresence mode="wait">

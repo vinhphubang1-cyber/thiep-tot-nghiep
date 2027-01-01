@@ -268,8 +268,8 @@ function MainInvitationApp() {
     <div
       className={
         hasEntered
-          ? 'min-h-[100dvh] w-full bg-stage sm:py-6'
-          : 'h-[100dvh] w-full overflow-hidden bg-stage sm:py-6'
+          ? 'min-h-[100dvh] w-full bg-canvas sm:bg-stage sm:py-6'
+          : 'h-[100dvh] w-full overflow-hidden bg-canvas sm:bg-stage sm:py-6'
       }
     >
       {/* Luminous Opening Screen parting smoothly like a hardcover book */}

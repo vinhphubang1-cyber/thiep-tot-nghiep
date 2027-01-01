@@ -43,7 +43,7 @@ export function IntroCurtain({
   return (
     <div
       aria-label="Màn hình mở thiệp cá nhân hóa"
-      className="fixed inset-0 z-50 mx-auto h-[100dvh] w-full max-w-[430px] overflow-hidden"
+      className="fixed inset-0 z-50 mx-auto w-full max-w-[430px] overflow-hidden"
     >
       {/* Left Hardcover Split Door (seamless when closed, crisp champagne edge only while parting) */}
       <motion.div
@@ -128,7 +128,8 @@ export function IntroCurtain({
             initial={{ opacity: 0, y: -10 }}
             animate={{ opacity: 1, y: 0 }}
             transition={{ duration: 0.85, delay: 0.12, ease: EASE_CINEMA }}
-            className="absolute inset-x-0 top-5 flex items-center justify-between px-6 font-geo text-[9.5px] font-medium tracking-[0.28em] text-white/95 uppercase drop-shadow-[0_1px_4px_rgba(0,0,0,0.25)]"
+            style={{ top: 'calc(env(safe-area-inset-top, 0px) + 16px)' }}
+            className="absolute inset-x-0 flex items-center justify-between px-6 font-geo text-[9.5px] font-medium tracking-[0.28em] text-white/95 uppercase drop-shadow-[0_1px_4px_rgba(0,0,0,0.25)]"
           >
             <span>YOU ARE INVITED</span>
             <span>{config.dateDots}</span>
@@ -138,7 +139,10 @@ export function IntroCurtain({
         {/* Lower Luminous Pure-White Invitation Cover with Staggered Editorial Reveal */}
         <form
           onSubmit={handleSubmit}
-          className="relative -mt-12 flex flex-1 flex-col items-center justify-between px-7 pb-9 text-center"
+          style={{
+            paddingBottom: 'calc(env(safe-area-inset-bottom, 0px) + 32px)',
+          }}
+          className="relative -mt-12 flex flex-1 flex-col items-center justify-between px-7 text-center"
         >
           <div className="flex w-full flex-col items-center">
             {/* Flowing Calligraphy Script Rise */}
