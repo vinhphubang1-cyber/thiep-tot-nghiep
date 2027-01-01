@@ -22,7 +22,7 @@ import {
   lookupThankYouGuestByCode,
   verifyGuestInvite,
 } from '../lib/rsvpApi'
-import { fireOpeningCelebration } from '../utils/confetti'
+import { FlowerBloomCurtain } from './FlowerBloomCurtain'
 import { getInviteContextFromUrl } from '../utils/inviteLink'
 import { getDisplayImageSrc } from '../utils/responsiveImage'
 import { playQuietPress } from '../utils/soundEffects'
@@ -31,6 +31,7 @@ import { exportThankYouKeepsakePng } from '../utils/thankYouCanvas'
 const EASE_SOFT = [0.22, 1, 0.36, 1] as const
 
 type ThankYouStage = 'gate' | 'welcome' | 'choose' | 'bouquet' | 'letter'
+type BloomCurtainPhase = 'idle' | 'blooming' | 'parting'
 
 function personalizeLetterTemplate(template: string, guestName: string): string {
   const safeGuest = guestName.trim() || 'bạn thân mến'
@@ -69,11 +70,20 @@ export function ThankYouExperience() {
 
   const [selectedIds, setSelectedIds] = useState<string[]>([])
   const [bouquetSeed, setBouquetSeed] = useState(1)
+  const [bloomPhase, setBloomPhase] = useState<BloomCurtainPhase>('idle')
   const [isExporting, setIsExporting] = useState(false)
   const [exportSuccess, setExportSuccess] = useState(false)
   const [lightboxPhoto, setLightboxPhoto] = useState<string | null>(null)
 
   const codeInputRef = useRef<HTMLInputElement | null>(null)
+  const bloomTimersRef = useRef<number[]>([])
+
+  useEffect(() => {
+    return () => {
+      bloomTimersRef.current.forEach((id) => window.clearTimeout(id))
+      bloomTimersRef.current = []
+    }
+  }, [])
 
   // Preload watercolor botanicals softly in background so flower picker & bouquet bloom with zero flicker
   useEffect(() => {
@@ -262,9 +272,24 @@ export function ThankYouExperience() {
   }
 
   const handleOpenLetter = () => {
+    if (bloomPhase !== 'idle') return
     playQuietPress()
-    fireOpeningCelebration()
-    setStage('letter')
+    bloomTimersRef.current.forEach((id) => window.clearTimeout(id))
+    bloomTimersRef.current = []
+
+    setBloomPhase('blooming')
+
+    const swapTimer = window.setTimeout(() => {
+      setStage('letter')
+      setBloomPhase('parting')
+    }, 1180)
+
+    const finishTimer = window.setTimeout(() => {
+      setBloomPhase('idle')
+      bloomTimersRef.current = []
+    }, 2280)
+
+    bloomTimersRef.current = [swapTimer, finishTimer]
   }
 
   const handleDownloadKeepsake = async () => {
@@ -1086,21 +1111,45 @@ export function ThankYouExperience() {
               transition={{ duration: 0.55, ease: EASE_SOFT }}
               className="relative flex flex-1 flex-col items-center justify-between overflow-hidden bg-[#FAF8F4] px-5 pt-12 pb-8 text-center"
             >
-              {/* Soft Ambient Watercolor Blossoms Peeking Behind */}
+              {/* Soft Ambient Watercolor Blossoms from Guest's 4 Chosen Flowers */}
               {selectedFlowers[0] && (
-                <img
+                <motion.img
                   src={selectedFlowers[0].src}
                   alt=""
                   aria-hidden="true"
-                  className="pointer-events-none absolute -top-4 -left-7 h-24 w-24 object-contain opacity-30 select-none"
+                  animate={{ y: [0, -5, 0], rotate: [-10, -5, -10] }}
+                  transition={{ duration: 6.2, repeat: Infinity, ease: 'easeInOut' }}
+                  className="pointer-events-none absolute -top-4 -left-7 h-24 w-24 object-contain opacity-38 select-none"
                 />
               )}
               {selectedFlowers[1] && (
-                <img
+                <motion.img
                   src={selectedFlowers[1].src}
                   alt=""
                   aria-hidden="true"
-                  className="pointer-events-none absolute top-28 -right-8 h-24 w-24 object-contain opacity-25 select-none"
+                  animate={{ y: [0, 5, 0], rotate: [10, 15, 10] }}
+                  transition={{ duration: 5.8, repeat: Infinity, ease: 'easeInOut' }}
+                  className="pointer-events-none absolute top-28 -right-8 h-24 w-24 object-contain opacity-34 select-none"
+                />
+              )}
+              {selectedFlowers[2] && (
+                <motion.img
+                  src={selectedFlowers[2].src}
+                  alt=""
+                  aria-hidden="true"
+                  animate={{ y: [0, -4, 0], rotate: [8, 3, 8] }}
+                  transition={{ duration: 6.6, repeat: Infinity, ease: 'easeInOut' }}
+                  className="pointer-events-none absolute bottom-32 -left-8 h-24 w-24 object-contain opacity-34 select-none"
+                />
+              )}
+              {selectedFlowers[3] && (
+                <motion.img
+                  src={selectedFlowers[3].src}
+                  alt=""
+                  aria-hidden="true"
+                  animate={{ y: [0, 5, 0], rotate: [-12, -7, -12] }}
+                  transition={{ duration: 6.0, repeat: Infinity, ease: 'easeInOut' }}
+                  className="pointer-events-none absolute -right-6 bottom-24 h-22 w-22 object-contain opacity-36 select-none"
                 />
               )}
 
@@ -1300,6 +1349,14 @@ export function ThankYouExperience() {
             </motion.section>
           )}
         </AnimatePresence>
+
+        {/* Full-Screen Watercolor Flower-Bloom Transition Built from Guest's Chosen Flowers */}
+        {bloomPhase !== 'idle' && (
+          <FlowerBloomCurtain
+            flowers={selectedFlowers}
+            phase={bloomPhase}
+          />
+        )}
 
         {/* Full-Resolution Lightbox When Guest Taps Any Swaying Polaroid */}
         <AnimatePresence>
