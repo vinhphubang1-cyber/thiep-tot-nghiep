@@ -131,6 +131,8 @@ export interface InvitationConfig {
   closingScriptWord: string
   closingMessage: string
 
+  supportContacts: SupportContact[]
+
   thankYouHeading: string
   thankYouMessageTemplate: string
   thankYouSignOff: string
@@ -145,6 +147,16 @@ export interface InvitationConfig {
   trackNotes: Record<string, string>
   trackLyrics: Record<string, string>
 }
+
+export interface SupportContact {
+  name: string
+  phone: string
+}
+
+export const DEFAULT_SUPPORT_CONTACTS: SupportContact[] = [
+  { name: 'Khánh Linh', phone: '0906756901' },
+  { name: 'Thành Sơn', phone: '0377782490' },
+]
 
 export const DEFAULT_THANK_YOU_POLAROIDS: string[] = [
   '/assets/pbv/hero-campus.jpg',
@@ -216,6 +228,8 @@ export const DEFAULT_INVITATION_CONFIG: InvitationConfig = {
   closingScriptWord: CLOSING_SECTION.scriptWord,
   closingMessage: CLOSING_SECTION.message,
 
+  supportContacts: DEFAULT_SUPPORT_CONTACTS.map((c) => ({ ...c })),
+
   thankYouHeading: 'Cảm ơn thật nhiều!',
   thankYouMessageTemplate:
     'Cảm ơn {ten} đã dành thời gian đến chung vui, gửi những lời chúc thật ấm áp và mang theo nguồn năng lượng rực rỡ trong ngày tốt nghiệp của mình. Mong rằng bình hoa nhỏ này sẽ thay mình gửi lại thật nhiều niềm vui và may mắn đến {ten} trên chặng đường sắp tới nhé!',
@@ -240,6 +254,9 @@ export function mergeInvitationConfig(
   return {
     ...base,
     ...override,
+    supportContacts: Array.isArray(override.supportContacts)
+      ? override.supportContacts
+      : base.supportContacts,
     morningTimeDisplay:
       override.morningTimeDisplay?.trim() || base.morningTimeDisplay,
     afternoonTimeDisplay:

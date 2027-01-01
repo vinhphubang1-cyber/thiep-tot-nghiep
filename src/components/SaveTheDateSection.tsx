@@ -5,7 +5,16 @@ import {
   useScroll,
   useTransform,
 } from 'framer-motion'
-import { CalendarPlus, Compass, ExternalLink, Map, MapPin } from 'lucide-react'
+import {
+  CalendarPlus,
+  Check,
+  Compass,
+  Copy,
+  ExternalLink,
+  Map,
+  MapPin,
+  Phone,
+} from 'lucide-react'
 import { useInvitationConfig } from '../context/InvitationConfigContext'
 import { downloadCeremonyIcs } from '../utils/calendar'
 import {
@@ -78,6 +87,14 @@ function AnimatedCountdownValue({ value }: { value: string }) {
   )
 }
 
+function formatVnPhone(raw: string): string {
+  const digits = raw.replace(/\D/g, '')
+  if (digits.length === 10) {
+    return `${digits.slice(0, 4)} ${digits.slice(4, 7)} ${digits.slice(7)}`
+  }
+  return raw.trim()
+}
+
 export function SaveTheDateSection({
   guestSession = 'all',
 }: SaveTheDateSectionProps) {
@@ -90,6 +107,28 @@ export function SaveTheDateSection({
     getCountdownParts(config.startIso),
   )
   const [mapView, setMapView] = useState<'campus' | 'google'>('campus')
+  const [copiedPhone, setCopiedPhone] = useState<string | null>(null)
+
+  const supportContacts = useMemo(
+    () =>
+      (config.supportContacts ?? []).filter(
+        (c) => c.name.trim().length > 0 && c.phone.trim().length > 0,
+      ),
+    [config.supportContacts],
+  )
+
+  const handleCopyPhone = async (rawPhone: string) => {
+    const clean = rawPhone.replace(/\D/g, '') || rawPhone.trim()
+    try {
+      await navigator.clipboard.writeText(clean)
+      setCopiedPhone(clean)
+      window.setTimeout(() => {
+        setCopiedPhone((prev) => (prev === clean ? null : prev))
+      }, 1800)
+    } catch {
+      // Ignore clipboard restriction
+    }
+  }
 
   const calendarCells = useMemo(
     () => buildMonthGrid(config.calendarYear, config.calendarMonthIndex),
@@ -495,6 +534,77 @@ export function SaveTheDateSection({
           <span>Tham quan khuôn viên HUB 360°</span>
           <ExternalLink className="h-3 w-3 text-champagne-soft/80" strokeWidth={1.7} />
         </motion.a>
+
+        {/* Editorial Support Contacts Block */}
+        {supportContacts.length > 0 && (
+          <div className="mt-7 rounded-[10px] border border-ink/8 bg-alabaster/80 px-4.5 pt-4 pb-2 text-left">
+            <div className="text-center">
+              <p className="font-geo text-[9.5px] font-medium tracking-[0.26em] text-champagne uppercase">
+                LIÊN HỆ NẾU CẦN SỰ TRỢ GIÚP
+              </p>
+              <p className="mt-1 text-[11.5px] leading-relaxed font-light text-muted">
+                Cần hỗ trợ chỉ đường hoặc liên hệ trong ngày lễ, vui lòng gọi:
+              </p>
+            </div>
+
+            <ul className="mt-3 divide-y divide-ink/8 border-t border-ink/8">
+              {supportContacts.map((contact, idx) => {
+                const digits =
+                  contact.phone.replace(/\D/g, '') || contact.phone.trim()
+                const isCopied = copiedPhone === digits
+                return (
+                  <li
+                    key={`${contact.name}-${idx}`}
+                    className="flex items-center justify-between gap-3 py-3"
+                  >
+                    <div className="min-w-0">
+                      <p className="truncate font-serif text-[17px] leading-snug font-normal text-ink">
+                        {contact.name}
+                      </p>
+                      <a
+                        href={`tel:${digits}`}
+                        className="mt-0.5 inline-block font-geo text-[12.5px] font-normal tracking-[0.05em] text-muted tabular-nums transition-colors hover:text-ink"
+                      >
+                        {formatVnPhone(contact.phone)}
+                      </a>
+                    </div>
+
+                    <div className="flex shrink-0 items-center gap-1.5">
+                      <button
+                        type="button"
+                        onClick={() => void handleCopyPhone(contact.phone)}
+                        aria-label={`Sao chép số điện thoại của ${contact.name}`}
+                        title={isCopied ? 'Đã sao chép' : 'Sao chép số'}
+                        className="flex h-8 w-8 cursor-pointer items-center justify-center rounded-full border border-ink/12 bg-canvas text-muted transition-colors hover:border-champagne hover:text-ink"
+                      >
+                        {isCopied ? (
+                          <Check
+                            className="h-3.5 w-3.5 text-accent-wine"
+                            strokeWidth={2}
+                          />
+                        ) : (
+                          <Copy className="h-3.5 w-3.5" strokeWidth={1.6} />
+                        )}
+                      </button>
+
+                      <a
+                        href={`tel:${digits}`}
+                        aria-label={`Gọi cho ${contact.name}`}
+                        className="inline-flex items-center gap-1.5 rounded-full bg-obsidian px-3.5 py-1.5 text-[11.5px] font-medium text-white transition-opacity hover:opacity-90 active:scale-95"
+                      >
+                        <Phone
+                          className="h-3 w-3 text-champagne-soft"
+                          strokeWidth={1.8}
+                        />
+                        <span>Gọi</span>
+                      </a>
+                    </div>
+                  </li>
+                )
+              })}
+            </ul>
+          </div>
+        )}
       </motion.div>
     </section>
   )

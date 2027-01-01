@@ -968,6 +968,75 @@ export function HostContentEditor({
               className={INPUT_CLASS}
             />
           </div>
+
+          <div className="border-t border-ink/8 pt-3 sm:col-span-2">
+            <div className="mb-2 flex items-center justify-between gap-2">
+              <span className={LABEL_CLASS}>
+                Liên hệ khi cần sự trợ giúp (hiển thị dưới bản đồ)
+              </span>
+              <button
+                type="button"
+                onClick={() =>
+                  updateField('supportContacts', [
+                    ...(draft.supportContacts ?? []),
+                    { name: '', phone: '' },
+                  ])
+                }
+                className="inline-flex cursor-pointer items-center gap-1 rounded-full border border-champagne/40 bg-alabaster px-2.5 py-1 text-[11px] font-medium text-ink transition-colors hover:border-champagne"
+              >
+                <Plus className="h-3 w-3 text-champagne" />
+                <span>Thêm liên hệ</span>
+              </button>
+            </div>
+            <div className="space-y-2">
+              {(draft.supportContacts ?? []).map((contact, idx) => (
+                <div
+                  key={`support-contact-${idx}`}
+                  className="grid grid-cols-[1fr_1fr_auto] items-center gap-2"
+                >
+                  <input
+                    type="text"
+                    aria-label={`Tên người hỗ trợ ${idx + 1}`}
+                    value={contact.name}
+                    placeholder="Tên (VD: Khánh Linh)"
+                    onChange={(e) => {
+                      const next = (draft.supportContacts ?? []).map((c, i) =>
+                        i === idx ? { ...c, name: e.target.value } : c,
+                      )
+                      updateField('supportContacts', next)
+                    }}
+                    className={INPUT_CLASS}
+                  />
+                  <input
+                    type="tel"
+                    aria-label={`Số điện thoại hỗ trợ ${idx + 1}`}
+                    value={contact.phone}
+                    placeholder="Số điện thoại"
+                    onChange={(e) => {
+                      const next = (draft.supportContacts ?? []).map((c, i) =>
+                        i === idx ? { ...c, phone: e.target.value } : c,
+                      )
+                      updateField('supportContacts', next)
+                    }}
+                    className={INPUT_CLASS}
+                  />
+                  <button
+                    type="button"
+                    onClick={() =>
+                      updateField(
+                        'supportContacts',
+                        (draft.supportContacts ?? []).filter((_, i) => i !== idx),
+                      )
+                    }
+                    aria-label={`Xóa liên hệ ${idx + 1}`}
+                    className="flex h-9 w-9 cursor-pointer items-center justify-center rounded-[8px] border border-ink/10 bg-alabaster text-muted transition-colors hover:border-accent-wine/35 hover:text-accent-wine"
+                  >
+                    <Trash2 className="h-3.5 w-3.5" />
+                  </button>
+                </div>
+              ))}
+            </div>
+          </div>
         </div>
       </fieldset>
 
