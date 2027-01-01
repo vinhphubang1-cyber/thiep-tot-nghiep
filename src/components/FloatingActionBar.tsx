@@ -239,7 +239,7 @@ export function FloatingActionBar({
           exit={{ y: 72, opacity: 0, scale: 0.96 }}
           transition={{ duration: 0.28, ease: [0.22, 1, 0.36, 1] }}
           style={{
-            bottom: 'calc(env(safe-area-inset-bottom, 0px) + 18px)',
+            bottom: 'calc(env(safe-area-inset-bottom, 0px) + 22px)',
           }}
           className="pointer-events-none fixed inset-x-3.5 z-40 mx-auto max-w-[402px] will-change-transform"
         >

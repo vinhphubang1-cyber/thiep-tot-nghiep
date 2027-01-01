@@ -15,6 +15,7 @@ interface MoteSpec {
 
 interface FoilSpec {
   id: string
+  top: string
   left: string
   width: number
   height: number
@@ -28,25 +29,30 @@ interface FoilSpec {
   shape: 'petal' | 'flake'
 }
 
-// Balanced sunlit bokeh & 4-point light glints along outer margins
+// Sunlit bokeh & 4-point light glints spaced cleanly down the full scroll height of <main>
 const ATMOSPHERE_MOTES: MoteSpec[] = [
-  { id: 1, kind: 'orb', top: '12%', left: '5%', size: 22, driftX: 16, driftY: -36, duration: 11.5, delay: 0, maxOpacity: 0.44 },
-  { id: 2, kind: 'glint', top: '18%', left: '90%', size: 12, driftX: -12, driftY: -24, duration: 7.8, delay: 0.8, maxOpacity: 0.68 },
-  { id: 3, kind: 'orb', top: '44%', left: '91%', size: 18, driftX: -16, driftY: -32, duration: 13.5, delay: 1.6, maxOpacity: 0.4 },
-  { id: 4, kind: 'glint', top: '54%', left: '4%', size: 11, driftX: 14, driftY: -22, duration: 8.6, delay: 2.3, maxOpacity: 0.62 },
-  { id: 5, kind: 'orb', top: '76%', left: '6%', size: 20, driftX: 14, driftY: -30, duration: 12.2, delay: 1.1, maxOpacity: 0.42 },
-  { id: 6, kind: 'glint', top: '82%', left: '89%', size: 13, driftX: -10, driftY: -26, duration: 7.4, delay: 3.0, maxOpacity: 0.64 },
+  { id: 1, kind: 'orb', top: '4%', left: '5%', size: 22, driftX: 16, driftY: -36, duration: 11.5, delay: 0, maxOpacity: 0.44 },
+  { id: 2, kind: 'glint', top: '8%', left: '90%', size: 12, driftX: -12, driftY: -24, duration: 7.8, delay: 0.8, maxOpacity: 0.68 },
+  { id: 3, kind: 'orb', top: '20%', left: '91%', size: 18, driftX: -16, driftY: -32, duration: 13.5, delay: 1.6, maxOpacity: 0.4 },
+  { id: 4, kind: 'glint', top: '28%', left: '4%', size: 11, driftX: 14, driftY: -22, duration: 8.6, delay: 2.3, maxOpacity: 0.62 },
+  { id: 5, kind: 'orb', top: '42%', left: '6%', size: 20, driftX: 14, driftY: -30, duration: 12.2, delay: 1.1, maxOpacity: 0.42 },
+  { id: 6, kind: 'glint', top: '52%', left: '89%', size: 13, driftX: -10, driftY: -26, duration: 7.4, delay: 3.0, maxOpacity: 0.64 },
+  { id: 7, kind: 'orb', top: '66%', left: '90%', size: 19, driftX: -14, driftY: -30, duration: 12.8, delay: 0.5, maxOpacity: 0.4 },
+  { id: 8, kind: 'glint', top: '76%', left: '5%', size: 12, driftX: 12, driftY: -24, duration: 8.2, delay: 1.9, maxOpacity: 0.6 },
+  { id: 9, kind: 'orb', top: '88%', left: '8%', size: 20, driftX: 14, driftY: -28, duration: 11.8, delay: 2.4, maxOpacity: 0.38 },
 ]
 
-// Sparse slow-tumbling metallic Champagne & HUB Wine foil petals (pure CSS GPU, unobstructed center)
+// Sparse slow-tumbling metallic Champagne & HUB Wine foil petals distributed across vertical bands
+// (lives inside <main> as position: absolute — zero full-screen position: fixed overlay!)
 const DRIFTING_FOILS: FoilSpec[] = [
-  { id: 'f1', left: '9%', width: 6, height: 14, sway: 22, drift: 12, duration: 14.5, delay: -2.2, opacity: 0.72, rotate: 18, tone: 'champagne', shape: 'petal' },
-  { id: 'f2', left: '88%', width: 6, height: 13, sway: -24, drift: -10, duration: 16.2, delay: -7.6, opacity: 0.68, rotate: -26, tone: 'wine', shape: 'petal' },
-  { id: 'f3', left: '21%', width: 5, height: 10, sway: 18, drift: 8, duration: 13.4, delay: -10.8, opacity: 0.64, rotate: 32, tone: 'pearl', shape: 'flake' },
-  { id: 'f4', left: '78%', width: 7, height: 15, sway: -20, drift: -14, duration: 17.5, delay: -4.4, opacity: 0.74, rotate: -14, tone: 'champagne', shape: 'petal' },
-  { id: 'f5', left: '14%', width: 5, height: 12, sway: 20, drift: 14, duration: 15.6, delay: -13.1, opacity: 0.62, rotate: -34, tone: 'wine', shape: 'flake' },
-  { id: 'f6', left: '83%', width: 5.5, height: 11, sway: -18, drift: -8, duration: 14.0, delay: -0.9, opacity: 0.66, rotate: 24, tone: 'pearl', shape: 'petal' },
-  { id: 'f7', left: '62%', width: 5.5, height: 12, sway: -16, drift: 10, duration: 16.8, delay: -9.5, opacity: 0.56, rotate: 12, tone: 'champagne', shape: 'flake' },
+  { id: 'f1', top: '0%', left: '9%', width: 6, height: 14, sway: 22, drift: 12, duration: 14.5, delay: -2.2, opacity: 0.72, rotate: 18, tone: 'champagne', shape: 'petal' },
+  { id: 'f2', top: '4%', left: '88%', width: 6, height: 13, sway: -24, drift: -10, duration: 16.2, delay: -7.6, opacity: 0.68, rotate: -26, tone: 'wine', shape: 'petal' },
+  { id: 'f3', top: '18%', left: '21%', width: 5, height: 10, sway: 18, drift: 8, duration: 13.4, delay: -10.8, opacity: 0.64, rotate: 32, tone: 'pearl', shape: 'flake' },
+  { id: 'f4', top: '30%', left: '78%', width: 7, height: 15, sway: -20, drift: -14, duration: 17.5, delay: -4.4, opacity: 0.74, rotate: -14, tone: 'champagne', shape: 'petal' },
+  { id: 'f5', top: '44%', left: '14%', width: 5, height: 12, sway: 20, drift: 14, duration: 15.6, delay: -13.1, opacity: 0.62, rotate: -34, tone: 'wine', shape: 'flake' },
+  { id: 'f6', top: '58%', left: '83%', width: 5.5, height: 11, sway: -18, drift: -8, duration: 14.0, delay: -0.9, opacity: 0.66, rotate: 24, tone: 'pearl', shape: 'petal' },
+  { id: 'f7', top: '72%', left: '62%', width: 5.5, height: 12, sway: -16, drift: 10, duration: 16.8, delay: -9.5, opacity: 0.56, rotate: 12, tone: 'champagne', shape: 'flake' },
+  { id: 'f8', top: '80%', left: '16%', width: 6, height: 13, sway: 20, drift: 10, duration: 15.2, delay: -5.5, opacity: 0.62, rotate: -22, tone: 'wine', shape: 'petal' },
 ]
 
 const FOIL_GRADIENTS: Record<FoilSpec['tone'], string> = {
@@ -58,12 +64,16 @@ const FOIL_GRADIENTS: Record<FoilSpec['tone'], string> = {
     'linear-gradient(135deg, #BA5A59 0%, #8C3B3A 58%, #632423 100%)',
 }
 
+/**
+ * In-flow absolute atmospheric layer mounted inside <main>.
+ * Intentionally avoids position: fixed so iOS 26 Safari Liquid Glass bottom toolbar
+ * keeps full live transparency and lets invitation content bleed underneath.
+ */
 export function AmbientBokeh() {
   return (
     <div
       aria-hidden="true"
-      style={{ contain: 'strict' }}
-      className="pointer-events-none fixed top-4 bottom-4 left-1/2 z-30 w-full max-w-[430px] -translate-x-1/2 overflow-hidden"
+      className="pointer-events-none absolute inset-0 z-30 overflow-hidden"
     >
       {ATMOSPHERE_MOTES.map((mote) => {
         const animVars = {
@@ -106,7 +116,7 @@ export function AmbientBokeh() {
 
       {DRIFTING_FOILS.map((foil) => {
         const foilStyle = {
-          top: '-22px',
+          top: foil.top,
           left: foil.left,
           width: `${foil.width}px`,
           height: `${foil.height}px`,

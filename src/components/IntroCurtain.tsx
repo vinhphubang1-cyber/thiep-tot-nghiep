@@ -43,7 +43,7 @@ export function IntroCurtain({
   return (
     <div
       aria-label="Màn hình mở thiệp cá nhân hóa"
-      className="fixed inset-0 z-50 mx-auto w-full max-w-[430px] overflow-hidden"
+      className="absolute inset-x-0 top-0 z-50 h-[100dvh] w-full overflow-hidden"
     >
       {/* Left Hardcover Split Door (seamless when closed, crisp champagne edge only while parting) */}
       <motion.div

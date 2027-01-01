@@ -86,6 +86,7 @@ function MainInvitationApp() {
     () => hasCandidateInvite,
   )
   const [hasEntered, setHasEntered] = useState(false)
+  const [isPreparingEnter, setIsPreparingEnter] = useState(false)
   const [isRsvpOpen, setIsRsvpOpen] = useState(false)
   const [isVinylOpen, setIsVinylOpen] = useState(false)
   const [savedRsvp, setSavedRsvp] = useState<RsvpSubmission | null>(null)
@@ -249,6 +250,7 @@ function MainInvitationApp() {
 
   const handlePrepareEnter = () => {
     window.scrollTo(0, 0)
+    setIsPreparingEnter(true)
     setFoleyEnabled(true)
     startAudio()
     if (openingBurstTimerRef.current !== null) {
@@ -265,78 +267,87 @@ function MainInvitationApp() {
   }
 
   return (
-    <div
-      className={
-        hasEntered
-          ? 'min-h-[100dvh] w-full bg-canvas sm:bg-stage sm:py-6'
-          : 'h-[100dvh] w-full overflow-hidden bg-canvas sm:bg-stage sm:py-6'
-      }
-    >
-      {/* Luminous Opening Screen parting smoothly like a hardcover book */}
-      {!hasEntered && (
-        <IntroCurtain
-          guestName={guestName}
-          isVerifying={isVerifyingInvite}
-          onPrepareEnter={handlePrepareEnter}
-          onEnterComplete={handleEnterComplete}
-        />
-      )}
-
+    <div className="min-h-screen w-full bg-canvas sm:bg-stage sm:py-6">
       {/* Main 430px Pure-White Editorial Magazine Artboard */}
-      <main className="artboard-shadow relative mx-auto w-full max-w-[430px] overflow-hidden bg-canvas text-ink sm:rounded-[6px]">
-        <EditorialHero />
-        <EditorialIntro guestName={guestName} />
-        <AchievementsSpread />
-        <KodakFilmStrip />
-        <EditorialLookbookGallery />
-        <SaveTheDateSection guestSession={guestSession} />
-        <PhotoboothStudio
-          guestName={guestName}
-          inviteCode={verifiedInviteCode}
-          currentTrack={currentTrack}
-          allTracks={tracks}
-          onSelectTrack={selectTrack}
-          gallerySettings={gallerySettings}
-          onPostPublished={(post) => {
-            setPhotoboothPosts((prev) => [
-              post,
-              ...prev.filter((item) => item.id !== post.id),
-            ])
-          }}
-        />
-        <CommunityPhotoboothWall
-          posts={photoboothPosts}
-          gallerySettings={gallerySettings}
-          isRefreshing={isRefreshingGallery}
-          onRefresh={() => void refreshSharedGallery()}
-          onPostLiked={(postId, nextLikes) => {
-            setPhotoboothPosts((prev) =>
-              prev.map((p) =>
-                p.id === postId ? { ...p, likesCount: nextLikes } : p,
-              ),
-            )
-          }}
-          onGoToBooth={() => {
-            document
-              .getElementById('photobooth-studio')
-              ?.scrollIntoView({ behavior: 'smooth', block: 'start' })
-          }}
-        />
-        <InteractiveVipPass
-          guestName={guestName}
-          inviteCode={verifiedInviteCode}
-          guestSession={guestSession}
-          savedRsvp={savedRsvp}
-          onOpenRsvp={() => setIsRsvpOpen(true)}
-        />
-        <ClosingPortrait />
+      <main className="artboard-shadow relative mx-auto min-h-[100dvh] w-full max-w-[430px] overflow-x-clip bg-canvas text-ink sm:rounded-[6px]">
+        {/* Luminous Opening Screen parting smoothly like a hardcover book (in-flow absolute, never fixed inset-0) */}
+        {!hasEntered && (
+          <IntroCurtain
+            guestName={guestName}
+            isVerifying={isVerifyingInvite}
+            onPrepareEnter={handlePrepareEnter}
+            onEnterComplete={handleEnterComplete}
+          />
+        )}
+
+        <div
+          className={
+            !hasEntered && !isPreparingEnter
+              ? 'h-[100dvh] overflow-hidden'
+              : undefined
+          }
+        >
+          <EditorialHero />
+        </div>
+
+        {(isPreparingEnter || hasEntered) && (
+          <>
+            <EditorialIntro guestName={guestName} />
+            <AchievementsSpread />
+            <KodakFilmStrip />
+            <EditorialLookbookGallery />
+            <SaveTheDateSection guestSession={guestSession} />
+            <PhotoboothStudio
+              guestName={guestName}
+              inviteCode={verifiedInviteCode}
+              currentTrack={currentTrack}
+              allTracks={tracks}
+              onSelectTrack={selectTrack}
+              gallerySettings={gallerySettings}
+              onPostPublished={(post) => {
+                setPhotoboothPosts((prev) => [
+                  post,
+                  ...prev.filter((item) => item.id !== post.id),
+                ])
+              }}
+            />
+            <CommunityPhotoboothWall
+              posts={photoboothPosts}
+              gallerySettings={gallerySettings}
+              isRefreshing={isRefreshingGallery}
+              onRefresh={() => void refreshSharedGallery()}
+              onPostLiked={(postId, nextLikes) => {
+                setPhotoboothPosts((prev) =>
+                  prev.map((p) =>
+                    p.id === postId ? { ...p, likesCount: nextLikes } : p,
+                  ),
+                )
+              }}
+              onGoToBooth={() => {
+                document
+                  .getElementById('photobooth-studio')
+                  ?.scrollIntoView({ behavior: 'smooth', block: 'start' })
+              }}
+            />
+            <InteractiveVipPass
+              guestName={guestName}
+              inviteCode={verifiedInviteCode}
+              guestSession={guestSession}
+              savedRsvp={savedRsvp}
+              onOpenRsvp={() => setIsRsvpOpen(true)}
+            />
+            <ClosingPortrait />
+          </>
+        )}
+
+        {/* Atmospheric Bokeh & Tumbling Foils inside <main> (no full-screen fixed overlay) */}
+        {hasEntered && <AmbientBokeh />}
       </main>
 
-      {/* Atmospheric Motion, Reading Progress, Cinema Controls & Desktop QR */}
+      {/* Reading Progress, Cinema Controls & Desktop QR */}
       {hasEntered && (
         <>
           <ReadingProgress />
-          <AmbientBokeh />
           <MusicToggle
             isPlaying={isPlaying}
             trackTitle={currentTrack.title}
