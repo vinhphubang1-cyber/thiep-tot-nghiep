@@ -3,6 +3,7 @@ import { createRoot } from 'react-dom/client'
 import { initBotId } from 'botid/client/core'
 import './index.css'
 import App from './App.tsx'
+import { MobileActionOverlay } from './components/MobileActionOverlay.tsx'
 import { InvitationConfigProvider } from './context/InvitationConfigContext.tsx'
 
 if (import.meta.env.PROD && typeof window !== 'undefined') {
@@ -22,6 +23,7 @@ createRoot(document.getElementById('root')!).render(
   <StrictMode>
     <InvitationConfigProvider>
       <App />
+      <MobileActionOverlay />
     </InvitationConfigProvider>
   </StrictMode>,
 )

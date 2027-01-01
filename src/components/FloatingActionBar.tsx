@@ -367,12 +367,12 @@ export function FloatingActionBar({
           </button>
         </div>
 
-        {/* Save Calendar (.ics) Button */}
+        {/* Save Calendar Button */}
         <button
           type="button"
           onClick={() => downloadCeremonyIcs(config)}
-          aria-label="Lưu vào lịch"
-          title="Lưu vào lịch (.ics)"
+          aria-label="Lưu vào lịch hẹn"
+          title="Lưu vào lịch hẹn"
           className="flex h-9 w-9 cursor-pointer items-center justify-center rounded-full bg-white/12 text-white/90 transition-colors hover:bg-white/22 active:scale-92"
         >
           <CalendarPlus className="h-4 w-4" strokeWidth={1.6} />

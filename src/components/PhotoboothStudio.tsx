@@ -39,6 +39,7 @@ import {
 } from '../lib/rsvpApi'
 import { fireChampagneBurst } from '../utils/confetti'
 import { buildPersonalizedInviteUrl } from '../utils/inviteLink'
+import { saveImageForDevice } from '../utils/mobileActions'
 import {
   FILM_FILTER_OPTIONS,
   getLayoutGeometry,
@@ -774,24 +775,11 @@ export function PhotoboothStudio({
         renderScale: 1,
       })
 
-      await new Promise<void>((resolve) => {
-        exportCanvas.toBlob((blob) => {
-          if (!blob) {
-            resolve()
-            return
-          }
-          const url = URL.createObjectURL(blob)
-          const link = document.createElement('a')
-          link.href = url
-          link.download = `photobooth-${frameKey}-${layoutKey}.png`
-          document.body.appendChild(link)
-          link.click()
-          document.body.removeChild(link)
-          window.setTimeout(() => {
-            URL.revokeObjectURL(url)
-            resolve()
-          }, 900)
-        }, 'image/png')
+      const dataUrl = exportCanvas.toDataURL('image/png')
+      saveImageForDevice({
+        dataUrl,
+        filename: `photobooth-${frameKey}-${layoutKey}.png`,
+        title: 'Ảnh Photobooth Kỷ Yếu',
       })
 
       fireChampagneBurst(0.5, 0.65)

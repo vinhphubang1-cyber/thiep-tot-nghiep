@@ -3,6 +3,7 @@ import {
   THANK_YOU_ASSETS,
   type WatercolorFlower,
 } from '../data/thankYouFlowers'
+import { saveImageForDevice } from './mobileActions'
 
 interface ThankYouCardExportParams {
   guestName: string
@@ -267,16 +268,16 @@ export async function exportThankYouKeepsakePng(
   ctx.fillText(`HUB · ${params.dateDots}`, width / 2, height - 86)
 
   const dataUrl = canvas.toDataURL('image/png')
-  const a = document.createElement('a')
   const safeName = params.guestName
     .normalize('NFD')
     .replace(/[\u0300-\u036f]/g, '')
     .replace(/[^A-Za-z0-9]+/g, '-')
     .replace(/^-+|-+$/g, '')
     .toLowerCase()
-  a.download = `cam-on-${safeName || 'ky-niem'}.png`
-  a.href = dataUrl
-  document.body.appendChild(a)
-  a.click()
-  document.body.removeChild(a)
+
+  saveImageForDevice({
+    dataUrl,
+    filename: `cam-on-${safeName || 'ky-niem'}.png`,
+    title: 'Thiệp cảm ơn tốt nghiệp',
+  })
 }

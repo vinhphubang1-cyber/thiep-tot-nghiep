@@ -61,6 +61,7 @@ import {
   deriveStableInviteCode,
   generateInviteCode,
 } from '../utils/inviteLink'
+import { detectBrowserEnv } from '../utils/inAppBrowser'
 import { HostContentEditor } from './HostContentEditor'
 
 interface HostStudioPanelProps {
@@ -552,7 +553,23 @@ export function HostStudioPanel({
       headers.join(','),
       ...rows.map((cols) => cols.map((c) => `"${c}"`).join(',')),
     ]
-    const blob = new Blob([`\uFEFF${csvLines.join('\n')}`], {
+    const csvText = `\uFEFF${csvLines.join('\n')}`
+    if (detectBrowserEnv().isInAppBrowser) {
+      void navigator.clipboard
+        ?.writeText(csvText)
+        .then(() => {
+          setDashboardError(
+            'Đã sao chép bảng danh sách vào bộ nhớ tạm. Để tải tệp CSV trực tiếp, vui lòng mở trang bằng Safari hoặc Chrome.',
+          )
+        })
+        .catch(() => {
+          setDashboardError(
+            'Trình duyệt trong ứng dụng không hỗ trợ tải tệp CSV. Vui lòng chạm dấu ⋯ → Mở bằng Safari hoặc Chrome.',
+          )
+        })
+      return
+    }
+    const blob = new Blob([csvText], {
       type: 'text/csv;charset=utf-8;',
     })
     const url = URL.createObjectURL(blob)

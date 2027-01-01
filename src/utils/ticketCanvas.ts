@@ -3,6 +3,7 @@ import {
   type InvitationConfig,
 } from '../lib/invitationConfig'
 import type { RsvpSubmission } from '../lib/rsvpApi'
+import { saveImageForDevice } from './mobileActions'
 
 function drawWrappedText(
   ctx: CanvasRenderingContext2D,
@@ -227,25 +228,11 @@ export async function downloadGuestTicketPng(
 
   const slug = slugifyName(submission.guestName) || 'khach-moi'
   const filename = `ve-moi-le-tot-nghiep-${slug}.png`
+  const dataUrl = canvas.toDataURL('image/png')
 
-  await new Promise<void>((resolve) => {
-    canvas.toBlob((blob) => {
-      if (!blob) {
-        resolve()
-        return
-      }
-      const url = URL.createObjectURL(blob)
-      const link = document.createElement('a')
-      link.href = url
-      link.download = filename
-      document.body.appendChild(link)
-      link.click()
-      document.body.removeChild(link)
-
-      window.setTimeout(() => {
-        URL.revokeObjectURL(url)
-        resolve()
-      }, 1000)
-    }, 'image/png')
+  saveImageForDevice({
+    dataUrl,
+    filename,
+    title: 'Vé tham dự Lễ Tốt Nghiệp',
   })
 }

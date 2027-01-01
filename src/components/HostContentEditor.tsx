@@ -40,6 +40,7 @@ import {
 } from '../utils/guestSession'
 import { buildThankYouUrl } from '../utils/inviteLink'
 import { formatLrcTimestamp, parseLyrics } from '../utils/lyrics'
+import { saveImageForDevice } from '../utils/mobileActions'
 
 interface HostContentEditorProps {
   hostToken: string
@@ -399,12 +400,11 @@ export function HostContentEditor({
         margin: 3,
         color: { dark: '#1E1F23', light: '#FFFFFF' },
       })
-      const a = document.createElement('a')
-      a.download = 'qr-thiep-cam-on.png'
-      a.href = hiResQr
-      document.body.appendChild(a)
-      a.click()
-      document.body.removeChild(a)
+      saveImageForDevice({
+        dataUrl: hiResQr,
+        filename: 'qr-thiep-cam-on.png',
+        title: 'Mã QR Thiệp Cảm Ơn',
+      })
     } catch {
       setSaveError('Không thể tạo ảnh mã QR lúc này.')
     }
