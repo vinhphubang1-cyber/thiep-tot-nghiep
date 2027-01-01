@@ -14,7 +14,7 @@ export function ReadingProgress() {
   return (
     <div
       aria-hidden="true"
-      className="pointer-events-none fixed top-0 left-1/2 z-40 h-[2px] w-full max-w-[430px] -translate-x-1/2 bg-ink/[0.05]"
+      className="pointer-events-none fixed top-0 left-1/2 z-40 h-[2px] w-full max-w-[430px] -translate-x-1/2"
     >
       <motion.span
         style={{ scaleX }}

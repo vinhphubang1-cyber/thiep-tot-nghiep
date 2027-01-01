@@ -230,23 +230,19 @@ export function FloatingActionBar({
   const currentWish = wishes[activeWishIndex]
 
   return (
-    <motion.div
-      initial={false}
-      animate={
-        isBarHidden
-          ? { y: 120, opacity: 0, scale: 0.96 }
-          : { y: 0, opacity: 1, scale: 1 }
-      }
-      transition={
-        isBarHidden
-          ? { duration: 0.26, ease: [0.32, 0.72, 0, 1] }
-          : { duration: 0.34, ease: [0.22, 1, 0.36, 1] }
-      }
-      style={{
-        paddingBottom: 'calc(env(safe-area-inset-bottom, 0px) + 14px)',
-      }}
-      className="pointer-events-none fixed inset-x-0 bottom-0 z-40 mx-auto w-full max-w-[430px] px-3.5 will-change-transform"
-    >
+    <AnimatePresence>
+      {!isBarHidden && (
+        <motion.div
+          key="floating-action-bar"
+          initial={{ y: 56, opacity: 0, scale: 0.96 }}
+          animate={{ y: 0, opacity: 1, scale: 1 }}
+          exit={{ y: 72, opacity: 0, scale: 0.96 }}
+          transition={{ duration: 0.28, ease: [0.22, 1, 0.36, 1] }}
+          style={{
+            bottom: 'calc(env(safe-area-inset-bottom, 0px) + 18px)',
+          }}
+          className="pointer-events-none fixed inset-x-3.5 z-40 mx-auto max-w-[402px] will-change-transform"
+        >
       {/* Share Link & Live QR Popover */}
       <AnimatePresence>
         {isShareOpen && (
@@ -463,6 +459,8 @@ export function FloatingActionBar({
           <Link2 className="h-4 w-4" strokeWidth={1.6} />
         </button>
       </div>
-    </motion.div>
+        </motion.div>
+      )}
+    </AnimatePresence>
   )
 }

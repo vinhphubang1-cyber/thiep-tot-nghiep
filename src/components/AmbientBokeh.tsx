@@ -63,7 +63,7 @@ export function AmbientBokeh() {
     <div
       aria-hidden="true"
       style={{ contain: 'strict' }}
-      className="pointer-events-none fixed inset-y-0 left-1/2 z-30 w-full max-w-[430px] -translate-x-1/2 overflow-hidden"
+      className="pointer-events-none fixed top-4 bottom-4 left-1/2 z-30 w-full max-w-[430px] -translate-x-1/2 overflow-hidden"
     >
       {ATMOSPHERE_MOTES.map((mote) => {
         const animVars = {
