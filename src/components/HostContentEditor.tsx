@@ -1415,19 +1415,6 @@ export function HostContentEditor({
           6. Chú thích ảnh & Lời cảm ơn cuối thiệp
         </legend>
 
-        <div>
-          <label htmlFor="edit-spread-caption" className={LABEL_CLASS}>
-            Chú thích cặp ảnh mở đầu
-          </label>
-          <input
-            id="edit-spread-caption"
-            type="text"
-            value={draft.spreadCaptionRight}
-            onChange={(e) => updateField('spreadCaptionRight', e.target.value)}
-            className={INPUT_CLASS}
-          />
-        </div>
-
         <div className="space-y-2">
           <span className={LABEL_CLASS}>
             Ảnh & Chú thích mục Our Story ({draft.filmFrames.length} ảnh — giữ

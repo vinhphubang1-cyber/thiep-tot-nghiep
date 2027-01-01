@@ -137,10 +137,6 @@ export function EditorialIntro({ guestName }: EditorialIntroProps) {
               className="editorial-photo h-full w-full object-cover object-[50%_68%] transition-transform duration-700 hover:scale-[1.04]"
             />
           </motion.div>
-          <figcaption className="flex items-center justify-between pt-0.5 font-geo text-[9px] font-medium tracking-[0.2em] text-muted uppercase">
-            <span>{config.spreadBadgeLeft}</span>
-            <span className="text-champagne">{config.spreadBadgeRight}</span>
-          </figcaption>
         </motion.figure>
 
         <motion.figure
@@ -149,7 +145,7 @@ export function EditorialIntro({ guestName }: EditorialIntroProps) {
           whileInView={{ opacity: 1 }}
           viewport={{ once: true, amount: 0.2 }}
           transition={{ duration: 0.9, delay: 0.14, ease: EASE_CINEMA }}
-          className="mt-9 space-y-2.5 will-change-transform"
+          className="mt-9 will-change-transform"
         >
           <motion.div
             initial={{ clipPath: 'inset(14% 0% 0% 0% round 6px)' }}
@@ -170,9 +166,6 @@ export function EditorialIntro({ guestName }: EditorialIntroProps) {
               className="editorial-photo h-full w-full object-cover object-[50%_78%] transition-transform duration-700 hover:scale-[1.04]"
             />
           </motion.div>
-          <figcaption className="text-[12.5px] leading-relaxed font-light text-muted">
-            {config.spreadCaptionRight}
-          </figcaption>
         </motion.figure>
       </div>
     </section>
