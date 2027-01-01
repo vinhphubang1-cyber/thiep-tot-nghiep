@@ -11,7 +11,10 @@ export function getDisplayImageSrc(src: string): string {
 
   const pbvMatch = src.match(/^\/assets\/pbv\/([^/]+)\.jpg$/i)
   if (pbvMatch && pbvMatch[1].toLowerCase() !== 'og-cover') {
-    return `/assets/pbv/display/${pbvMatch[1]}.webp`
+    const stem = pbvMatch[1]
+    const v =
+      stem === 'lookbook-1-hub' || stem === 'spread-right' ? '?v=2' : ''
+    return `/assets/pbv/display/${stem}.webp${v}`
   }
 
   const storyMatch = src.match(/^\/assets\/story\/([^/]+)\.jpg$/i)

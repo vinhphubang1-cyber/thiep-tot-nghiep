@@ -147,7 +147,7 @@ export interface InvitationConfig {
 }
 
 export const DEFAULT_THANK_YOU_POLAROIDS: string[] = [
-  '/assets/pbv/hero-main.jpg',
+  '/assets/pbv/hero-campus.jpg',
   '/assets/pbv/spread-left.jpg',
   '/assets/pbv/spread-right.jpg',
   '/assets/pbv/lookbook-5-hall-bouquet.jpg',
