@@ -71,8 +71,24 @@ interface HostStudioPanelProps {
 
 type HostTab = 'editor' | 'links' | 'rsvps' | 'security'
 
-const DEFAULT_ZALO_TEMPLATE =
-  'Chào {ten} nha! Mình trân trọng gửi bạn thiệp mời Lễ Tốt Nghiệp của mình. Nhớ mở thiệp nhận vé 3D và ký tên lưu bút giúp mình nhé: {link}'
+const DEFAULT_ZALO_TEMPLATE = `Thân mời {ten} đến tham dự lễ tốt nghiệp và chụp ảnh kỷ niệm nhé! 🎓
+
+Vậy là hành trình đại học đã chính thức khép lại, đánh dấu một cột mốc thật đáng nhớ. Sẽ thật trọn vẹn và ý nghĩa hơn nếu có sự hiện diện của {ten} trong ngày đặc biệt này để cùng chia sẻ niềm vui và lưu giữ những khoảnh khắc đẹp.
+
+🌟 Thời gian: Thứ Bảy, ngày 09/01/2027
+- Buổi sáng: 09h00 – 11h30
+- Buổi chiều: 16h00 – 17h30
+
+📍 Địa điểm: Trường Đại học Ngân hàng TP. HCM (HUB)
+56 Hoàng Diệu 2, Phường Thủ Đức, TP. Hồ Chí Minh.
+
+🛵 Gửi xe:
+- Cổng 16: 32A Đường số 16.
+- Cổng 17: 37A Đường số 17.
+
+Sự hiện diện của {ten} chính là niềm vui và món quà ý nghĩa trong ngày đặc biệt này. Rất mong được gặp mọi người! ❤️
+
+💌 Thiệp mời của {ten}: {link}`
 
 /**
  * PIN-Protected Host Studio Dashboard (?host=1) backed 100% by Supabase PostgreSQL:
@@ -389,16 +405,20 @@ export function HostStudioPanel({
       const guestSession = sessionMap[name] ?? 'all'
       const sessionLabel = getGuestSessionLabel(guestSession).toLowerCase()
       const sessionTime = getGuestSessionTimeDisplay(config, guestSession)
+      const renderedTemplate = messageTemplate
+        .replace(/\{ten\}|\[TÊN\]/g, name)
+        .replace(/\{link\}/g, guestUrl)
+        .replace(/\{ca\}/g, sessionLabel)
+        .replace(/\{gio\}/g, sessionTime)
+      const finalInviteMessage = messageTemplate.includes('{link}')
+        ? renderedTemplate
+        : `${renderedTemplate.trimEnd()}\n\n${guestUrl}`
       const textToCopy =
         mode === 'thanks'
           ? makeThankYouUrl(name, persistedCode)
           : mode === 'url'
             ? guestUrl
-            : messageTemplate
-                .replace(/\{ten\}/g, name)
-                .replace(/\{link\}/g, guestUrl)
-                .replace(/\{ca\}/g, sessionLabel)
-                .replace(/\{gio\}/g, sessionTime)
+            : finalInviteMessage
       try {
         await navigator.clipboard.writeText(textToCopy)
       } catch {
@@ -807,7 +827,7 @@ export function HostStudioPanel({
                 </label>
                 <textarea
                   id="host-zalo-template"
-                  rows={2}
+                  rows={14}
                   value={messageTemplate}
                   onChange={(e) => {
                     setMessageTemplate(e.target.value)
