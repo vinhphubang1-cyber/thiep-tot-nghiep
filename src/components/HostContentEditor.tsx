@@ -971,47 +971,6 @@ export function HostContentEditor({
         </div>
       </fieldset>
 
-      {/* SECTION 3: 3 CỘT MỐC */}
-      <fieldset className="space-y-3 rounded-[10px] border border-ink/10 bg-canvas p-4">
-        <legend className="px-2 font-geo text-[10px] font-semibold tracking-[0.22em] text-champagne uppercase">
-          3. Con số cột mốc
-        </legend>
-
-        <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-3">
-          {draft.milestones.map((item, idx) => (
-            <div
-              key={`ms-${idx}`}
-              className="rounded-[8px] border border-ink/8 bg-alabaster/50 p-2.5"
-            >
-              <input
-                type="text"
-                aria-label={`Con số cột mốc ${idx + 1}`}
-                value={item.value}
-                onChange={(e) => {
-                  const next = draft.milestones.map((m, i) =>
-                    i === idx ? { ...m, value: e.target.value } : m,
-                  )
-                  updateField('milestones', next)
-                }}
-                className="w-full rounded border border-ink/12 bg-canvas px-2 py-1 font-geo text-[14px] font-medium text-ink"
-              />
-              <input
-                type="text"
-                aria-label={`Nhãn cột mốc ${idx + 1}`}
-                value={item.label}
-                onChange={(e) => {
-                  const next = draft.milestones.map((m, i) =>
-                    i === idx ? { ...m, label: e.target.value } : m,
-                  )
-                  updateField('milestones', next)
-                }}
-                className="mt-1.5 w-full rounded border border-ink/12 bg-canvas px-2 py-1 text-[11.5px] text-muted"
-              />
-            </div>
-          ))}
-        </div>
-      </fieldset>
-
       {/* SECTION 3B: THÀNH TÍCH 4 NĂM & ẢNH CHÂN DUNG TÁCH NỀN */}
       <fieldset className="space-y-3 rounded-[10px] border border-ink/10 bg-canvas p-4">
         <legend className="px-2 font-geo text-[10px] font-semibold tracking-[0.22em] text-champagne uppercase">

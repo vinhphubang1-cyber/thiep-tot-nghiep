@@ -389,7 +389,7 @@ export function SaveTheDateSection({
         <p className="relative font-geo text-[9.5px] font-medium tracking-[0.28em] text-champagne uppercase">
           ĐỊA ĐIỂM TỔ CHỨC
         </p>
-        <p className="relative mt-2 font-serif text-[24px] leading-snug font-normal text-ink">
+        <p className="relative mt-2 font-serif text-[clamp(17px,4.8vw,21.5px)] leading-snug font-normal whitespace-nowrap text-ink">
           {config.venueName}
         </p>
         <p className="relative mx-auto mt-1 max-w-[300px] text-[12.5px] leading-relaxed font-light text-muted">
