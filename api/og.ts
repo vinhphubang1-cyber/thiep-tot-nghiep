@@ -1,6 +1,16 @@
 import { metric } from '@vercel/functions'
 import { resolveOgGuestContext } from './_lib/guestLookup.js'
-import { renderOgCoverPng } from './_lib/renderOgCover.js'
+import { renderOgCoverJpeg } from './_lib/renderOgCover.js'
+
+const SLUG_VERSION_SUFFIX_RE = /(?:-(?:all|morning|afternoon))?-v\d+$/i
+
+function extractRawToParam(url: URL): string | null {
+  const slug = url.searchParams.get('slug')
+  if (slug) {
+    return slug.replace(SLUG_VERSION_SUFFIX_RE, '')
+  }
+  return url.searchParams.get('to')
+}
 
 export async function GET(request: Request): Promise<Response> {
   const startedAt = performance.now()
@@ -9,30 +19,36 @@ export async function GET(request: Request): Promise<Response> {
 
   try {
     const url = new URL(request.url)
-    const rawTo = url.searchParams.get('to')
+    const rawTo = extractRawToParam(url)
     const guest = await resolveOgGuestContext(rawTo)
 
     personalizedTag = guest.isPersonalized ? 'true' : 'false'
     sessionTag = guest.session
 
-    const png = await renderOgCoverPng({
+    const jpeg = await renderOgCoverJpeg({
       guestName: guest.guestName,
       sessionTimeDisplay: guest.sessionTimeDisplay,
       meta: guest.meta,
     })
+    const body = Buffer.from(jpeg)
 
     metric('og_cover.rendered', 1, {
       outcome: 'success',
       personalized: personalizedTag,
       session: sessionTag,
+      format: 'jpeg',
     })
 
-    return new Response(Buffer.from(png), {
+    return new Response(body, {
       status: 200,
       headers: {
-        'Content-Type': 'image/png',
+        'Content-Type': 'image/jpeg',
+        'Content-Length': String(body.byteLength),
         'Cache-Control':
-          'public, max-age=300, s-maxage=3600, stale-while-revalidate=86400',
+          'public, max-age=86400, s-maxage=604800, stale-while-revalidate=2592000',
+        'CDN-Cache-Control':
+          'public, s-maxage=604800, stale-while-revalidate=2592000',
+        'X-Content-Type-Options': 'nosniff',
       },
     })
   } catch (err) {
@@ -41,6 +57,7 @@ export async function GET(request: Request): Promise<Response> {
       outcome: 'error',
       personalized: personalizedTag,
       session: sessionTag,
+      format: 'jpeg',
     })
 
     const fallbackUrl = new URL('/assets/pbv/og-cover.jpg', request.url)
@@ -52,4 +69,13 @@ export async function GET(request: Request): Promise<Response> {
   }
 }
 
-export const HEAD = GET
+export async function HEAD(): Promise<Response> {
+  return new Response(null, {
+    status: 200,
+    headers: {
+      'Content-Type': 'image/jpeg',
+      'Cache-Control': 'no-store',
+      'X-Content-Type-Options': 'nosniff',
+    },
+  })
+}

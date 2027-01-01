@@ -59,6 +59,7 @@ import {
   buildPersonalizedInviteUrl,
   buildThankYouUrl,
   deriveStableInviteCode,
+  formatInviteToParam,
   generateInviteCode,
 } from '../utils/inviteLink'
 import { detectBrowserEnv } from '../utils/inAppBrowser'
@@ -426,6 +427,15 @@ export function HostStudioPanel({
       }
       setCopiedId(id)
       window.setTimeout(() => setCopiedId(''), 1800)
+
+      if (mode !== 'thanks' && typeof window !== 'undefined') {
+        const slug = formatInviteToParam(name, persistedCode)
+        if (slug) {
+          const ogCoverUrl = `${window.location.origin}/og/${encodeURIComponent(slug)}-${guestSession}-v4.jpg`
+          void fetch(ogCoverUrl).catch(() => undefined)
+        }
+        void fetch(guestUrl).catch(() => undefined)
+      }
 
       if (mode !== 'thanks' && !sentMap[name]) {
         void handleToggleSent(name, true)

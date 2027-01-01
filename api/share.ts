@@ -1,6 +1,6 @@
 import { readFileSync } from 'node:fs'
 import path from 'node:path'
-import { metric } from '@vercel/functions'
+import { metric, waitUntil } from '@vercel/functions'
 import { resolveOgGuestContext } from './_lib/guestLookup.js'
 
 let cachedIndexHtml: string | null = null
@@ -111,12 +111,23 @@ export async function GET(request: Request): Promise<Response> {
     const ogImageUrl = isThanksMode
       ? `${origin}/assets/thankyou/meadow-sky.jpg`
       : canonicalTo
-        ? `${origin}/api/og?to=${encodeURIComponent(canonicalTo)}&v=3`
-        : `${origin}/assets/pbv/og-cover.jpg?v=3`
+        ? `${origin}/og/${encodeURIComponent(canonicalTo)}-${guest.session}-v4.jpg`
+        : `${origin}/assets/pbv/og-cover.jpg?v=4`
 
     const ogImageAlt = isThanksMode
       ? `Thiệp cảm ơn sau Lễ Tốt Nghiệp từ ${meta.graduateName}`
       : `Thư mời ${meta.vietnameseTitle} của ${meta.graduateName} trân trọng kính mời ${guestName}`
+
+    if (canonicalTo && !isThanksMode) {
+      waitUntil(
+        fetch(ogImageUrl, {
+          headers: { 'X-OG-Prewarm': '1' },
+          signal: AbortSignal.timeout(8000),
+        })
+          .then((res) => res.arrayBuffer())
+          .catch(() => undefined),
+      )
+    }
 
     let html = baseHtml.replace(
       /<title>[\s\S]*?<\/title>/i,
@@ -128,6 +139,8 @@ export async function GET(request: Request): Promise<Response> {
     html = replaceMetaTag(html, 'property', 'og:title', title)
     html = replaceMetaTag(html, 'property', 'og:description', description)
     html = replaceMetaTag(html, 'property', 'og:image', ogImageUrl)
+    html = replaceMetaTag(html, 'property', 'og:image:secure_url', ogImageUrl)
+    html = replaceMetaTag(html, 'property', 'og:image:type', 'image/jpeg')
     html = replaceMetaTag(
       html,
       'property',

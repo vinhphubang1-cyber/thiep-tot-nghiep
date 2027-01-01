@@ -2,6 +2,7 @@ import { readFileSync } from 'node:fs'
 import path from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { Resvg } from '@resvg/resvg-js'
+import { encode as encodeJpeg } from 'jpeg-js'
 import satori, { type Font } from 'satori'
 import type { PublicInvitationMeta } from './guestLookup.js'
 
@@ -108,9 +109,7 @@ function getGuestNameFontSize(name: string): number {
   return 30
 }
 
-export async function renderOgCoverPng(
-  options: RenderOgCoverOptions,
-): Promise<Uint8Array> {
+async function renderOgCoverBitmap(options: RenderOgCoverOptions) {
   const { fonts, portraitDataUri } = loadAssetsOnce()
   const guestName = options.guestName.trim() || 'Bạn thân mến'
   const guestFontSize = getGuestNameFontSize(guestName)
@@ -473,5 +472,28 @@ export async function renderOgCoverPng(
   const resvg = new Resvg(svg, {
     fitTo: { mode: 'width', value: 1200 },
   })
-  return resvg.render().asPng()
+  return resvg.render()
+}
+
+export async function renderOgCoverPng(
+  options: RenderOgCoverOptions,
+): Promise<Uint8Array> {
+  const rendered = await renderOgCoverBitmap(options)
+  return rendered.asPng()
+}
+
+export async function renderOgCoverJpeg(
+  options: RenderOgCoverOptions,
+  quality = 88,
+): Promise<Uint8Array> {
+  const rendered = await renderOgCoverBitmap(options)
+  const encoded = encodeJpeg(
+    {
+      data: rendered.pixels,
+      width: rendered.width,
+      height: rendered.height,
+    },
+    quality,
+  )
+  return encoded.data
 }
