@@ -1,3 +1,8 @@
+import {
+  normalizeGuestSession,
+  type GuestInviteSession,
+} from './guestSession'
+
 const LOWER_LETTERS = 'abcdefghijklmnopqrstuvwxyz'
 const DIGITS = '0123456789'
 
@@ -8,6 +13,13 @@ export interface ParsedInviteUrl {
   guestName: string
   /** Extracted 5-character alphanumeric invite suffix (empty if absent) */
   inviteCode: string
+}
+
+export interface ParsedGroupInviteUrl {
+  /** Clean group display name read from `?group=` (empty if not a group invite) */
+  groupName: string
+  /** Ceremony session read from `?session=` (`all`, `morning`, or `afternoon`) */
+  inviteSession: GuestInviteSession
 }
 
 function fnv1a32(input: string, seed = 2166136261): number {
@@ -135,6 +147,38 @@ export function slugifyVietnameseName(guestName: string): string {
     .replace(/^-+|-+$/g, '')
 }
 
+/** Sanitizes a group invite display name (collapses spaces, strips control characters, <= 80 chars). */
+export function sanitizeGroupName(raw: string): string {
+  return raw
+    .replace(/[\u0000-\u001f\u007f]/g, ' ')
+    .replace(/\s+/g, ' ')
+    .trim()
+    .slice(0, 80)
+}
+
+/**
+ * Encodes a UTF-8 Vietnamese group name into the exact `grp-<base64url>` token used by `/og/:slug.jpg`
+ * so Host Studio can pre-warm the Edge CDN cover image right when copying a group link.
+ */
+export function encodeGroupOgToken(groupName: string): string {
+  const clean = sanitizeGroupName(groupName)
+  if (!clean) return ''
+  try {
+    const bytes = new TextEncoder().encode(clean)
+    let binary = ''
+    for (let i = 0; i < bytes.length; i += 1) {
+      binary += String.fromCharCode(bytes[i])
+    }
+    const base64url = btoa(binary)
+      .replace(/\+/g, '-')
+      .replace(/\//g, '_')
+      .replace(/=+$/, '')
+    return `grp-${base64url}`
+  } catch {
+    return ''
+  }
+}
+
 /** Formats `?to=` value as `<Clean-ASCII-Name>-<5-char random alphanumeric code>`. */
 export function formatInviteToParam(
   guestName: string,
@@ -158,11 +202,40 @@ export function buildPersonalizedInviteUrl(
 ): string {
   const url = new URL(baseUrl)
   url.searchParams.delete('host')
+  url.searchParams.delete('group')
+  url.searchParams.delete('session')
   const formattedTo = formatInviteToParam(guestName, inviteCode)
   if (formattedTo) {
     url.searchParams.set('to', formattedTo)
   } else {
     url.searchParams.delete('to')
+  }
+  return url.toString()
+}
+
+/**
+ * Builds a stateless shared Group Invitation URL (`?group=<Group Name>[&session=morning|afternoon]`).
+ * Group links are never stored in `host_guest_links`; each member gets a fresh blank RSVP form on visit.
+ */
+export function buildGroupInviteUrl(
+  baseUrl: string,
+  groupName: string,
+  session: GuestInviteSession = 'all',
+): string {
+  const url = new URL(baseUrl)
+  url.searchParams.delete('host')
+  url.searchParams.delete('to')
+  const cleanGroup = sanitizeGroupName(groupName)
+  if (cleanGroup) {
+    url.searchParams.set('group', cleanGroup)
+    if (session === 'morning' || session === 'afternoon') {
+      url.searchParams.set('session', session)
+    } else {
+      url.searchParams.delete('session')
+    }
+  } else {
+    url.searchParams.delete('group')
+    url.searchParams.delete('session')
   }
   return url.toString()
 }
@@ -174,6 +247,27 @@ export function getInviteContextFromUrl(): ParsedInviteUrl {
   }
   const rawTo = new URLSearchParams(window.location.search).get('to') ?? ''
   return parseInviteToParam(rawTo)
+}
+
+/** Reads and parses `?group=` and `?session=` from the current browser URL. */
+export function getGroupContextFromUrl(): ParsedGroupInviteUrl {
+  if (typeof window === 'undefined') {
+    return { groupName: '', inviteSession: 'all' }
+  }
+  const params = new URLSearchParams(window.location.search)
+  // Individual `?to=` invite links always take precedence over `?group=`
+  if (params.has('to')) {
+    return { groupName: '', inviteSession: 'all' }
+  }
+  const rawGroup = params.get('group') ?? ''
+  const groupName = sanitizeGroupName(rawGroup)
+  if (!groupName) {
+    return { groupName: '', inviteSession: 'all' }
+  }
+  return {
+    groupName,
+    inviteSession: normalizeGuestSession(params.get('session')),
+  }
 }
 
 /** Builds either the universal `/cam-on` QR URL or a personalized `/cam-on?to=Name-xxxxx` link. */

@@ -13,12 +13,16 @@ import {
   applyGuestSessionToConfig,
   type GuestInviteSession,
 } from '../utils/guestSession'
-import { buildPersonalizedInviteUrl } from '../utils/inviteLink'
+import {
+  buildGroupInviteUrl,
+  buildPersonalizedInviteUrl,
+} from '../utils/inviteLink'
 import { downloadGuestTicketPng } from '../utils/ticketCanvas'
 
 interface InteractiveVipPassProps {
   guestName: string
   inviteCode?: string
+  groupInviteName?: string
   guestSession?: GuestInviteSession
   savedRsvp: RsvpSubmission | null
 }
@@ -32,6 +36,7 @@ const EASE_CINEMA = [0.22, 1, 0.36, 1] as const
 export function InteractiveVipPass({
   guestName,
   inviteCode,
+  groupInviteName,
   guestSession = 'all',
   savedRsvp,
 }: InteractiveVipPassProps) {
@@ -45,6 +50,7 @@ export function InteractiveVipPass({
   const [isDownloading, setIsDownloading] = useState(false)
   const [isInteracting, setIsInteracting] = useState(false)
   const verifiedCode = inviteCode?.trim() || ''
+  const cleanGroupName = groupInviteName?.trim() || ''
 
   const displayName = savedRsvp?.guestName || guestName
   const ticketCode = savedRsvp?.ticketCode || 'VIP · 26'
@@ -68,7 +74,9 @@ export function InteractiveVipPass({
     const base = window.location.origin + window.location.pathname
     const qrUrl = verifiedCode
       ? buildPersonalizedInviteUrl(base, displayName, verifiedCode)
-      : base
+      : cleanGroupName
+        ? buildGroupInviteUrl(base, cleanGroupName, guestSession)
+        : base
 
     let cancelled = false
     QRCode.toDataURL(qrUrl, {
@@ -87,7 +95,7 @@ export function InteractiveVipPass({
     return () => {
       cancelled = true
     }
-  }, [displayName, verifiedCode])
+  }, [displayName, verifiedCode, cleanGroupName, guestSession])
 
   const updateTiltFromClientPoint = (clientX: number, clientY: number) => {
     const el = cardRef.current

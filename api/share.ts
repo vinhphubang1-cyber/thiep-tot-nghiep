@@ -1,7 +1,10 @@
 import { readFileSync } from 'node:fs'
 import path from 'node:path'
 import { metric, waitUntil } from '@vercel/functions'
-import { resolveOgGuestContext } from './_lib/guestLookup.js'
+import {
+  resolveOgGroupContext,
+  resolveOgGuestContext,
+} from './_lib/guestLookup.js'
 
 let cachedIndexHtml: string | null = null
 
@@ -74,16 +77,23 @@ export async function GET(request: Request): Promise<Response> {
     const url = new URL(request.url)
     const origin = url.origin
     const rawTo = url.searchParams.get('to')
+    const rawGroup = url.searchParams.get('group')
+    const rawSession = url.searchParams.get('session')
     const isThanksMode = url.searchParams.get('mode') === 'thanks'
 
     const [baseHtml, guest] = await Promise.all([
       loadBaseIndexHtml(origin),
-      resolveOgGuestContext(rawTo),
+      rawTo
+        ? resolveOgGuestContext(rawTo)
+        : !isThanksMode && rawGroup
+          ? resolveOgGroupContext(rawGroup, rawSession)
+          : resolveOgGuestContext(null),
     ])
 
     personalizedTag = guest.isPersonalized ? 'true' : 'false'
 
-    const { meta, guestName, sessionTimeDisplay, canonicalTo } = guest
+    const { meta, guestName, sessionTimeDisplay, canonicalTo, groupOgToken } =
+      guest
     const title = isThanksMode
       ? guest.isPersonalized
         ? `Thiệp Cảm Ơn · Gửi ${guestName} — ${meta.graduateName}`
@@ -100,25 +110,33 @@ export async function GET(request: Request): Promise<Response> {
         ? `Trân trọng kính mời ${guestName} đến chung vui ${meta.vietnameseTitle} của ${meta.graduateName} · ${meta.dateDisplay} (${sessionTimeDisplay}) tại ${meta.venueName}.`
         : `Trân trọng kính mời bạn đến chung vui ${meta.vietnameseTitle} của ${meta.graduateName} · ${meta.dateDisplay} (${sessionTimeDisplay}) tại ${meta.venueName}.`
 
+    const groupPageUrl =
+      guest.isGroup && guestName
+        ? `${origin}/?group=${encodeURIComponent(guestName)}${
+            guest.session !== 'all' ? `&session=${guest.session}` : ''
+          }`
+        : ''
+
     const pageUrl = isThanksMode
       ? canonicalTo
         ? `${origin}/cam-on?to=${encodeURIComponent(canonicalTo)}`
         : `${origin}/cam-on`
       : canonicalTo
         ? `${origin}/?to=${encodeURIComponent(canonicalTo)}`
-        : `${origin}/`
+        : groupPageUrl || `${origin}/`
 
+    const ogSlug = canonicalTo || groupOgToken
     const ogImageUrl = isThanksMode
       ? `${origin}/assets/thankyou/meadow-sky.jpg`
-      : canonicalTo
-        ? `${origin}/og/${encodeURIComponent(canonicalTo)}-${guest.session}-v4.jpg`
+      : ogSlug
+        ? `${origin}/og/${encodeURIComponent(ogSlug)}-${guest.session}-v4.jpg`
         : `${origin}/assets/pbv/og-cover.jpg?v=4`
 
     const ogImageAlt = isThanksMode
       ? `Thiệp cảm ơn sau Lễ Tốt Nghiệp từ ${meta.graduateName}`
       : `Thư mời ${meta.vietnameseTitle} của ${meta.graduateName} trân trọng kính mời ${guestName}`
 
-    if (canonicalTo && !isThanksMode) {
+    if (ogSlug && !isThanksMode) {
       waitUntil(
         fetch(ogImageUrl, {
           headers: { 'X-OG-Prewarm': '1' },

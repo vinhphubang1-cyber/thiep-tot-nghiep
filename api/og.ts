@@ -1,15 +1,44 @@
 import { metric } from '@vercel/functions'
-import { resolveOgGuestContext } from './_lib/guestLookup.js'
+import {
+  decodeGroupOgToken,
+  normalizeSession,
+  resolveOgGroupContext,
+  resolveOgGuestContext,
+  type GuestInviteSession,
+} from './_lib/guestLookup.js'
 import { renderOgCoverJpeg } from './_lib/renderOgCover.js'
 
-const SLUG_VERSION_SUFFIX_RE = /(?:-(?:all|morning|afternoon))?-v\d+$/i
+const SLUG_SESSION_VERSION_RE = /(?:-(all|morning|afternoon))?-v\d+$/i
 
-function extractRawToParam(url: URL): string | null {
+function parseOgSlugParams(url: URL): {
+  rawTo: string | null
+  groupName: string | null
+  session: GuestInviteSession
+} {
   const slug = url.searchParams.get('slug')
   if (slug) {
-    return slug.replace(SLUG_VERSION_SUFFIX_RE, '')
+    const suffixMatch = slug.match(SLUG_SESSION_VERSION_RE)
+    const session = normalizeSession(suffixMatch?.[1])
+    const baseSlug = slug.replace(SLUG_SESSION_VERSION_RE, '')
+    if (baseSlug.startsWith('grp-')) {
+      const decodedGroup = decodeGroupOgToken(baseSlug)
+      return { rawTo: null, groupName: decodedGroup || null, session }
+    }
+    return { rawTo: baseSlug, groupName: null, session }
   }
-  return url.searchParams.get('to')
+
+  const rawTo = url.searchParams.get('to')
+  if (rawTo) {
+    return { rawTo, groupName: null, session: 'all' }
+  }
+
+  const rawGroup = url.searchParams.get('group')
+  const rawSession = url.searchParams.get('session')
+  return {
+    rawTo: null,
+    groupName: rawGroup,
+    session: normalizeSession(rawSession),
+  }
 }
 
 export async function GET(request: Request): Promise<Response> {
@@ -19,8 +48,10 @@ export async function GET(request: Request): Promise<Response> {
 
   try {
     const url = new URL(request.url)
-    const rawTo = extractRawToParam(url)
-    const guest = await resolveOgGuestContext(rawTo)
+    const parsed = parseOgSlugParams(url)
+    const guest = parsed.groupName
+      ? await resolveOgGroupContext(parsed.groupName, parsed.session)
+      : await resolveOgGuestContext(parsed.rawTo)
 
     personalizedTag = guest.isPersonalized ? 'true' : 'false'
     sessionTag = guest.session

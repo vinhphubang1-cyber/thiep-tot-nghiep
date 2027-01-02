@@ -16,11 +16,13 @@ export interface PublicInvitationMeta {
 
 export interface ResolvedOgGuestContext {
   isPersonalized: boolean
+  isGroup: boolean
   guestName: string
   inviteCode: string
   session: GuestInviteSession
   sessionTimeDisplay: string
   canonicalTo: string
+  groupOgToken: string
   meta: PublicInvitationMeta
 }
 
@@ -39,6 +41,7 @@ const DEFAULT_META: PublicInvitationMeta = {
 }
 
 const INVITE_CODE_SUFFIX_RE = /-([A-Za-z0-9]{5})$/
+const GROUP_OG_TOKEN_RE = /^grp-([A-Za-z0-9_-]{1,220})$/
 const SETTINGS_TTL_MS = 60_000
 
 let cachedSettings: { data: PublicInvitationMeta; expiresAt: number } | null =
@@ -60,7 +63,7 @@ function getSupabaseEnv(): { url: string; key: string } {
   return { url, key }
 }
 
-function normalizeSession(raw: unknown): GuestInviteSession {
+export function normalizeSession(raw: unknown): GuestInviteSession {
   if (typeof raw === 'string') {
     const clean = raw.trim().toLowerCase()
     if (clean === 'morning' || clean === 'afternoon' || clean === 'all') {
@@ -68,6 +71,32 @@ function normalizeSession(raw: unknown): GuestInviteSession {
     }
   }
   return 'all'
+}
+
+export function sanitizeGroupName(raw: string | null | undefined): string {
+  return (raw ?? '')
+    .replace(/[\u0000-\u001f\u007f]/g, ' ')
+    .replace(/\s+/g, ' ')
+    .trim()
+    .slice(0, 80)
+}
+
+export function encodeGroupOgToken(groupName: string): string {
+  const clean = sanitizeGroupName(groupName)
+  if (!clean) return ''
+  return `grp-${Buffer.from(clean, 'utf8').toString('base64url')}`
+}
+
+export function decodeGroupOgToken(token: string | null | undefined): string {
+  if (!token) return ''
+  const match = token.trim().match(GROUP_OG_TOKEN_RE)
+  if (!match) return ''
+  try {
+    const decoded = Buffer.from(match[1], 'base64url').toString('utf8')
+    return sanitizeGroupName(decoded)
+  } catch {
+    return ''
+  }
 }
 
 export function parseInviteToParam(rawTo: string | null | undefined): {
@@ -214,6 +243,40 @@ function slugifyVietnameseName(guestName: string): string {
     .replace(/^-+|-+$/g, '')
 }
 
+export async function resolveOgGroupContext(
+  rawGroup: string | null | undefined,
+  rawSession?: string | null | undefined,
+): Promise<ResolvedOgGuestContext> {
+  const meta = await fetchPublicInvitationMeta()
+  const groupName = sanitizeGroupName(rawGroup)
+  if (!groupName) {
+    return {
+      isPersonalized: false,
+      isGroup: false,
+      guestName: 'Bạn thân mến',
+      inviteCode: '',
+      session: 'all',
+      sessionTimeDisplay: meta.timeDisplay,
+      canonicalTo: '',
+      groupOgToken: '',
+      meta,
+    }
+  }
+
+  const session = normalizeSession(rawSession)
+  return {
+    isPersonalized: true,
+    isGroup: true,
+    guestName: groupName,
+    inviteCode: '',
+    session,
+    sessionTimeDisplay: resolveSessionTime(meta, session),
+    canonicalTo: '',
+    groupOgToken: encodeGroupOgToken(groupName),
+    meta,
+  }
+}
+
 export async function resolveOgGuestContext(
   rawTo: string | null | undefined,
 ): Promise<ResolvedOgGuestContext> {
@@ -231,22 +294,26 @@ export async function resolveOgGuestContext(
       slugifyVietnameseName(verification.guestName) || verification.guestName
     return {
       isPersonalized: true,
+      isGroup: false,
       guestName: verification.guestName,
       inviteCode: verification.inviteCode,
       session,
       sessionTimeDisplay: resolveSessionTime(meta, session),
       canonicalTo: `${slugName}-${verification.inviteCode}`,
+      groupOgToken: '',
       meta,
     }
   }
 
   return {
     isPersonalized: false,
+    isGroup: false,
     guestName: 'Bạn thân mến',
     inviteCode: '',
     session: 'all',
     sessionTimeDisplay: meta.timeDisplay,
     canonicalTo: '',
+    groupOgToken: '',
     meta,
   }
 }

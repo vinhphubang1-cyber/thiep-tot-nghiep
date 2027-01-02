@@ -56,11 +56,14 @@ import {
   type GuestInviteSession,
 } from '../utils/guestSession'
 import {
+  buildGroupInviteUrl,
   buildPersonalizedInviteUrl,
   buildThankYouUrl,
   deriveStableInviteCode,
+  encodeGroupOgToken,
   formatInviteToParam,
   generateInviteCode,
+  sanitizeGroupName,
 } from '../utils/inviteLink'
 import { detectBrowserEnv } from '../utils/inAppBrowser'
 import { HostContentEditor } from './HostContentEditor'
@@ -71,6 +74,41 @@ interface HostStudioPanelProps {
 }
 
 type HostTab = 'editor' | 'links' | 'rsvps' | 'security'
+
+interface LocalGroupLinkEntry {
+  id: string
+  groupName: string
+  session: GuestInviteSession
+}
+
+const LOCAL_GROUP_LINKS_KEY = 'pbv_host_group_links_v1'
+
+function loadLocalGroupLinks(): LocalGroupLinkEntry[] {
+  if (typeof window === 'undefined') return []
+  try {
+    const raw = window.localStorage.getItem(LOCAL_GROUP_LINKS_KEY)
+    if (!raw) return []
+    const parsed = JSON.parse(raw) as unknown
+    if (!Array.isArray(parsed)) return []
+    return parsed
+      .map((item) => {
+        if (!item || typeof item !== 'object') return null
+        const rec = item as Record<string, unknown>
+        const groupName = sanitizeGroupName(String(rec.groupName ?? ''))
+        if (!groupName) return null
+        const session = normalizeGuestSession(rec.session)
+        return {
+          id: `${groupName.toLowerCase()}::${session}`,
+          groupName,
+          session,
+        }
+      })
+      .filter((entry): entry is LocalGroupLinkEntry => entry !== null)
+      .slice(0, 20)
+  } catch {
+    return []
+  }
+}
 
 const DEFAULT_ZALO_TEMPLATE = `[THƯ MỜI THAM DỰ LỄ TỐT NGHIỆP]
 
@@ -125,6 +163,12 @@ export function HostStudioPanel({
     'everyone' | GuestInviteSession
   >('everyone')
   const [sentFilter, setSentFilter] = useState<'all' | 'unsent' | 'sent'>('all')
+  const [groupNameInput, setGroupNameInput] = useState('')
+  const [groupSessionInput, setGroupSessionInput] =
+    useState<GuestInviteSession>('all')
+  const [recentGroupLinks, setRecentGroupLinks] = useState<
+    LocalGroupLinkEntry[]
+  >(() => loadLocalGroupLinks())
   const [messageTemplate, setMessageTemplate] = useState(DEFAULT_ZALO_TEMPLATE)
   const [isSavingLinks, setIsSavingLinks] = useState(false)
   const [linksSavedNotice, setLinksSavedNotice] = useState('')
@@ -463,6 +507,80 @@ export function HostStudioPanel({
       }
     } catch {
       // Keep UI responsive if sync fails
+    }
+  }
+
+  const persistLocalGroupLinks = (next: LocalGroupLinkEntry[]) => {
+    setRecentGroupLinks(next)
+    if (typeof window === 'undefined') return
+    try {
+      window.localStorage.setItem(LOCAL_GROUP_LINKS_KEY, JSON.stringify(next))
+    } catch {
+      // Ignore storage quota restrictions
+    }
+  }
+
+  const rememberLocalGroupLink = (
+    groupName: string,
+    session: GuestInviteSession,
+  ) => {
+    const clean = sanitizeGroupName(groupName)
+    if (!clean) return
+    const id = `${clean.toLowerCase()}::${session}`
+    const next: LocalGroupLinkEntry[] = [
+      { id, groupName: clean, session },
+      ...recentGroupLinks.filter((entry) => entry.id !== id),
+    ].slice(0, 20)
+    persistLocalGroupLinks(next)
+  }
+
+  const handleRemoveLocalGroupLink = (id: string) => {
+    persistLocalGroupLinks(recentGroupLinks.filter((entry) => entry.id !== id))
+  }
+
+  const makeGroupUrl = (groupName: string, session: GuestInviteSession) => {
+    return buildGroupInviteUrl(baseUrl, groupName, session)
+  }
+
+  const handleCopyGroupInvite = async (
+    rawGroupName: string,
+    session: GuestInviteSession,
+    mode: 'url' | 'msg',
+    copyKey: string,
+  ) => {
+    const cleanGroup = sanitizeGroupName(rawGroupName)
+    if (!cleanGroup) return
+
+    const groupUrl = makeGroupUrl(cleanGroup, session)
+    const sessionLabel = getGuestSessionLabel(session).toLowerCase()
+    const sessionTime = getGuestSessionTimeDisplay(config, session)
+    const renderedTemplate = messageTemplate
+      .replace(/\{ten\}|\[TÊN\]/g, cleanGroup)
+      .replace(/\{link\}/g, groupUrl)
+      .replace(/\{ca\}/g, sessionLabel)
+      .replace(/\{gio\}/g, sessionTime)
+    const finalMessage = messageTemplate.includes('{link}')
+      ? renderedTemplate
+      : `${renderedTemplate.trimEnd()}\n\n${groupUrl}`
+    const textToCopy = mode === 'url' ? groupUrl : finalMessage
+
+    try {
+      await navigator.clipboard.writeText(textToCopy)
+    } catch {
+      // Ignore clipboard restriction
+    }
+
+    setCopiedId(copyKey)
+    window.setTimeout(() => setCopiedId(''), 1800)
+    rememberLocalGroupLink(cleanGroup, session)
+
+    if (typeof window !== 'undefined') {
+      const ogToken = encodeGroupOgToken(cleanGroup)
+      if (ogToken) {
+        const ogCoverUrl = `${window.location.origin}/og/${encodeURIComponent(ogToken)}-${session}-v4.jpg`
+        void fetch(ogCoverUrl).catch(() => undefined)
+      }
+      void fetch(groupUrl).catch(() => undefined)
     }
   }
 
@@ -932,6 +1050,256 @@ export function HostStudioPanel({
                     <span>Mở /cam-on</span>
                   </a>
                 </div>
+              </div>
+
+              {/* Dedicated Stateless Group Invitation Link Generator (excluded from individual DB guest list) */}
+              <div className="space-y-3 rounded-[12px] border border-champagne/40 bg-alabaster/75 p-4">
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <div className="flex items-center gap-1.5">
+                    <Users className="h-4 w-4 text-champagne" />
+                    <p className="text-[13px] font-semibold text-ink">
+                      Link mời theo Nhóm
+                    </p>
+                  </div>
+                  <span className="rounded-full border border-champagne/40 bg-canvas px-2.5 py-0.5 text-[10.5px] font-medium text-muted">
+                    Reset tên mỗi lần vào
+                  </span>
+                </div>
+
+                <p className="text-[11.5px] leading-relaxed font-light text-muted">
+                  Bên ngoài thiệp hiển thị mời <strong>tên nhóm</strong>; khi xác
+                  nhận từng thành viên sẽ tự điền tên riêng để tạo phiếu &amp; lưu
+                  bút riêng (không cộng vào danh sách khách cá nhân).
+                </p>
+
+                <div className="space-y-2.5">
+                  <input
+                    id="host-group-name-input"
+                    type="text"
+                    value={groupNameInput}
+                    onChange={(e) => setGroupNameInput(e.target.value)}
+                    placeholder="Nhập tên nhóm (VD: Đội Công tác xã hội, Lớp DH39NH...)"
+                    maxLength={80}
+                    className="w-full rounded-[8px] border border-ink/15 bg-canvas px-3 py-2 text-[13px] text-ink placeholder:font-light placeholder:text-muted/65 focus:border-champagne focus:outline-none"
+                  />
+
+                  <div className="flex flex-wrap items-center justify-between gap-2">
+                    <div
+                      role="group"
+                      aria-label="Chọn buổi mời cho nhóm"
+                      className="inline-flex items-center rounded-full border border-ink/12 bg-canvas p-0.5"
+                    >
+                      {(
+                        [
+                          { key: 'morning', label: 'Buổi sáng', icon: Sun },
+                          {
+                            key: 'afternoon',
+                            label: 'Buổi chiều',
+                            icon: Sunset,
+                          },
+                          { key: 'all', label: 'Cả ngày', icon: null },
+                        ] as const
+                      ).map((opt) => {
+                        const Icon = opt.icon
+                        const active = groupSessionInput === opt.key
+                        return (
+                          <button
+                            key={opt.key}
+                            type="button"
+                            onClick={() => setGroupSessionInput(opt.key)}
+                            aria-pressed={active}
+                            className={`inline-flex cursor-pointer items-center gap-1 rounded-full px-2.5 py-1 text-[11px] font-medium transition-colors ${
+                              active
+                                ? 'bg-obsidian text-white'
+                                : 'text-muted hover:text-ink'
+                            }`}
+                          >
+                            {Icon && <Icon className="h-3 w-3" />}
+                            <span>{opt.label}</span>
+                          </button>
+                        )
+                      })}
+                    </div>
+
+                    {(() => {
+                      const cleanGroup = sanitizeGroupName(groupNameInput)
+                      const previewUrl = cleanGroup
+                        ? makeGroupUrl(cleanGroup, groupSessionInput)
+                        : ''
+                      return (
+                        <div className="flex flex-wrap items-center gap-1.5">
+                          <button
+                            type="button"
+                            disabled={!cleanGroup}
+                            onClick={() =>
+                              void handleCopyGroupInvite(
+                                cleanGroup,
+                                groupSessionInput,
+                                'url',
+                                'group-draft-url',
+                              )
+                            }
+                            className="inline-flex cursor-pointer items-center gap-1 rounded-full border border-ink/15 bg-canvas px-3 py-1.5 text-[11px] font-medium text-ink hover:border-obsidian disabled:cursor-not-allowed disabled:opacity-40"
+                          >
+                            {copiedId === 'group-draft-url' ? (
+                              <Check className="h-3 w-3 text-accent-wine" />
+                            ) : (
+                              <Copy className="h-3 w-3 text-champagne" />
+                            )}
+                            <span>
+                              {copiedId === 'group-draft-url'
+                                ? 'Đã copy link'
+                                : 'Copy link nhóm'}
+                            </span>
+                          </button>
+
+                          <button
+                            type="button"
+                            disabled={!cleanGroup}
+                            onClick={() =>
+                              void handleCopyGroupInvite(
+                                cleanGroup,
+                                groupSessionInput,
+                                'msg',
+                                'group-draft-msg',
+                              )
+                            }
+                            className="inline-flex cursor-pointer items-center gap-1 rounded-full bg-obsidian px-3 py-1.5 text-[11px] font-medium text-white hover:opacity-90 disabled:cursor-not-allowed disabled:opacity-40"
+                          >
+                            {copiedId === 'group-draft-msg' ? (
+                              <Check className="h-3 w-3 text-champagne-soft" />
+                            ) : (
+                              <MessageSquare className="h-3 w-3 text-champagne-soft" />
+                            )}
+                            <span>
+                              {copiedId === 'group-draft-msg'
+                                ? 'Đã copy tin'
+                                : 'Copy tin gửi nhóm'}
+                            </span>
+                          </button>
+
+                          {previewUrl && (
+                            <a
+                              href={previewUrl}
+                              target="_blank"
+                              rel="noopener noreferrer"
+                              onClick={() =>
+                                rememberLocalGroupLink(
+                                  cleanGroup,
+                                  groupSessionInput,
+                                )
+                              }
+                              aria-label={`Mở thử thiệp nhóm ${cleanGroup}`}
+                              className="inline-flex h-7 w-7 items-center justify-center rounded-full border border-ink/15 bg-canvas text-muted hover:border-obsidian hover:text-ink"
+                            >
+                              <ExternalLink className="h-3 w-3" />
+                            </a>
+                          )}
+                        </div>
+                      )
+                    })()}
+                  </div>
+                </div>
+
+                {recentGroupLinks.length > 0 && (
+                  <div className="border-t border-ink/8 pt-2.5">
+                    <p className="mb-1.5 text-[11px] font-medium text-muted">
+                      Link nhóm đã tạo gần đây (chỉ lưu tạm trên máy này)
+                    </p>
+                    <ul className="divide-y divide-ink/8 overflow-hidden rounded-[8px] border border-ink/10 bg-canvas">
+                      {recentGroupLinks.map((entry) => {
+                        const entryUrl = makeGroupUrl(
+                          entry.groupName,
+                          entry.session,
+                        )
+                        const urlKey = `group-url-${entry.id}`
+                        const msgKey = `group-msg-${entry.id}`
+                        return (
+                          <li
+                            key={entry.id}
+                            className="flex flex-wrap items-center justify-between gap-2 px-3 py-2"
+                          >
+                            <div className="flex min-w-0 items-center gap-1.5">
+                              <span className="truncate text-[12.5px] font-medium text-ink">
+                                {entry.groupName}
+                              </span>
+                              <span className="shrink-0 rounded-full bg-alabaster px-2 py-0.5 text-[10px] font-medium text-muted">
+                                {getGuestSessionLabel(entry.session)}
+                              </span>
+                            </div>
+
+                            <div className="flex items-center gap-1">
+                              <button
+                                type="button"
+                                onClick={() =>
+                                  void handleCopyGroupInvite(
+                                    entry.groupName,
+                                    entry.session,
+                                    'url',
+                                    urlKey,
+                                  )
+                                }
+                                className="inline-flex cursor-pointer items-center gap-1 rounded-full border border-ink/15 bg-canvas px-2 py-1 text-[10.5px] font-medium text-ink hover:border-obsidian"
+                              >
+                                {copiedId === urlKey ? (
+                                  <Check className="h-2.5 w-2.5 text-accent-wine" />
+                                ) : (
+                                  <Copy className="h-2.5 w-2.5 text-champagne" />
+                                )}
+                                <span>
+                                  {copiedId === urlKey ? 'Đã copy' : 'Link'}
+                                </span>
+                              </button>
+
+                              <button
+                                type="button"
+                                onClick={() =>
+                                  void handleCopyGroupInvite(
+                                    entry.groupName,
+                                    entry.session,
+                                    'msg',
+                                    msgKey,
+                                  )
+                                }
+                                className="inline-flex cursor-pointer items-center gap-1 rounded-full bg-obsidian px-2 py-1 text-[10.5px] font-medium text-white hover:opacity-90"
+                              >
+                                {copiedId === msgKey ? (
+                                  <Check className="h-2.5 w-2.5 text-champagne-soft" />
+                                ) : (
+                                  <MessageSquare className="h-2.5 w-2.5 text-champagne-soft" />
+                                )}
+                                <span>
+                                  {copiedId === msgKey ? 'Đã copy' : 'Tin'}
+                                </span>
+                              </button>
+
+                              <a
+                                href={entryUrl}
+                                target="_blank"
+                                rel="noopener noreferrer"
+                                aria-label={`Mở thử link nhóm ${entry.groupName}`}
+                                className="inline-flex h-6 w-6 items-center justify-center rounded-full border border-ink/15 bg-canvas text-muted hover:text-ink"
+                              >
+                                <ExternalLink className="h-2.5 w-2.5" />
+                              </a>
+
+                              <button
+                                type="button"
+                                onClick={() =>
+                                  handleRemoveLocalGroupLink(entry.id)
+                                }
+                                aria-label={`Xóa lối tắt nhóm ${entry.groupName}`}
+                                className="inline-flex h-6 w-6 cursor-pointer items-center justify-center rounded-full text-muted hover:text-accent-wine"
+                              >
+                                <X className="h-3 w-3" />
+                              </button>
+                            </div>
+                          </li>
+                        )
+                      })}
+                    </ul>
+                  </div>
+                )}
               </div>
 
               <div>

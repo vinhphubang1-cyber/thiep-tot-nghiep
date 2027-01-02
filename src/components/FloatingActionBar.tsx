@@ -22,11 +22,15 @@ import {
   applyGuestSessionToConfig,
   type GuestInviteSession,
 } from '../utils/guestSession'
-import { buildPersonalizedInviteUrl } from '../utils/inviteLink'
+import {
+  buildGroupInviteUrl,
+  buildPersonalizedInviteUrl,
+} from '../utils/inviteLink'
 
 interface FloatingActionBarProps {
   guestName: string
   inviteCode?: string
+  groupInviteName?: string
   guestSession?: GuestInviteSession
   wishes: GuestbookWish[]
   onOpenRsvp: () => void
@@ -45,11 +49,12 @@ const BASE_CHEERS = 48
  * - RSVP trigger
  * - Champagne foil confetti + floating hearts + live celebration counter
  * - Save .ics calendar
- * - Share invitation link & mini QR popover (locked to verified link or clean root URL)
+ * - Share invitation link & mini QR popover (locked to verified link, group link, or clean root URL)
  */
 export function FloatingActionBar({
   guestName,
   inviteCode,
+  groupInviteName,
   guestSession = 'all',
   wishes,
   onOpenRsvp,
@@ -156,12 +161,17 @@ export function FloatingActionBar({
     return () => window.clearInterval(timer)
   }, [showBubbles, wishes.length])
 
+  const cleanGroupName = groupInviteName?.trim() || ''
   const shareUrl = (() => {
     if (typeof window === 'undefined') return ''
     const base = window.location.origin + window.location.pathname
-    return verifiedCode
-      ? buildPersonalizedInviteUrl(base, guestName, verifiedCode)
-      : base
+    if (verifiedCode) {
+      return buildPersonalizedInviteUrl(base, guestName, verifiedCode)
+    }
+    if (cleanGroupName) {
+      return buildGroupInviteUrl(base, cleanGroupName, guestSession)
+    }
+    return base
   })()
 
   useEffect(() => {

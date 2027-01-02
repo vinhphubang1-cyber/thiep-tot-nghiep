@@ -2,20 +2,32 @@ import { useEffect, useState } from 'react'
 import { motion } from 'framer-motion'
 import { Smartphone } from 'lucide-react'
 import QRCode from 'qrcode'
-import { buildPersonalizedInviteUrl } from '../utils/inviteLink'
+import type { GuestInviteSession } from '../utils/guestSession'
+import {
+  buildGroupInviteUrl,
+  buildPersonalizedInviteUrl,
+} from '../utils/inviteLink'
 
 interface DesktopQrCardProps {
   guestName: string
   inviteCode?: string
+  groupInviteName?: string
+  guestSession?: GuestInviteSession
 }
 
 /**
  * Clean desktop-only card outside the 430px mobile artboard (xl+ screens)
  * allowing guests on PC/laptop to scan straight into their mobile view.
  */
-export function DesktopQrCard({ guestName, inviteCode }: DesktopQrCardProps) {
+export function DesktopQrCard({
+  guestName,
+  inviteCode,
+  groupInviteName,
+  guestSession = 'all',
+}: DesktopQrCardProps) {
   const [qrDataUrl, setQrDataUrl] = useState<string>('')
   const verifiedCode = inviteCode?.trim() || ''
+  const cleanGroupName = groupInviteName?.trim() || ''
 
   useEffect(() => {
     if (typeof window === 'undefined') return
@@ -23,7 +35,9 @@ export function DesktopQrCard({ guestName, inviteCode }: DesktopQrCardProps) {
     const base = window.location.origin + window.location.pathname
     const qrUrl = verifiedCode
       ? buildPersonalizedInviteUrl(base, guestName, verifiedCode)
-      : base
+      : cleanGroupName
+        ? buildGroupInviteUrl(base, cleanGroupName, guestSession)
+        : base
 
     let cancelled = false
     QRCode.toDataURL(qrUrl, {
@@ -42,7 +56,7 @@ export function DesktopQrCard({ guestName, inviteCode }: DesktopQrCardProps) {
     return () => {
       cancelled = true
     }
-  }, [guestName, verifiedCode])
+  }, [guestName, verifiedCode, cleanGroupName, guestSession])
 
   if (!qrDataUrl) return null
 

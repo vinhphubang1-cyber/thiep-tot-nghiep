@@ -35,7 +35,11 @@ import {
 } from './lib/rsvpApi'
 import { fireOpeningCelebration } from './utils/confetti'
 import type { GuestInviteSession } from './utils/guestSession'
-import { getInviteContextFromUrl, isThankYouRoute } from './utils/inviteLink'
+import {
+  getGroupContextFromUrl,
+  getInviteContextFromUrl,
+  isThankYouRoute,
+} from './utils/inviteLink'
 import { setFoleyEnabled } from './utils/soundEffects'
 
 function isHostQueryEnabled(): boolean {
@@ -69,6 +73,7 @@ function App() {
 function MainInvitationApp() {
   const { config, refreshConfig } = useInvitationConfig()
   const inviteContext = useMemo(() => getInviteContextFromUrl(), [])
+  const groupContext = useMemo(() => getGroupContextFromUrl(), [])
   const hasCandidateInvite = Boolean(
     inviteContext.guestName && inviteContext.inviteCode,
   )
@@ -144,10 +149,15 @@ function MainInvitationApp() {
     void syncVerifiedInvite()
   }, [syncVerifiedInvite])
 
-  const guestName = verifiedInvite?.guestName || config.defaultGuestName
+  const isGroupInvite = !hasCandidateInvite && groupContext.groupName.length > 0
+  const guestName =
+    verifiedInvite?.guestName ||
+    (isGroupInvite ? groupContext.groupName : config.defaultGuestName)
   const verifiedInviteCode = verifiedInvite?.inviteCode || ''
   const isLinkedGuest = verifiedInviteCode.length > 0
-  const guestSession: GuestInviteSession = verifiedInvite?.inviteSession ?? 'all'
+  const guestSession: GuestInviteSession =
+    verifiedInvite?.inviteSession ??
+    (isGroupInvite ? groupContext.inviteSession : 'all')
 
   const refreshPublicWishes = useCallback(async () => {
     const remoteWishes = await fetchVisibleWishes()
@@ -293,7 +303,7 @@ function MainInvitationApp() {
             <EditorialLookbookGallery />
             <SaveTheDateSection guestSession={guestSession} />
             <PhotoboothStudio
-              guestName={guestName}
+              guestName={savedRsvp?.guestName || guestName}
               inviteCode={verifiedInviteCode}
               currentTrack={currentTrack}
               allTracks={tracks}
@@ -327,6 +337,7 @@ function MainInvitationApp() {
             <InteractiveVipPass
               guestName={guestName}
               inviteCode={verifiedInviteCode}
+              groupInviteName={isGroupInvite ? groupContext.groupName : ''}
               guestSession={guestSession}
               savedRsvp={savedRsvp}
             />
@@ -370,6 +381,7 @@ function MainInvitationApp() {
           <FloatingActionBar
             guestName={guestName}
             inviteCode={verifiedInviteCode}
+            groupInviteName={isGroupInvite ? groupContext.groupName : ''}
             guestSession={guestSession}
             wishes={wishes}
             onOpenRsvp={() => {
@@ -378,7 +390,12 @@ function MainInvitationApp() {
                 ?.scrollIntoView({ behavior: 'smooth', block: 'start' })
             }}
           />
-          <DesktopQrCard guestName={guestName} inviteCode={verifiedInviteCode} />
+          <DesktopQrCard
+            guestName={guestName}
+            inviteCode={verifiedInviteCode}
+            groupInviteName={isGroupInvite ? groupContext.groupName : ''}
+            guestSession={guestSession}
+          />
         </>
       )}
 
