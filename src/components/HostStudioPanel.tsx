@@ -1227,59 +1227,37 @@ export function HostStudioPanel({
                     Chưa có khách nào gửi xác nhận tham dự.
                   </p>
                 ) : (
-                  <ul className="space-y-2.5">
+                  <ul className="divide-y divide-ink/8 overflow-hidden rounded-[10px] border border-ink/10 bg-alabaster/40">
                     {rsvps.map((rsvp) => (
                       <li
                         key={rsvp.id}
-                        className="rounded-[10px] border border-ink/10 bg-alabaster/40 p-4"
+                        className="flex items-center justify-between gap-2.5 px-3.5 py-2.5"
                       >
-                        <div className="flex flex-wrap items-center justify-between gap-2">
-                          <div className="flex flex-wrap items-center gap-1.5">
-                            <span className="font-serif text-[18px] italic text-ink">
-                              {rsvp.guestName}
-                            </span>
-                            <span
-                              className={`rounded-full px-2 py-0.5 text-[10px] font-medium ${
-                                rsvp.inviteCode
-                                  ? 'bg-canvas text-champagne ring-1 ring-champagne/25'
-                                  : 'bg-canvas text-muted ring-1 ring-ink/10'
-                              }`}
-                            >
-                              {rsvp.inviteCode
-                                ? `Link riêng · -${rsvp.inviteCode}`
-                                : 'Khách tự nhập'}
-                            </span>
-                          </div>
-                          <div className="flex items-center gap-2.5">
-                            <span className="font-geo text-[11px] font-medium text-accent-wine">
-                              {rsvp.ticketCode} ·{' '}
-                              {rsvp.status === 'attending'
-                                ? `${rsvp.guestsCount} người`
-                                : 'Từ xa'}
-                            </span>
-                            <button
-                              type="button"
-                              onClick={() => void handleDeleteRsvp(rsvp.id)}
-                              aria-label={`Xóa phiếu RSVP của ${rsvp.guestName}`}
-                              className="inline-flex cursor-pointer items-center gap-1 rounded-full border border-ink/12 bg-canvas px-2.5 py-1 text-[10.5px] font-medium text-muted transition-colors hover:border-accent-wine hover:text-accent-wine"
-                            >
-                              <Trash2 className="h-3 w-3" />
-                              <span>Xóa</span>
-                            </button>
-                          </div>
+                        <div className="flex min-w-0 items-center gap-2">
+                          <span className="truncate font-serif text-[16.5px] italic text-ink">
+                            {rsvp.guestName}
+                          </span>
+                          <span
+                            className={`shrink-0 rounded-full px-2 py-0.5 font-geo text-[10px] font-medium tabular-nums ${
+                              rsvp.status === 'attending'
+                                ? 'bg-obsidian text-white'
+                                : 'bg-canvas text-accent-wine ring-1 ring-accent-wine/25'
+                            }`}
+                          >
+                            {rsvp.status === 'attending'
+                              ? `Tham dự · ${rsvp.guestsCount} người`
+                              : 'Từ xa'}
+                          </span>
                         </div>
-                        {rsvp.wish && (
-                          <p className="mt-2 text-[12.5px] font-light text-muted">
-                            “{rsvp.wish}”
-                          </p>
-                        )}
-                        {rsvp.signatureDataUrl && (
-                          <img
-                            src={rsvp.signatureDataUrl}
-                            alt={`Chữ ký ${rsvp.guestName}`}
-                            className="mt-2 h-8 object-contain"
-                          />
-                        )}
+                        <button
+                          type="button"
+                          onClick={() => void handleDeleteRsvp(rsvp.id)}
+                          aria-label={`Xóa phiếu xác nhận của ${rsvp.guestName}`}
+                          title="Xóa phiếu xác nhận"
+                          className="flex h-7 w-7 shrink-0 cursor-pointer items-center justify-center rounded-full border border-ink/12 bg-canvas text-muted transition-colors hover:border-accent-wine hover:text-accent-wine"
+                        >
+                          <Trash2 className="h-3.5 w-3.5" />
+                        </button>
                       </li>
                     ))}
                   </ul>
