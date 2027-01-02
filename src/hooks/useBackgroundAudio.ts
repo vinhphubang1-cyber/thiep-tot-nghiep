@@ -67,6 +67,12 @@ export function useBackgroundAudio() {
   const queueIndexRef = useRef<number>(0)
   const consecutiveErrorsRef = useRef<number>(0)
   const isPlayingRef = useRef<boolean>(false)
+  /** Tracks whether the user intends music to be playing (preserved across background auto-pause). */
+  const desiredPlayingRef = useRef<boolean>(false)
+  /** True when playback was automatically paused because the user left/minimized the page. */
+  const pausedByBackgroundRef = useRef<boolean>(false)
+  /** True when returning from background required a fresh user gesture on iOS/WebView to resume. */
+  const pendingResumeGestureRef = useRef<boolean>(false)
   const audioRef = useRef<HTMLAudioElement | null>(null)
   const progressListenersRef = useRef<Set<ProgressListener>>(new Set())
   const progressRef = useRef<AudioProgressSnapshot>({
@@ -101,6 +107,9 @@ export function useBackgroundAudio() {
       audio.load()
 
       if (shouldPlay) {
+        desiredPlayingRef.current = true
+        pausedByBackgroundRef.current = false
+        pendingResumeGestureRef.current = false
         isPlayingRef.current = true
         setIsPlaying(true)
         setFoleyEnabled(true)
@@ -148,20 +157,117 @@ export function useBackgroundAudio() {
 
     const handlePlaying = () => {
       consecutiveErrorsRef.current = 0
+      pausedByBackgroundRef.current = false
+      pendingResumeGestureRef.current = false
+      isPlayingRef.current = true
+      setIsPlaying(true)
       syncProgress()
     }
 
     const handleEnded = () => {
-      if (!isPlayingRef.current) return
+      if (
+        !desiredPlayingRef.current ||
+        pausedByBackgroundRef.current ||
+        (typeof document !== 'undefined' && document.hidden)
+      ) {
+        return
+      }
       advanceToNextTrack(true)
     }
 
     const handleError = () => {
-      if (!isPlayingRef.current) return
+      if (!desiredPlayingRef.current || pausedByBackgroundRef.current) return
       consecutiveErrorsRef.current += 1
       if (consecutiveErrorsRef.current < BACKGROUND_PLAYLIST.length) {
         advanceToNextTrack(true)
       }
+    }
+
+    const pauseForBackground = () => {
+      if (!desiredPlayingRef.current && audio.paused) return
+      if (desiredPlayingRef.current) {
+        pausedByBackgroundRef.current = true
+      }
+      pendingResumeGestureRef.current = false
+      isPlayingRef.current = false
+      setIsPlaying(false)
+      audio.pause()
+    }
+
+    const resumeFromBackground = () => {
+      if (typeof document !== 'undefined' && document.hidden) return
+      if (!desiredPlayingRef.current) return
+      if (!pausedByBackgroundRef.current && !pendingResumeGestureRef.current && !audio.paused) {
+        return
+      }
+
+      const playPromise = audio.play()
+      if (playPromise && typeof playPromise.then === 'function') {
+        playPromise
+          .then(() => {
+            pausedByBackgroundRef.current = false
+            pendingResumeGestureRef.current = false
+            isPlayingRef.current = true
+            setIsPlaying(true)
+            setFoleyEnabled(true)
+          })
+          .catch(() => {
+            // Some iOS Safari / WebView sessions require a fresh tap after long background lock
+            pausedByBackgroundRef.current = true
+            pendingResumeGestureRef.current = true
+            isPlayingRef.current = false
+            setIsPlaying(false)
+          })
+      } else {
+        pausedByBackgroundRef.current = false
+        pendingResumeGestureRef.current = false
+        isPlayingRef.current = true
+        setIsPlaying(true)
+        setFoleyEnabled(true)
+      }
+    }
+
+    const handleVisibilityChange = () => {
+      if (document.hidden || document.visibilityState !== 'visible') {
+        pauseForBackground()
+      } else {
+        resumeFromBackground()
+      }
+    }
+
+    const handlePageHide = () => {
+      pauseForBackground()
+    }
+
+    const handlePageShow = () => {
+      resumeFromBackground()
+    }
+
+    const isMobileTouch =
+      typeof navigator !== 'undefined' &&
+      (/iPhone|iPad|iPod|Android|Mobile/i.test(navigator.userAgent) ||
+        (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1))
+
+    const handleWindowBlur = () => {
+      // On mobile browsers & Zalo/Messenger WebViews, blur fires reliably on app switch / lock / close
+      if (isMobileTouch) {
+        pauseForBackground()
+      }
+    }
+
+    const handleWindowFocus = () => {
+      if (isMobileTouch) {
+        resumeFromBackground()
+      }
+    }
+
+    const handleReturnGesture = (event: Event) => {
+      if (!pendingResumeGestureRef.current || !desiredPlayingRef.current) return
+      if (event.type === 'pointerdown' || event.type === 'touchstart') {
+        const target = event.target as HTMLElement | null
+        if (target?.closest('button')) return
+      }
+      resumeFromBackground()
     }
 
     audio.addEventListener('playing', handlePlaying)
@@ -171,6 +277,19 @@ export function useBackgroundAudio() {
     audio.addEventListener('ended', handleEnded)
     audio.addEventListener('error', handleError)
 
+    document.addEventListener('visibilitychange', handleVisibilityChange)
+    document.addEventListener('freeze', handlePageHide)
+    document.addEventListener('resume', handlePageShow)
+    window.addEventListener('pagehide', handlePageHide)
+    window.addEventListener('beforeunload', handlePageHide)
+    window.addEventListener('pageshow', handlePageShow)
+    window.addEventListener('blur', handleWindowBlur)
+    window.addEventListener('focus', handleWindowFocus)
+    window.addEventListener('pointerdown', handleReturnGesture, { passive: true })
+    window.addEventListener('touchstart', handleReturnGesture, { passive: true })
+    window.addEventListener('click', handleReturnGesture)
+    window.addEventListener('keydown', handleReturnGesture)
+
     return () => {
       audio.removeEventListener('playing', handlePlaying)
       audio.removeEventListener('loadedmetadata', syncProgress)
@@ -178,6 +297,20 @@ export function useBackgroundAudio() {
       audio.removeEventListener('timeupdate', syncProgress)
       audio.removeEventListener('ended', handleEnded)
       audio.removeEventListener('error', handleError)
+
+      document.removeEventListener('visibilitychange', handleVisibilityChange)
+      document.removeEventListener('freeze', handlePageHide)
+      document.removeEventListener('resume', handlePageShow)
+      window.removeEventListener('pagehide', handlePageHide)
+      window.removeEventListener('beforeunload', handlePageHide)
+      window.removeEventListener('pageshow', handlePageShow)
+      window.removeEventListener('blur', handleWindowBlur)
+      window.removeEventListener('focus', handleWindowFocus)
+      window.removeEventListener('pointerdown', handleReturnGesture)
+      window.removeEventListener('touchstart', handleReturnGesture)
+      window.removeEventListener('click', handleReturnGesture)
+      window.removeEventListener('keydown', handleReturnGesture)
+
       audio.pause()
       audio.removeAttribute('src')
       audio.load()
@@ -186,6 +319,9 @@ export function useBackgroundAudio() {
   }, [advanceToNextTrack, emitProgress])
 
   const startAudio = useCallback(() => {
+    desiredPlayingRef.current = true
+    pausedByBackgroundRef.current = false
+    pendingResumeGestureRef.current = false
     isPlayingRef.current = true
     setIsPlaying(true)
     setFoleyEnabled(true)
@@ -209,6 +345,9 @@ export function useBackgroundAudio() {
 
   const toggleAudio = useCallback(() => {
     const next = !isPlayingRef.current
+    desiredPlayingRef.current = next
+    pausedByBackgroundRef.current = false
+    pendingResumeGestureRef.current = false
     isPlayingRef.current = next
     setIsPlaying(next)
     setFoleyEnabled(next)
