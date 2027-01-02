@@ -516,8 +516,8 @@ export function PhotoboothStudio({
     if (!video || video.videoWidth === 0) return
 
     const canvas = document.createElement('canvas')
-    const w = 800
-    const h = 600
+    const w = 1200
+    const h = 900
     canvas.width = w
     canvas.height = h
     const ctx = canvas.getContext('2d')
@@ -540,6 +540,8 @@ export function PhotoboothStudio({
       sh = video.videoWidth / targetRatio
       sy = (video.videoHeight - sh) / 2
     }
+    ctx.imageSmoothingEnabled = true
+    ctx.imageSmoothingQuality = 'high'
     ctx.drawImage(video, sx, sy, sw, sh, 0, 0, w, h)
 
     const snapshot = canvas.toDataURL('image/jpeg', 0.92)
@@ -681,8 +683,6 @@ export function PhotoboothStudio({
       }
 
       const publishCanvas = document.createElement('canvas')
-      const publishScale =
-        layoutKey === 'strip-4' || layoutKey === 'strip-3' ? 0.85 : 0.75
       await renderPhotoboothToCanvas({
         canvas: publishCanvas,
         layoutKey,
@@ -696,12 +696,22 @@ export function PhotoboothStudio({
         spotifyTrackDuration: currentTrack?.durationLabel,
         config,
         qrTargetUrl,
-        renderScale: publishScale,
+        renderScale: 1,
       })
 
-      const blob = await new Promise<Blob | null>((resolve) => {
-        publishCanvas.toBlob((result) => resolve(result), 'image/jpeg', 0.88)
-      })
+      const encodeJpeg = (quality: number) =>
+        new Promise<Blob | null>((resolve) => {
+          publishCanvas.toBlob((result) => resolve(result), 'image/jpeg', quality)
+        })
+
+      const maxPublishBytes = 2.6 * 1024 * 1024
+      let blob = await encodeJpeg(0.92)
+      if (blob && blob.size > maxPublishBytes) {
+        blob = await encodeJpeg(0.86)
+      }
+      if (blob && blob.size > maxPublishBytes) {
+        blob = await encodeJpeg(0.8)
+      }
       if (!blob) {
         throw new Error('BLOB_FAILED')
       }

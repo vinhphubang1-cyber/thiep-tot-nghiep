@@ -43,34 +43,73 @@ interface RsvpSectionProps {
 
 const EASE_CINEMA = [0.22, 1, 0.36, 1] as const
 
-/** Downscales uploaded guest photo cleanly to <=520px JPEG so storage stays light & fast */
-function compressImageFile(file: File): Promise<string> {
-  return new Promise((resolve, reject) => {
-    const reader = new FileReader()
-    reader.onerror = () => reject(new Error('Read error'))
-    reader.onload = () => {
-      const img = new Image()
-      img.onerror = () => reject(new Error('Image load error'))
-      img.onload = () => {
-        const maxSide = 520
-        const scale = Math.min(1, maxSide / Math.max(img.width, img.height))
-        const w = Math.max(1, Math.round(img.width * scale))
-        const h = Math.max(1, Math.round(img.height * scale))
-        const canvas = document.createElement('canvas')
-        canvas.width = w
-        canvas.height = h
-        const ctx = canvas.getContext('2d')
-        if (!ctx) {
-          resolve(typeof reader.result === 'string' ? reader.result : '')
-          return
-        }
-        ctx.drawImage(img, 0, 0, w, h)
-        resolve(canvas.toDataURL('image/jpeg', 0.82))
-      }
-      img.src = typeof reader.result === 'string' ? reader.result : ''
-    }
-    reader.readAsDataURL(file)
+const MAX_GUESTBOOK_PHOTO_SIDE = 1800
+const MAX_GUESTBOOK_PHOTO_BYTES = 2.6 * 1024 * 1024 // Headroom under 3MB Storage limit
+
+function canvasToJpegBlob(
+  canvas: HTMLCanvasElement,
+  quality: number,
+): Promise<Blob | null> {
+  return new Promise((resolve) => {
+    canvas.toBlob((blob) => resolve(blob), 'image/jpeg', quality)
   })
+}
+
+/**
+ * Prepares a sharp high-resolution guestbook photo (up to 1800px, JPEG 0.92) as a binary Blob
+ * for Supabase Storage CDN upload, preserving group-photo facial detail without bloating the database.
+ */
+async function prepareHighResPhoto(file: File): Promise<{
+  blob: Blob
+  previewUrl: string
+}> {
+  const sourceUrl = URL.createObjectURL(file)
+  try {
+    const img = await new Promise<HTMLImageElement>((resolve, reject) => {
+      const image = new Image()
+      image.onload = () => resolve(image)
+      image.onerror = () => reject(new Error('Image load error'))
+      image.src = sourceUrl
+    })
+
+    const naturalW = img.naturalWidth || img.width
+    const naturalH = img.naturalHeight || img.height
+    const scale = Math.min(
+      1,
+      MAX_GUESTBOOK_PHOTO_SIDE / Math.max(naturalW, naturalH),
+    )
+    const w = Math.max(1, Math.round(naturalW * scale))
+    const h = Math.max(1, Math.round(naturalH * scale))
+
+    const canvas = document.createElement('canvas')
+    canvas.width = w
+    canvas.height = h
+    const ctx = canvas.getContext('2d')
+    if (!ctx) {
+      throw new Error('Canvas unavailable')
+    }
+    ctx.imageSmoothingEnabled = true
+    ctx.imageSmoothingQuality = 'high'
+    ctx.drawImage(img, 0, 0, w, h)
+
+    let blob = await canvasToJpegBlob(canvas, 0.92)
+    if (blob && blob.size > MAX_GUESTBOOK_PHOTO_BYTES) {
+      blob = await canvasToJpegBlob(canvas, 0.86)
+    }
+    if (blob && blob.size > MAX_GUESTBOOK_PHOTO_BYTES) {
+      blob = await canvasToJpegBlob(canvas, 0.8)
+    }
+    if (!blob) {
+      throw new Error('Blob encoding failed')
+    }
+
+    return {
+      blob,
+      previewUrl: URL.createObjectURL(blob),
+    }
+  } finally {
+    URL.revokeObjectURL(sourceUrl)
+  }
 }
 
 /**
@@ -112,6 +151,8 @@ export function RsvpSection({
   const [photoDataUrl, setPhotoDataUrl] = useState<string>(
     () => existingRsvp?.photoDataUrl ?? '',
   )
+  const [pendingPhotoBlob, setPendingPhotoBlob] = useState<Blob | null>(null)
+  const localPhotoPreviewRef = useRef<string | null>(null)
   const [signatureDataUrl, setSignatureDataUrl] = useState<string>(
     () => existingRsvp?.signatureDataUrl ?? '',
   )
@@ -126,6 +167,19 @@ export function RsvpSection({
     existingRsvp ? `${existingRsvp.id}:${existingRsvp.submittedAt}` : null,
   )
 
+  const revokeLocalPhotoPreview = () => {
+    if (localPhotoPreviewRef.current) {
+      URL.revokeObjectURL(localPhotoPreviewRef.current)
+      localPhotoPreviewRef.current = null
+    }
+  }
+
+  useEffect(() => {
+    return () => {
+      revokeLocalPhotoPreview()
+    }
+  }, [])
+
   useEffect(() => {
     const nextKey = existingRsvp
       ? `${existingRsvp.id}:${existingRsvp.submittedAt}`
@@ -136,6 +190,8 @@ export function RsvpSection({
       setSavedSubmission(existingRsvp)
       setNameError('')
       setSubmitError('')
+      revokeLocalPhotoPreview()
+      setPendingPhotoBlob(null)
 
       if (existingRsvp) {
         setIsEditing(false)
@@ -169,14 +225,23 @@ export function RsvpSection({
     const file = event.target.files?.[0]
     if (!file) return
     try {
-      const compressed = await compressImageFile(file)
-      setPhotoDataUrl(compressed)
+      const { blob, previewUrl } = await prepareHighResPhoto(file)
+      revokeLocalPhotoPreview()
+      localPhotoPreviewRef.current = previewUrl
+      setPendingPhotoBlob(blob)
+      setPhotoDataUrl(previewUrl)
       playCameraShutter()
     } catch {
       // Ignore invalid image files cleanly
     } finally {
       event.target.value = ''
     }
+  }
+
+  const handleRemovePhoto = () => {
+    revokeLocalPhotoPreview()
+    setPendingPhotoBlob(null)
+    setPhotoDataUrl('')
   }
 
   const handleSubmit = async (event: FormEvent) => {
@@ -198,11 +263,15 @@ export function RsvpSection({
         guestsCount,
         wish,
         roleTag: '',
-        photoDataUrl,
+        photoDataUrl: pendingPhotoBlob ? undefined : photoDataUrl,
+        photoBlob: pendingPhotoBlob,
         signatureDataUrl,
         honeypot,
       })
 
+      revokeLocalPhotoPreview()
+      setPendingPhotoBlob(null)
+      setPhotoDataUrl(submission.photoDataUrl ?? '')
       lastSyncedKeyRef.current = `${submission.id}:${submission.submittedAt}`
       setSavedSubmission(submission)
       setIsEditing(false)
@@ -234,6 +303,8 @@ export function RsvpSection({
   const handleEdit = () => {
     setNameError('')
     setSubmitError('')
+    revokeLocalPhotoPreview()
+    setPendingPhotoBlob(null)
     if (isLinkedGuest && savedSubmission) {
       setGuestName(fixedName)
       setStatus(savedSubmission.status)
@@ -458,7 +529,7 @@ export function RsvpSection({
                   </div>
                   <button
                     type="button"
-                    onClick={() => setPhotoDataUrl('')}
+                    onClick={handleRemovePhoto}
                     aria-label="Xóa ảnh đính kèm"
                     className="flex h-8 w-8 cursor-pointer items-center justify-center rounded-full text-muted hover:bg-canvas hover:text-accent-wine"
                   >

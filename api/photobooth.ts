@@ -8,7 +8,7 @@ import {
   resolveSignedDeviceId,
 } from './_lib/security.js'
 
-const MAX_UPLOAD_BYTES = 2 * 1024 * 1024 // 2 MB
+const MAX_UPLOAD_BYTES = 3 * 1024 * 1024 // 3 MB
 const ALLOWED_MIME_TYPES = new Set(['image/jpeg', 'image/png', 'image/webp'])
 
 interface DeviceQuotaResponse {
@@ -132,7 +132,7 @@ export async function POST(request: Request): Promise<Response> {
 
     if (fileEntry.size <= 0 || fileEntry.size > MAX_UPLOAD_BYTES) {
       return Response.json(
-        { error: 'IMAGE_TOO_LARGE', message: 'Dung lượng ảnh vượt quá 2MB.' },
+        { error: 'IMAGE_TOO_LARGE', message: 'Dung lượng ảnh vượt quá 3MB.' },
         { status: 400 },
       )
     }

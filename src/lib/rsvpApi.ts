@@ -34,6 +34,7 @@ export interface SubmitRsvpInput {
   wish: string
   roleTag?: string
   photoDataUrl?: string
+  photoBlob?: Blob | null
   signatureDataUrl?: string
 }
 
@@ -290,26 +291,57 @@ export async function submitRsvp(input: SubmitRsvpInput & { honeypot?: string })
   submission: RsvpSubmission
   wishes: GuestbookWish[]
 }> {
-  const res = await fetch('/api/rsvp', {
-    method: 'POST',
-    credentials: 'same-origin',
-    headers: {
-      'Content-Type': 'application/json',
-      Accept: 'application/json',
-    },
-    body: JSON.stringify({
-      guestName: input.guestName.trim(),
-      inviteCode: input.inviteCode?.trim() || undefined,
-      status: input.status,
-      guestsCount:
-        input.status === 'attending' ? Math.max(1, input.guestsCount) : 0,
-      wish: input.wish.trim(),
-      roleTag: input.roleTag?.trim() || '',
-      photoDataUrl: input.photoDataUrl?.trim() || undefined,
-      signatureDataUrl: input.signatureDataUrl?.trim() || undefined,
-      website: input.honeypot ?? '',
-    }),
-  })
+  const guestsCount =
+    input.status === 'attending' ? Math.max(1, input.guestsCount) : 0
+
+  let res: Response
+  if (input.photoBlob) {
+    const form = new FormData()
+    form.append('guestName', input.guestName.trim())
+    if (input.inviteCode?.trim()) {
+      form.append('inviteCode', input.inviteCode.trim())
+    }
+    form.append('status', input.status)
+    form.append('guestsCount', String(guestsCount))
+    form.append('wish', input.wish.trim())
+    if (input.roleTag?.trim()) {
+      form.append('roleTag', input.roleTag.trim())
+    }
+    if (input.signatureDataUrl?.trim()) {
+      form.append('signatureDataUrl', input.signatureDataUrl.trim())
+    }
+    form.append('website', input.honeypot ?? '')
+    form.append('photo', input.photoBlob, 'memory.jpg')
+
+    res = await fetch('/api/rsvp', {
+      method: 'POST',
+      credentials: 'same-origin',
+      headers: {
+        Accept: 'application/json',
+      },
+      body: form,
+    })
+  } else {
+    res = await fetch('/api/rsvp', {
+      method: 'POST',
+      credentials: 'same-origin',
+      headers: {
+        'Content-Type': 'application/json',
+        Accept: 'application/json',
+      },
+      body: JSON.stringify({
+        guestName: input.guestName.trim(),
+        inviteCode: input.inviteCode?.trim() || undefined,
+        status: input.status,
+        guestsCount,
+        wish: input.wish.trim(),
+        roleTag: input.roleTag?.trim() || '',
+        photoDataUrl: input.photoDataUrl?.trim() || undefined,
+        signatureDataUrl: input.signatureDataUrl?.trim() || undefined,
+        website: input.honeypot ?? '',
+      }),
+    })
+  }
 
   const payload = (await res.json().catch(() => ({}))) as {
     submission?: RsvpSubmission
