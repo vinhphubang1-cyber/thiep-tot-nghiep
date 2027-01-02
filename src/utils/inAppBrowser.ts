@@ -76,7 +76,7 @@ export function buildIosSafariExternalUrl(targetUrl: string): string {
     const origin =
       typeof window !== 'undefined'
         ? window.location.origin
-        : 'https://thiep-tot-nghiep-orpin.vercel.app'
+        : 'https://pbv-graduation.vercel.app'
     const absolute = new URL(targetUrl, origin).toString()
     if (absolute.startsWith('https://')) {
       return `x-safari-https://${absolute.slice('https://'.length)}`
@@ -101,7 +101,7 @@ export function buildAndroidExternalBrowserUrl(targetUrl?: string): string {
     const origin =
       typeof window !== 'undefined'
         ? window.location.origin
-        : 'https://thiep-tot-nghiep-orpin.vercel.app'
+        : 'https://pbv-graduation.vercel.app'
     const parsed = new URL(raw, origin)
     const scheme = parsed.protocol.replace(':', '') || 'https'
     const hostAndPath = `${parsed.host}${parsed.pathname}${parsed.search}${parsed.hash}`

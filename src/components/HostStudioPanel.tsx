@@ -270,7 +270,7 @@ export function HostStudioPanel({
   const baseUrl =
     typeof window !== 'undefined'
       ? `${window.location.origin}${window.location.pathname}`
-      : 'https://thiep-tot-nghiep.vercel.app/'
+      : 'https://pbv-graduation.vercel.app/'
 
   const getGuestCode = (name: string) => {
     const saved = savedCodeMap[name]

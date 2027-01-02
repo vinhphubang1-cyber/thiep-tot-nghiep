@@ -373,7 +373,7 @@ export function HostContentEditor({
   const thankYouBaseUrl =
     typeof window !== 'undefined'
       ? buildThankYouUrl(window.location.href)
-      : 'https://thiep-tot-nghiep-orpin.vercel.app/cam-on'
+      : 'https://pbv-graduation.vercel.app/cam-on'
 
   useEffect(() => {
     let active = true

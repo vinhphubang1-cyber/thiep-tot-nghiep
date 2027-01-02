@@ -237,7 +237,7 @@ export function PhotoboothStudio({
 
   const qrTargetUrl = useMemo(() => {
     if (typeof window === 'undefined') {
-      return 'https://thiep-tot-nghiep-orpin.vercel.app/'
+      return 'https://pbv-graduation.vercel.app/'
     }
     const base = window.location.origin + window.location.pathname
     return verifiedCode
