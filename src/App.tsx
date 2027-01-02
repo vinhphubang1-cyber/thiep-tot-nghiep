@@ -15,7 +15,7 @@ import { KodakFilmStrip } from './components/KodakFilmStrip'
 import { MusicToggle } from './components/MusicToggle'
 import { PhotoboothStudio } from './components/PhotoboothStudio'
 import { ReadingProgress } from './components/ReadingProgress'
-import { RsvpModal } from './components/RsvpModal'
+import { RsvpSection } from './components/RsvpSection'
 import { SaveTheDateSection } from './components/SaveTheDateSection'
 import { ThankYouExperience } from './components/ThankYouExperience'
 import { VinylSoundtrackDrawer } from './components/VinylSoundtrackDrawer'
@@ -87,7 +87,6 @@ function MainInvitationApp() {
   )
   const [hasEntered, setHasEntered] = useState(false)
   const [isPreparingEnter, setIsPreparingEnter] = useState(false)
-  const [isRsvpOpen, setIsRsvpOpen] = useState(false)
   const [isVinylOpen, setIsVinylOpen] = useState(false)
   const [savedRsvp, setSavedRsvp] = useState<RsvpSubmission | null>(null)
   const [wishes, setWishes] = useState<GuestbookWish[]>(
@@ -334,7 +333,16 @@ function MainInvitationApp() {
               inviteCode={verifiedInviteCode}
               guestSession={guestSession}
               savedRsvp={savedRsvp}
-              onOpenRsvp={() => setIsRsvpOpen(true)}
+            />
+            <RsvpSection
+              lockedGuestName={isLinkedGuest ? guestName : ''}
+              inviteCode={verifiedInviteCode}
+              guestSession={guestSession}
+              existingRsvp={savedRsvp}
+              onWishesUpdated={setWishes}
+              onSubmissionSaved={(submission) => {
+                setSavedRsvp(submission)
+              }}
             />
             <ClosingPortrait />
           </>
@@ -353,14 +361,18 @@ function MainInvitationApp() {
             trackTitle={currentTrack.title}
             onToggle={toggleAudio}
             onOpenPlayer={() => setIsVinylOpen(true)}
-            pauseAutoScrollExternal={isRsvpOpen || isVinylOpen}
+            pauseAutoScrollExternal={isVinylOpen}
           />
           <FloatingActionBar
             guestName={guestName}
             inviteCode={verifiedInviteCode}
             guestSession={guestSession}
             wishes={wishes}
-            onOpenRsvp={() => setIsRsvpOpen(true)}
+            onOpenRsvp={() => {
+              document
+                .getElementById('rsvp-section')
+                ?.scrollIntoView({ behavior: 'smooth', block: 'start' })
+            }}
           />
           <DesktopQrCard guestName={guestName} inviteCode={verifiedInviteCode} />
         </>
@@ -380,20 +392,6 @@ function MainInvitationApp() {
         onSelectTrack={selectTrack}
         onSeekTo={seekTo}
         subscribeProgress={subscribeProgress}
-      />
-
-      {/* Modern Bottom-Sheet RSVP, Photo Attachment & Signature Modal */}
-      <RsvpModal
-        isOpen={isRsvpOpen}
-        lockedGuestName={isLinkedGuest ? guestName : ''}
-        inviteCode={verifiedInviteCode}
-        guestSession={guestSession}
-        existingRsvp={savedRsvp}
-        onClose={() => setIsRsvpOpen(false)}
-        onWishesUpdated={setWishes}
-        onSubmissionSaved={(submission) => {
-          setSavedRsvp(submission)
-        }}
       />
     </div>
   )

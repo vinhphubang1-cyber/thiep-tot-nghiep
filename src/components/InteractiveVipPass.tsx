@@ -5,7 +5,7 @@ import {
   useMotionValue,
   useSpring,
 } from 'framer-motion'
-import { CalendarCheck2, Download, Sparkles } from 'lucide-react'
+import { Download, Sparkles } from 'lucide-react'
 import QRCode from 'qrcode'
 import { useInvitationConfig } from '../context/InvitationConfigContext'
 import type { RsvpSubmission } from '../lib/rsvpApi'
@@ -21,7 +21,6 @@ interface InteractiveVipPassProps {
   inviteCode?: string
   guestSession?: GuestInviteSession
   savedRsvp: RsvpSubmission | null
-  onOpenRsvp: () => void
 }
 
 const EASE_CINEMA = [0.22, 1, 0.36, 1] as const
@@ -35,7 +34,6 @@ export function InteractiveVipPass({
   inviteCode,
   guestSession = 'all',
   savedRsvp,
-  onOpenRsvp,
 }: InteractiveVipPassProps) {
   const { config: rawConfig } = useInvitationConfig()
   const config = useMemo(
@@ -134,7 +132,7 @@ export function InteractiveVipPass({
   return (
     <section
       aria-label="Thẻ mời tốt nghiệp 3D ép kim cá nhân hóa"
-      className="relative overflow-hidden bg-canvas px-6 pt-2 pb-16 text-center"
+      className="relative overflow-hidden bg-canvas px-6 pt-2 pb-12 text-center"
     >
       <motion.header
         initial={{ opacity: 0, y: 16 }}
@@ -272,35 +270,18 @@ export function InteractiveVipPass({
         </motion.div>
       </motion.div>
 
-      {/* Quick Actions right below the 3D Pass */}
-      <div className="mt-5 grid grid-cols-2 gap-2.5">
+      {/* Quick Action right below the 3D Pass */}
+      <div className="mt-5 flex justify-center">
         <motion.button
           type="button"
           onClick={handleQuickDownload}
           disabled={isDownloading}
           whileHover={{ y: -1.5 }}
           whileTap={{ scale: 0.97 }}
-          className="cta-sheen inline-flex cursor-pointer items-center justify-center gap-1.5 rounded-full bg-obsidian px-4 py-2.5 text-[11.5px] font-medium text-white shadow-[0_10px_22px_-10px_rgba(26,27,30,0.45)] disabled:opacity-60"
+          className="cta-sheen inline-flex w-full max-w-[240px] cursor-pointer items-center justify-center gap-1.5 rounded-full bg-obsidian px-5 py-2.5 text-[11.5px] font-medium text-white shadow-[0_10px_22px_-10px_rgba(26,27,30,0.45)] disabled:opacity-60"
         >
           <Download className="h-3.5 w-3.5 text-champagne-soft" strokeWidth={1.7} />
           <span>{isDownloading ? 'Đang tạo...' : 'Lưu thẻ Story'}</span>
-        </motion.button>
-
-        <motion.button
-          type="button"
-          onClick={onOpenRsvp}
-          whileHover={{ y: -1.5 }}
-          whileTap={{ scale: 0.97 }}
-          className="inline-flex cursor-pointer items-center justify-center gap-1.5 rounded-full border border-ink/20 bg-canvas px-4 py-2.5 text-[11.5px] font-medium text-ink transition-colors hover:border-ink hover:bg-alabaster"
-        >
-          <CalendarCheck2 className="h-3.5 w-3.5 text-champagne" strokeWidth={1.7} />
-          <span>
-            {savedRsvp
-              ? verifiedCode
-                ? 'Sửa xác nhận'
-                : 'Xem vé đã gửi'
-              : 'Xác nhận tham gia'}
-          </span>
         </motion.button>
       </div>
     </section>
