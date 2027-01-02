@@ -150,35 +150,59 @@ export function GuestbookWall({ wishes, onWriteWish }: GuestbookWallProps) {
     author: string
   } | null>(null)
 
-  const visibleWishes = useMemo(
-    () =>
-      wishes.filter(
-        (item) =>
-          !item.hidden &&
-          Boolean(
-            item.message?.trim() ||
-              item.photoDataUrl?.trim() ||
-              item.signatureDataUrl?.trim(),
-          ),
-      ),
-    [wishes],
-  )
+  const visibleWishes = useMemo(() => {
+    const filtered = wishes.filter(
+      (item) =>
+        !item.hidden &&
+        Boolean(
+          item.message?.trim() ||
+            item.photoDataUrl?.trim() ||
+            item.signatureDataUrl?.trim(),
+        ),
+    )
 
-  const topWishId = visibleWishes[0]?.id ?? ''
-  const prevTopWishIdRef = useRef(topWishId)
+    // Display wishes with attached photos first, then text-only wishes (newest-first within each group)
+    const withPhoto: GuestbookWish[] = []
+    const textOnly: GuestbookWish[] = []
+    for (const item of filtered) {
+      if (item.photoDataUrl?.trim()) {
+        withPhoto.push(item)
+      } else {
+        textOnly.push(item)
+      }
+    }
+    return [...withPhoto, ...textOnly]
+  }, [wishes])
 
-  // Smoothly scroll back to the newest card when a fresh wish is submitted
+  const newestWishId = wishes[0]?.id ?? ''
+  const prevNewestWishIdRef = useRef(newestWishId)
+
+  // Smoothly scroll to a newly submitted wish card (whether it lands in the photo or text group)
   useEffect(() => {
     if (
-      topWishId &&
-      prevTopWishIdRef.current &&
-      topWishId !== prevTopWishIdRef.current
+      newestWishId &&
+      prevNewestWishIdRef.current &&
+      newestWishId !== prevNewestWishIdRef.current
     ) {
-      scrollerRef.current?.scrollTo({ left: 0, behavior: 'smooth' })
-      setActiveIndex(0)
+      const targetIdx = visibleWishes.findIndex(
+        (item) => item.id === newestWishId,
+      )
+      if (targetIdx >= 0) {
+        const scroller = scrollerRef.current
+        const card = cardRefs.current[targetIdx]
+        if (scroller && card) {
+          const targetLeft =
+            card.offsetLeft - (scroller.clientWidth - card.offsetWidth) / 2
+          scroller.scrollTo({
+            left: Math.max(0, targetLeft),
+            behavior: 'smooth',
+          })
+        }
+        setActiveIndex(targetIdx)
+      }
     }
-    prevTopWishIdRef.current = topWishId
-  }, [topWishId])
+    prevNewestWishIdRef.current = newestWishId
+  }, [newestWishId, visibleWishes])
 
   useEffect(() => {
     return () => {
