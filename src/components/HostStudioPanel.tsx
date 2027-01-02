@@ -72,22 +72,29 @@ interface HostStudioPanelProps {
 
 type HostTab = 'editor' | 'links' | 'rsvps' | 'security'
 
-const DEFAULT_ZALO_TEMPLATE = `Thân mời {ten} đến tham dự lễ tốt nghiệp và chụp ảnh kỷ niệm nhé! 🎓
+const DEFAULT_ZALO_TEMPLATE = `[THƯ MỜI THAM DỰ LỄ TỐT NGHIỆP]
 
-Vậy là hành trình đại học đã chính thức khép lại, đánh dấu một cột mốc thật đáng nhớ. Sẽ thật trọn vẹn và ý nghĩa hơn nếu có sự hiện diện của {ten} trong ngày đặc biệt này để cùng chia sẻ niềm vui và lưu giữ những khoảnh khắc đẹp.
+🎓 Vậy là quãng đường Đại học của Phú Băng Vinh đã chính thức khép lại, đánh dấu 01 cột mốc thật đáng nhớ.
 
-🌟 Thời gian: Thứ Bảy, ngày 09/01/2027
-- Buổi sáng: 09h00 – 11h30
-- Buổi chiều: 16h00 – 17h30
+💌 Thân mời {ten} đến tham dự lễ tốt nghiệp và cùng nhau chụp ảnh lưu giữ kỷ niệm.
 
-📍 Địa điểm: Trường Đại học Ngân hàng TP. HCM (HUB)
-56 Hoàng Diệu 2, Phường Thủ Đức, TP. Hồ Chí Minh.
+❤️ Sẽ thật trọn vẹn và ý nghĩa hơn nếu có sự hiện diện của {ten} trong ngày đặc biệt này để cùng chia sẻ niềm vui và lưu giữ những khoảnh khắc đẹp.
+-------------------------------
+
+📍 THÔNG TIN CHI TIẾT:
+📆 Thời gian: Ngày 09/01/2027 (Thứ Bảy):
+- Buổi sáng: 09h00 – 11h30.
+- Buổi chiều: 16h00 – 17h30.
+
+📍 Địa điểm: Trường Đại học Ngân hàng TP. HCM, 56 Hoàng Diệu 2, Phường Thủ Đức, TP. Hồ Chí Minh.
 
 🛵 Gửi xe:
-- Cổng 16: 32A Đường số 16.
-- Cổng 17: 37A Đường số 17.
+- Cổng 16: 32A Đường số 16, Thủ Đức, Hồ Chí Minh.
+- Cổng 17: 37A Đường số 17, Thủ Đức, Hồ Chí Minh.
 
-Sự hiện diện của {ten} chính là niềm vui và món quà ý nghĩa trong ngày đặc biệt này. Rất mong được gặp mọi người! ❤️
+☎️ HƯỚNG DẪN CHỈ ĐƯỜNG VÀ LIÊN HỆ HỖ TRỢ TRONG NGÀY LỄ:
+💁 Khánh Linh: 0906756901
+💁‍♂️ Thành Sơn: 0377782490
 
 💌 Thiệp mời của {ten}: {link}`
 
@@ -837,7 +844,7 @@ export function HostStudioPanel({
                 </label>
                 <textarea
                   id="host-zalo-template"
-                  rows={14}
+                  rows={18}
                   value={messageTemplate}
                   onChange={(e) => {
                     setMessageTemplate(e.target.value)
