@@ -1,4 +1,5 @@
-import { useEffect, useMemo, useRef, useState } from 'react'
+import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
+import { createPortal } from 'react-dom'
 import { AnimatePresence, motion } from 'framer-motion'
 import { ChevronLeft, ChevronRight, Feather, X } from 'lucide-react'
 import type { GuestbookWish } from '../data/invitation'
@@ -30,6 +31,110 @@ function padTwo(n: number): string {
   return String(n).padStart(2, '0')
 }
 
+interface WishMessagePreviewProps {
+  message: string
+  onExpand: () => void
+}
+
+/**
+ * Displays up to 3 lines of a wish message and automatically reveals a subtle
+ * "Xem thêm" trigger whenever the content overflows 3 rendered lines.
+ */
+function WishMessagePreview({ message, onExpand }: WishMessagePreviewProps) {
+  const containerRef = useRef<HTMLDivElement | null>(null)
+  const textRef = useRef<HTMLParagraphElement | null>(null)
+  const lastWidthRef = useRef(0)
+  const [isTruncated, setIsTruncated] = useState(false)
+
+  useLayoutEffect(() => {
+    const container = containerRef.current
+    const el = textRef.current
+    if (!container || !el) return
+
+    let active = true
+    const measure = () => {
+      if (!active || !textRef.current) return
+      const target = textRef.current
+      const clampedHeight = target.getBoundingClientRect().height
+      if (clampedHeight <= 0) return
+
+      const prevDisplay = target.style.display
+      const prevClamp = target.style.getPropertyValue('-webkit-line-clamp')
+      target.style.display = 'block'
+      target.style.setProperty('-webkit-line-clamp', 'unset')
+      const fullHeight = target.getBoundingClientRect().height
+      target.style.display = prevDisplay
+      if (prevClamp) {
+        target.style.setProperty('-webkit-line-clamp', prevClamp)
+      } else {
+        target.style.removeProperty('-webkit-line-clamp')
+      }
+
+      // 6px threshold avoids false positives from subpixel metrics while catching any 4th line (~22px)
+      setIsTruncated(fullHeight - clampedHeight > 6)
+    }
+
+    lastWidthRef.current = container.clientWidth
+    measure()
+
+    let ro: ResizeObserver | null = null
+    if (typeof ResizeObserver !== 'undefined') {
+      ro = new ResizeObserver(() => {
+        const nextWidth = container.clientWidth
+        if (Math.abs(nextWidth - lastWidthRef.current) > 1) {
+          lastWidthRef.current = nextWidth
+          measure()
+        }
+      })
+      ro.observe(container)
+    } else {
+      window.addEventListener('resize', measure)
+    }
+
+    if (typeof document !== 'undefined' && document.fonts?.ready) {
+      document.fonts.ready.then(measure).catch(() => {})
+    }
+
+    return () => {
+      active = false
+      if (ro) {
+        ro.disconnect()
+      } else {
+        window.removeEventListener('resize', measure)
+      }
+    }
+  }, [message])
+
+  return (
+    <div ref={containerRef} className="relative">
+      <span
+        aria-hidden="true"
+        className="font-serif text-[24px] leading-none text-champagne/70 select-none"
+      >
+        “
+      </span>
+      <p
+        ref={textRef}
+        onClick={isTruncated ? onExpand : undefined}
+        className={`-mt-1.5 line-clamp-3 text-[13.5px] leading-[1.64] font-normal whitespace-pre-line text-ink/92 ${
+          isTruncated ? 'cursor-pointer' : ''
+        }`}
+      >
+        {message}
+      </p>
+      {isTruncated && (
+        <button
+          type="button"
+          onClick={onExpand}
+          className="mt-1.5 inline-flex cursor-pointer items-center font-geo text-[11.5px] font-medium tracking-[0.02em] text-champagne underline decoration-champagne/45 underline-offset-4 transition-colors hover:text-ink hover:decoration-ink"
+        >
+          Xem thêm
+        </button>
+      )}
+    </div>
+  )
+}
+
 /**
  * Compact horizontal swipe Modern Editorial Guestbook Wall displaying friends' wishes,
  * zoomable throwback photos, and real handwritten signatures without taking vertical space.
@@ -39,6 +144,7 @@ export function GuestbookWall({ wishes, onWriteWish }: GuestbookWallProps) {
   const cardRefs = useRef<Array<HTMLElement | null>>([])
   const rafRef = useRef<number | null>(null)
   const [activeIndex, setActiveIndex] = useState(0)
+  const [selectedWish, setSelectedWish] = useState<GuestbookWish | null>(null)
   const [zoomPhoto, setZoomPhoto] = useState<{
     src: string
     author: string
@@ -63,7 +169,11 @@ export function GuestbookWall({ wishes, onWriteWish }: GuestbookWallProps) {
 
   // Smoothly scroll back to the newest card when a fresh wish is submitted
   useEffect(() => {
-    if (topWishId && prevTopWishIdRef.current && topWishId !== prevTopWishIdRef.current) {
+    if (
+      topWishId &&
+      prevTopWishIdRef.current &&
+      topWishId !== prevTopWishIdRef.current
+    ) {
       scrollerRef.current?.scrollTo({ left: 0, behavior: 'smooth' })
       setActiveIndex(0)
     }
@@ -77,6 +187,29 @@ export function GuestbookWall({ wishes, onWriteWish }: GuestbookWallProps) {
       }
     }
   }, [])
+
+  // Close topmost overlay on Escape & prevent background page scroll while modal is open
+  useEffect(() => {
+    if (!selectedWish && !zoomPhoto) return
+
+    const prevOverflow = document.body.style.overflow
+    document.body.style.overflow = 'hidden'
+
+    const handleKeyDown = (event: KeyboardEvent) => {
+      if (event.key !== 'Escape') return
+      if (zoomPhoto) {
+        setZoomPhoto(null)
+      } else if (selectedWish) {
+        setSelectedWish(null)
+      }
+    }
+
+    window.addEventListener('keydown', handleKeyDown)
+    return () => {
+      document.body.style.overflow = prevOverflow
+      window.removeEventListener('keydown', handleKeyDown)
+    }
+  }, [selectedWish, zoomPhoto])
 
   const syncActiveIndexFromScroll = () => {
     const scroller = scrollerRef.current
@@ -124,6 +257,151 @@ export function GuestbookWall({ wishes, onWriteWish }: GuestbookWallProps) {
     Math.max(0, visibleWishes.length - 1),
   )
 
+  const selectedDate = selectedWish ? formatWishDate(selectedWish.createdAt) : ''
+
+  const overlays = (
+    <>
+      {/* Single-Card Editorial Wish Popup */}
+      <AnimatePresence>
+        {selectedWish && (
+          <motion.div
+            role="dialog"
+            aria-modal="true"
+            aria-label={`Lời chúc từ ${selectedWish.author}`}
+            initial={{ opacity: 0 }}
+            animate={{ opacity: 1 }}
+            exit={{ opacity: 0 }}
+            transition={{ duration: 0.2 }}
+            onClick={() => setSelectedWish(null)}
+            className="fixed inset-0 z-[105] flex items-center justify-center bg-[#141518]/58 px-5 py-7 backdrop-blur-[4px]"
+          >
+            <motion.article
+              initial={{ scale: 0.94, y: 12, opacity: 0 }}
+              animate={{ scale: 1, y: 0, opacity: 1 }}
+              exit={{ scale: 0.96, y: 8, opacity: 0 }}
+              transition={{ duration: 0.28, ease: EASE_CINEMA }}
+              onClick={(e) => e.stopPropagation()}
+              className="relative flex max-h-[82dvh] w-full max-w-[388px] flex-col overflow-hidden rounded-[18px] border border-ink/10 bg-canvas text-left shadow-[0_24px_64px_-20px_rgba(20,21,24,0.45)]"
+            >
+              {/* Top Close Bar */}
+              <div className="flex shrink-0 items-center justify-between gap-3 border-b border-ink/8 bg-canvas px-5 pt-4 pb-3">
+                <p className="font-geo text-[9.5px] font-medium tracking-[0.26em] text-champagne uppercase">
+                  LỜI CHÚC LƯU BÚT
+                </p>
+                <button
+                  type="button"
+                  onClick={() => setSelectedWish(null)}
+                  aria-label="Đóng lời chúc"
+                  className="flex h-8 w-8 cursor-pointer items-center justify-center rounded-full border border-ink/10 bg-alabaster text-ink/75 transition-colors hover:border-ink hover:bg-obsidian hover:text-white"
+                >
+                  <X className="h-4 w-4" strokeWidth={1.7} />
+                </button>
+              </div>
+
+              {/* Full Scrollable Wish Body */}
+              <div className="flex-1 overflow-y-auto overscroll-contain px-5 py-4">
+                {selectedWish.photoDataUrl && (
+                  <button
+                    type="button"
+                    onClick={() =>
+                      setZoomPhoto({
+                        src: selectedWish.photoDataUrl!,
+                        author: selectedWish.author,
+                      })
+                    }
+                    aria-label={`Phóng to ảnh kỷ niệm của ${selectedWish.author}`}
+                    className="group mb-4 block w-full cursor-zoom-in overflow-hidden rounded-[11px] border border-ink/8 bg-alabaster/70 p-1.5 shadow-2xs"
+                  >
+                    <img
+                      src={selectedWish.photoDataUrl}
+                      alt={`Ảnh kỷ niệm từ ${selectedWish.author}`}
+                      className="max-h-[240px] w-full rounded-[8px] object-cover transition-transform duration-500 group-hover:scale-[1.02]"
+                    />
+                  </button>
+                )}
+
+                {selectedWish.message?.trim() && (
+                  <div className="relative">
+                    <span
+                      aria-hidden="true"
+                      className="font-serif text-[28px] leading-none text-champagne/75 select-none"
+                    >
+                      “
+                    </span>
+                    <p className="-mt-2 text-[14px] leading-[1.74] font-normal whitespace-pre-line text-ink/92">
+                      {selectedWish.message.trim()}
+                    </p>
+                  </div>
+                )}
+              </div>
+
+              {/* Author + Date + Handwritten Signature Footer */}
+              <div className="flex shrink-0 items-end justify-between gap-3 border-t border-ink/8 bg-alabaster/60 px-5 py-3.5">
+                <div className="min-w-0">
+                  <p className="truncate font-serif text-[19px] leading-snug font-normal italic text-ink">
+                    — {selectedWish.author}
+                  </p>
+                  {selectedDate && (
+                    <p className="mt-0.5 font-geo text-[10.5px] tracking-[0.1em] text-muted/85 tabular-nums">
+                      {selectedDate}
+                    </p>
+                  )}
+                </div>
+
+                {selectedWish.signatureDataUrl && (
+                  <img
+                    src={selectedWish.signatureDataUrl}
+                    alt={`Chữ ký tay của ${selectedWish.author}`}
+                    className="h-10 max-w-[136px] shrink-0 object-contain object-right opacity-90 mix-blend-multiply"
+                  />
+                )}
+              </div>
+            </motion.article>
+          </motion.div>
+        )}
+      </AnimatePresence>
+
+      {/* Fullscreen Photo Lightbox for Throwback Guestbook Photos */}
+      <AnimatePresence>
+        {zoomPhoto && (
+          <motion.div
+            role="dialog"
+            aria-modal="true"
+            aria-label={`Ảnh kỷ niệm từ ${zoomPhoto.author}`}
+            initial={{ opacity: 0 }}
+            animate={{ opacity: 1 }}
+            exit={{ opacity: 0 }}
+            transition={{ duration: 0.2 }}
+            onClick={() => setZoomPhoto(null)}
+            className="fixed inset-0 z-[120] flex flex-col items-center justify-center bg-[#141518]/92 px-5 py-8 backdrop-blur-md"
+          >
+            <button
+              type="button"
+              onClick={() => setZoomPhoto(null)}
+              aria-label="Đóng ảnh"
+              className="absolute top-5 right-5 flex h-9 w-9 cursor-pointer items-center justify-center rounded-full border border-white/20 bg-white/10 text-white hover:bg-white/20"
+            >
+              <X className="h-4 w-4" strokeWidth={1.8} />
+            </button>
+            <motion.img
+              initial={{ scale: 0.94, opacity: 0 }}
+              animate={{ scale: 1, opacity: 1 }}
+              exit={{ scale: 0.96, opacity: 0 }}
+              transition={{ duration: 0.25, ease: EASE_CINEMA }}
+              src={zoomPhoto.src}
+              alt={`Ảnh kỷ niệm từ ${zoomPhoto.author}`}
+              onClick={(e) => e.stopPropagation()}
+              className="max-h-[75dvh] max-w-full rounded-[12px] object-contain shadow-2xl"
+            />
+            <p className="mt-3 font-serif text-[16px] italic text-white/90">
+              Ảnh kỷ niệm gửi từ {zoomPhoto.author}
+            </p>
+          </motion.div>
+        )}
+      </AnimatePresence>
+    </>
+  )
+
   return (
     <section
       id="guestbook-wall"
@@ -168,11 +446,12 @@ export function GuestbookWall({ wishes, onWriteWish }: GuestbookWallProps) {
           <div
             ref={scrollerRef}
             onScroll={handleScroll}
-            className="no-scrollbar flex snap-x snap-mandatory items-stretch gap-3.5 overflow-x-auto px-6 pt-1 pb-3 text-left"
+            className="no-scrollbar flex snap-x snap-mandatory items-start gap-3.5 overflow-x-auto px-6 pt-1 pb-3 text-left"
           >
             {visibleWishes.map((item, idx) => {
               const formattedDate = formatWishDate(item.createdAt)
               const isSingle = visibleWishes.length === 1
+              const trimmedMessage = item.message?.trim() ?? ''
 
               return (
                 <article
@@ -203,31 +482,24 @@ export function GuestbookWall({ wishes, onWriteWish }: GuestbookWallProps) {
                           alt={`Ảnh kỷ niệm từ ${item.author}`}
                           loading="lazy"
                           decoding="async"
-                          className="h-[184px] w-full rounded-[7px] object-cover transition-transform duration-500 group-hover:scale-[1.02]"
+                          className="h-[152px] w-full rounded-[7px] object-cover transition-transform duration-500 group-hover:scale-[1.02]"
                         />
                       </button>
                     )}
 
-                    {/* Wish Text */}
-                    {item.message?.trim() && (
-                      <div className="relative">
-                        <span
-                          aria-hidden="true"
-                          className="font-serif text-[24px] leading-none text-champagne/70 select-none"
-                        >
-                          “
-                        </span>
-                        <p className="-mt-1.5 text-[13.5px] leading-[1.66] font-normal whitespace-pre-line text-ink/92">
-                          {item.message.trim()}
-                        </p>
-                      </div>
+                    {/* Wish Text (clamped to 3 lines + Xem thêm trigger when truncated) */}
+                    {trimmedMessage && (
+                      <WishMessagePreview
+                        message={trimmedMessage}
+                        onExpand={() => setSelectedWish(item)}
+                      />
                     )}
                   </div>
 
                   {/* Author + Date + Handwritten Signature pinned cleanly at bottom */}
                   <div
-                    className={`mt-4 flex items-end justify-between gap-2.5 ${
-                      item.message?.trim() || item.photoDataUrl
+                    className={`mt-3.5 flex items-end justify-between gap-2.5 ${
+                      trimmedMessage || item.photoDataUrl
                         ? 'border-t border-ink/8 pt-3'
                         : ''
                     }`}
@@ -288,44 +560,7 @@ export function GuestbookWall({ wishes, onWriteWish }: GuestbookWallProps) {
         </div>
       )}
 
-      {/* Fullscreen Photo Lightbox for Throwback Guestbook Photos */}
-      <AnimatePresence>
-        {zoomPhoto && (
-          <motion.div
-            role="dialog"
-            aria-modal="true"
-            aria-label={`Ảnh kỷ niệm từ ${zoomPhoto.author}`}
-            initial={{ opacity: 0 }}
-            animate={{ opacity: 1 }}
-            exit={{ opacity: 0 }}
-            transition={{ duration: 0.2 }}
-            onClick={() => setZoomPhoto(null)}
-            className="fixed inset-0 z-[110] flex flex-col items-center justify-center bg-[#141518]/92 px-5 py-8 backdrop-blur-md"
-          >
-            <button
-              type="button"
-              onClick={() => setZoomPhoto(null)}
-              aria-label="Đóng ảnh"
-              className="absolute top-5 right-5 flex h-9 w-9 cursor-pointer items-center justify-center rounded-full border border-white/20 bg-white/10 text-white hover:bg-white/20"
-            >
-              <X className="h-4 w-4" strokeWidth={1.8} />
-            </button>
-            <motion.img
-              initial={{ scale: 0.94, opacity: 0 }}
-              animate={{ scale: 1, opacity: 1 }}
-              exit={{ scale: 0.96, opacity: 0 }}
-              transition={{ duration: 0.25, ease: EASE_CINEMA }}
-              src={zoomPhoto.src}
-              alt={`Ảnh kỷ niệm từ ${zoomPhoto.author}`}
-              onClick={(e) => e.stopPropagation()}
-              className="max-h-[75dvh] max-w-full rounded-[12px] object-contain shadow-2xl"
-            />
-            <p className="mt-3 font-serif text-[16px] italic text-white/90">
-              Ảnh kỷ niệm gửi từ {zoomPhoto.author}
-            </p>
-          </motion.div>
-        )}
-      </AnimatePresence>
+      {typeof document !== 'undefined' ? createPortal(overlays, document.body) : null}
     </section>
   )
 }
