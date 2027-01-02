@@ -8,6 +8,7 @@ import { EditorialHero } from './components/EditorialHero'
 import { EditorialIntro } from './components/EditorialIntro'
 import { EditorialLookbookGallery } from './components/EditorialLookbookGallery'
 import { FloatingActionBar } from './components/FloatingActionBar'
+import { GuestbookWall } from './components/GuestbookWall'
 import { HostStudioPanel } from './components/HostStudioPanel'
 import { InteractiveVipPass } from './components/InteractiveVipPass'
 import { IntroCurtain } from './components/IntroCurtain'
@@ -20,10 +21,7 @@ import { SaveTheDateSection } from './components/SaveTheDateSection'
 import { ThankYouExperience } from './components/ThankYouExperience'
 import { VinylSoundtrackDrawer } from './components/VinylSoundtrackDrawer'
 import { useInvitationConfig } from './context/InvitationConfigContext'
-import {
-  DEFAULT_GUESTBOOK_WISHES,
-  type GuestbookWish,
-} from './data/invitation'
+import type { GuestbookWish } from './data/invitation'
 import { useBackgroundAudio } from './hooks/useBackgroundAudio'
 import {
   DEFAULT_GALLERY_SETTINGS,
@@ -89,9 +87,7 @@ function MainInvitationApp() {
   const [isPreparingEnter, setIsPreparingEnter] = useState(false)
   const [isVinylOpen, setIsVinylOpen] = useState(false)
   const [savedRsvp, setSavedRsvp] = useState<RsvpSubmission | null>(null)
-  const [wishes, setWishes] = useState<GuestbookWish[]>(
-    DEFAULT_GUESTBOOK_WISHES,
-  )
+  const [wishes, setWishes] = useState<GuestbookWish[]>([])
   const [gallerySettings, setGallerySettings] =
     useState<PhotoboothGallerySettings>(DEFAULT_GALLERY_SETTINGS)
   const [photoboothPosts, setPhotoboothPosts] = useState<PhotoboothPost[]>([])
@@ -342,6 +338,14 @@ function MainInvitationApp() {
               onWishesUpdated={setWishes}
               onSubmissionSaved={(submission) => {
                 setSavedRsvp(submission)
+              }}
+            />
+            <GuestbookWall
+              wishes={wishes}
+              onWriteWish={() => {
+                document
+                  .getElementById('rsvp-section')
+                  ?.scrollIntoView({ behavior: 'smooth', block: 'start' })
               }}
             />
             <ClosingPortrait />
