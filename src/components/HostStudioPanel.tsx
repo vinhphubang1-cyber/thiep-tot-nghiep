@@ -124,6 +124,7 @@ export function HostStudioPanel({
   const [sessionFilter, setSessionFilter] = useState<
     'everyone' | GuestInviteSession
   >('everyone')
+  const [sentFilter, setSentFilter] = useState<'all' | 'unsent' | 'sent'>('all')
   const [messageTemplate, setMessageTemplate] = useState(DEFAULT_ZALO_TEMPLATE)
   const [isSavingLinks, setIsSavingLinks] = useState(false)
   const [linksSavedNotice, setLinksSavedNotice] = useState('')
@@ -260,12 +261,36 @@ export function HostStudioPanel({
     return { morning, afternoon, all }
   }, [guestNames, sessionMap])
 
-  const filteredGuestNames = useMemo(() => {
+  const sessionFilteredGuestNames = useMemo(() => {
     if (sessionFilter === 'everyone') return guestNames
     return guestNames.filter(
       (name) => (sessionMap[name] ?? 'all') === sessionFilter,
     )
   }, [guestNames, sessionFilter, sessionMap])
+
+  const sentCounts = useMemo(() => {
+    let sent = 0
+    let unsent = 0
+    sessionFilteredGuestNames.forEach((name) => {
+      if (sentMap[name]) sent += 1
+      else unsent += 1
+    })
+    return {
+      total: sessionFilteredGuestNames.length,
+      sent,
+      unsent,
+    }
+  }, [sessionFilteredGuestNames, sentMap])
+
+  const filteredGuestNames = useMemo(() => {
+    if (sentFilter === 'sent') {
+      return sessionFilteredGuestNames.filter((name) => Boolean(sentMap[name]))
+    }
+    if (sentFilter === 'unsent') {
+      return sessionFilteredGuestNames.filter((name) => !sentMap[name])
+    }
+    return sessionFilteredGuestNames
+  }, [sessionFilteredGuestNames, sentFilter, sentMap])
 
   const baseUrl =
     typeof window !== 'undefined'
@@ -921,7 +946,7 @@ export function HostStudioPanel({
                 </div>
 
                 {/* Session Filter Pills & Quick Counts */}
-                <div className="mb-3 flex flex-wrap items-center gap-1.5">
+                <div className="mb-2 flex flex-wrap items-center gap-1.5">
                   {(
                     [
                       {
@@ -949,6 +974,43 @@ export function HostStudioPanel({
                       className={`cursor-pointer rounded-full border px-2.5 py-1 text-[11px] font-medium transition-colors tabular-nums ${
                         sessionFilter === item.key
                           ? 'border-obsidian bg-obsidian text-white'
+                          : 'border-ink/12 bg-canvas text-muted hover:border-champagne hover:text-ink'
+                      }`}
+                    >
+                      {item.label}
+                    </button>
+                  ))}
+                </div>
+
+                {/* Sent / Unsent Status Filter Pills */}
+                <div className="mb-3 flex flex-wrap items-center gap-1.5">
+                  {(
+                    [
+                      {
+                        key: 'all',
+                        label: `Mọi trạng thái (${sentCounts.total})`,
+                        activeClass: 'border-obsidian bg-obsidian text-white',
+                      },
+                      {
+                        key: 'unsent',
+                        label: `Chưa gửi (${sentCounts.unsent})`,
+                        activeClass: 'border-champagne bg-champagne text-white',
+                      },
+                      {
+                        key: 'sent',
+                        label: `Đã gửi (${sentCounts.sent})`,
+                        activeClass:
+                          'border-accent-wine bg-accent-wine text-white',
+                      },
+                    ] as const
+                  ).map((item) => (
+                    <button
+                      key={item.key}
+                      type="button"
+                      onClick={() => setSentFilter(item.key)}
+                      className={`cursor-pointer rounded-full border px-2.5 py-1 text-[11px] font-medium transition-colors tabular-nums ${
+                        sentFilter === item.key
+                          ? item.activeClass
                           : 'border-ink/12 bg-canvas text-muted hover:border-champagne hover:text-ink'
                       }`}
                     >
