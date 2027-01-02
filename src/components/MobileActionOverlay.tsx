@@ -11,6 +11,7 @@ import {
 } from 'lucide-react'
 import {
   buildAndroidExternalBrowserUrl,
+  buildIosSafariExternalUrl,
   detectBrowserEnv,
 } from '../utils/inAppBrowser'
 import {
@@ -296,7 +297,7 @@ export function MobileActionOverlay() {
                 <ExternalLink className="h-3.5 w-3.5 text-white/65" />
               </a>
 
-              {/* Option 2: Native Apple Calendar / .ics when outside restricted in-app webviews */}
+              {/* Option 2: Native Apple Calendar / .ics */}
               {!env.isInAppBrowser ? (
                 <a
                   href={buildCalendarApiUrl(state.config)}
@@ -314,53 +315,88 @@ export function MobileActionOverlay() {
                 </a>
               ) : env.isAndroid ? (
                 <a
-                  href={buildAndroidExternalBrowserUrl()}
+                  href={buildAndroidExternalBrowserUrl(
+                    buildCalendarApiUrl(state.config),
+                  )}
+                  onClick={() => {
+                    window.setTimeout(closeMobileActionOverlay, 350)
+                  }}
                   className="inline-flex w-full items-center justify-center gap-2 rounded-full border border-ink/18 bg-canvas px-5 py-3 text-[12.5px] font-medium text-ink transition-colors hover:border-ink hover:bg-alabaster"
                 >
-                  <ExternalLink
-                    className="h-3.5 w-3.5 text-champagne"
-                    strokeWidth={1.7}
-                  />
-                  <span>Mở bằng trình duyệt để lưu Lịch máy</span>
+                  <Calendar className="h-4 w-4 text-champagne" strokeWidth={1.7} />
+                  <span>Lưu vào Lịch máy (qua trình duyệt)</span>
                 </a>
               ) : (
-                <div className="rounded-[10px] border border-champagne/25 bg-alabaster/75 px-4 py-3 text-[12px] leading-relaxed text-muted">
-                  <p>
-                    Nếu bạn muốn thêm thẳng vào{' '}
-                    <span className="font-medium text-ink">Lịch iPhone</span>,
-                    hãy chạm dấu{' '}
-                    <span className="font-semibold text-ink">⋯</span> ở góc trên
-                    bên phải →{' '}
-                    <span className="font-medium text-ink">
-                      Mở bằng Safari
-                    </span>
-                    , hoặc chọn{' '}
-                    <span className="font-medium text-ink">
-                      Google Calendar
-                    </span>{' '}
-                    ở nút trên nhé.
-                  </p>
-                  <button
-                    type="button"
-                    onClick={() => void handleCopyCurrentUrl()}
-                    className="mt-2.5 inline-flex cursor-pointer items-center gap-1.5 rounded-full border border-ink/15 bg-canvas px-3.5 py-1.5 text-[11.5px] font-medium text-ink transition-colors hover:border-ink"
-                  >
-                    {copiedLink ? (
-                      <>
-                        <Check
-                          className="h-3.5 w-3.5 text-accent-wine"
-                          strokeWidth={2}
-                        />
-                        <span>Đã sao chép đường dẫn thiệp</span>
-                      </>
-                    ) : (
-                      <>
-                        <Copy className="h-3.5 w-3.5 text-champagne" />
-                        <span>Sao chép đường dẫn thiệp</span>
-                      </>
-                    )}
-                  </button>
-                </div>
+                <>
+                  {env.supportsSafariScheme && (
+                    <a
+                      href={buildIosSafariExternalUrl(
+                        buildCalendarApiUrl(state.config),
+                      )}
+                      className="inline-flex w-full items-center justify-center gap-2 rounded-full border border-ink/18 bg-canvas px-5 py-3 text-[12.5px] font-medium text-ink transition-colors hover:border-ink hover:bg-alabaster"
+                    >
+                      <Calendar
+                        className="h-4 w-4 text-champagne"
+                        strokeWidth={1.7}
+                      />
+                      <span>Thêm vào Lịch iPhone (qua Safari)</span>
+                    </a>
+                  )}
+
+                  <div className="rounded-[10px] border border-champagne/25 bg-alabaster/75 px-4 py-3 text-[12px] leading-relaxed text-muted">
+                    <p>
+                      {env.supportsSafariScheme ? (
+                        <>
+                          Nếu máy không tự chuyển sang Safari, hãy chạm dấu{' '}
+                          <span className="font-semibold text-ink">⋯</span> ở góc
+                          trên bên phải →{' '}
+                          <span className="font-medium text-ink">
+                            Mở bằng Safari
+                          </span>{' '}
+                          nhé.
+                        </>
+                      ) : (
+                        <>
+                          Nếu bạn muốn thêm thẳng vào{' '}
+                          <span className="font-medium text-ink">
+                            Lịch iPhone
+                          </span>
+                          , hãy chạm dấu{' '}
+                          <span className="font-semibold text-ink">⋯</span> ở góc
+                          trên bên phải →{' '}
+                          <span className="font-medium text-ink">
+                            Mở bằng Safari
+                          </span>
+                          , hoặc chọn{' '}
+                          <span className="font-medium text-ink">
+                            Google Calendar
+                          </span>{' '}
+                          ở nút trên nhé.
+                        </>
+                      )}
+                    </p>
+                    <button
+                      type="button"
+                      onClick={() => void handleCopyCurrentUrl()}
+                      className="mt-2.5 inline-flex cursor-pointer items-center gap-1.5 rounded-full border border-ink/15 bg-canvas px-3.5 py-1.5 text-[11.5px] font-medium text-ink transition-colors hover:border-ink"
+                    >
+                      {copiedLink ? (
+                        <>
+                          <Check
+                            className="h-3.5 w-3.5 text-accent-wine"
+                            strokeWidth={2}
+                          />
+                          <span>Đã sao chép đường dẫn thiệp</span>
+                        </>
+                      ) : (
+                        <>
+                          <Copy className="h-3.5 w-3.5 text-champagne" />
+                          <span>Sao chép đường dẫn thiệp</span>
+                        </>
+                      )}
+                    </button>
+                  </div>
+                </>
               )}
             </div>
           </motion.div>
