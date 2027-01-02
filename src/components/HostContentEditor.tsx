@@ -1786,9 +1786,9 @@ export function HostContentEditor({
             </p>
             <p className="text-[11.5px] leading-relaxed font-light text-muted">
               Khách quét mã QR này sẽ vào thẳng{' '}
-              <strong className="font-medium text-ink">/cam-on</strong> và nhập{' '}
+              <strong className="font-medium text-ink">/cam-on</strong> rồi dán{' '}
               <strong className="font-medium text-ink">
-                5 ký tự cuối ở link mời riêng
+                link thiệp mời riêng (hoặc cả tin nhắn mời)
               </strong>{' '}
               để mở bình hoa & lá thư gọi đúng tên của mình.
             </p>

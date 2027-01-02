@@ -2,7 +2,10 @@ import { useEffect, useMemo, useRef, useState, type FormEvent } from 'react'
 import { AnimatePresence, motion } from 'framer-motion'
 import {
   ArrowLeft,
+  Check,
+  ClipboardPaste,
   Download,
+  Link2,
   LockOpen,
   RotateCcw,
   Volume2,
@@ -23,7 +26,10 @@ import {
   verifyGuestInvite,
 } from '../lib/rsvpApi'
 import { FlowerBloomCurtain } from './FlowerBloomCurtain'
-import { getInviteContextFromUrl } from '../utils/inviteLink'
+import {
+  getInviteContextFromUrl,
+  parseInviteToParam,
+} from '../utils/inviteLink'
 import { getDisplayImageSrc } from '../utils/responsiveImage'
 import { playQuietPress } from '../utils/soundEffects'
 import { exportThankYouKeepsakePng } from '../utils/thankYouCanvas'
@@ -46,6 +52,87 @@ function getQueryCodeParam(): string {
   return (new URLSearchParams(window.location.search).get('code') ?? '').trim()
 }
 
+/**
+ * Extracts a guest's 5-char invite code (and optional name slug) from whatever they paste:
+ * - A full personalized invitation URL (`https://pbv-graduation.vercel.app/?to=Anh-Thu-49rs1`)
+ * - The entire copied Messenger/Zalo invitation message containing that link
+ * - A domain-less link or bare slug (`Anh-Thu-49rs1`)
+ * - Backward-compatible 5-character code (`49rs1`)
+ */
+function extractInviteFromPastedText(raw: string): {
+  inviteCode: string
+  guestSlug: string
+} {
+  const trimmed = raw.trim()
+  if (!trimmed) return { inviteCode: '', guestSlug: '' }
+
+  // 1. Scan any http(s) URL inside pasted text (works even if guest copied the whole message!)
+  const urlMatches = trimmed.match(/https?:\/\/[^\s<>"')]+/gi) ?? []
+  for (const candidate of urlMatches) {
+    const cleanCandidate = candidate.replace(/[.,!?;:]+$/, '')
+    try {
+      const parsedUrl = new URL(cleanCandidate)
+      const toParam = parsedUrl.searchParams.get('to')
+      if (toParam) {
+        const parsed = parseInviteToParam(toParam)
+        if (parsed.inviteCode) {
+          return {
+            inviteCode: parsed.inviteCode,
+            guestSlug: parsed.guestName,
+          }
+        }
+      }
+      const codeParam = (parsedUrl.searchParams.get('code') ?? '').trim()
+      if (/^[A-Za-z0-9]{5}$/.test(codeParam)) {
+        return { inviteCode: codeParam, guestSlug: '' }
+      }
+    } catch {
+      // Try next URL candidate
+    }
+  }
+
+  // 2. Fallback: raw query fragment without protocol (e.g. `pbv-graduation.vercel.app/?to=Anh-Thu-49rs1`)
+  const toQueryMatch = trimmed.match(/[?&]to=([^&#\s]+)/i)
+  if (toQueryMatch?.[1]) {
+    const rawParam = toQueryMatch[1].replace(/[.,!?;:]+$/, '')
+    try {
+      const decoded = decodeURIComponent(rawParam.replace(/\+/g, ' '))
+      const parsed = parseInviteToParam(decoded)
+      if (parsed.inviteCode) {
+        return {
+          inviteCode: parsed.inviteCode,
+          guestSlug: parsed.guestName,
+        }
+      }
+    } catch {
+      const parsed = parseInviteToParam(rawParam)
+      if (parsed.inviteCode) {
+        return {
+          inviteCode: parsed.inviteCode,
+          guestSlug: parsed.guestName,
+        }
+      }
+    }
+  }
+
+  // 3. Bare slug like `Anh-Thu-49rs1`
+  const bareParsed = parseInviteToParam(trimmed)
+  if (bareParsed.inviteCode) {
+    return {
+      inviteCode: bareParsed.inviteCode,
+      guestSlug: bareParsed.guestName,
+    }
+  }
+
+  // 4. Backward-compatible fallback: direct 5-character code (`49rs1`)
+  const alnum = trimmed.replace(/[^A-Za-z0-9]/g, '')
+  if (trimmed.length <= 8 && alnum.length === 5) {
+    return { inviteCode: alnum, guestSlug: '' }
+  }
+
+  return { inviteCode: '', guestSlug: '' }
+}
+
 export function ThankYouExperience() {
   const { config } = useInvitationConfig()
   const { isPlaying, startAudio, toggleAudio } = useBackgroundAudio()
@@ -66,6 +153,7 @@ export function ThankYouExperience() {
   const [useManualName, setUseManualName] = useState(false)
   const [isCheckingCode, setIsCheckingCode] = useState(false)
   const [gateError, setGateError] = useState('')
+  const [pasteHint, setPasteHint] = useState('')
   const [shakeKey, setShakeKey] = useState(0)
 
   const [selectedIds, setSelectedIds] = useState<string[]>([])
@@ -194,9 +282,39 @@ export function ThankYouExperience() {
 
   const triggerShake = () => setShakeKey((k) => k + 1)
 
+  const extractedInvite = useMemo(
+    () => extractInviteFromPastedText(codeInput),
+    [codeInput],
+  )
+
+  const handlePasteLinkFromClipboard = async () => {
+    playQuietPress()
+    setGateError('')
+    setPasteHint('')
+    try {
+      if (
+        typeof navigator !== 'undefined' &&
+        navigator.clipboard &&
+        typeof navigator.clipboard.readText === 'function'
+      ) {
+        const clipText = await navigator.clipboard.readText()
+        if (clipText && clipText.trim()) {
+          setCodeInput(clipText.trim())
+          return
+        }
+      }
+      codeInputRef.current?.focus()
+      setPasteHint('Chạm giữ vào ô phía trên rồi chọn "Dán" nhé.')
+    } catch {
+      codeInputRef.current?.focus()
+      setPasteHint('Chạm giữ vào ô phía trên rồi chọn "Dán" nhé.')
+    }
+  }
+
   const handleCodeSubmit = async (e: FormEvent) => {
     e.preventDefault()
     setGateError('')
+    setPasteHint('')
 
     if (useManualName) {
       const cleanName = manualNameInput.trim()
@@ -212,19 +330,32 @@ export function ThankYouExperience() {
       return
     }
 
-    const cleanCode = codeInput.replace(/[^A-Za-z0-9]/g, '').slice(0, 5)
-    if (cleanCode.length !== 5) {
-      setGateError('Bạn nhập đủ 5 ký tự cuối trong link mời riêng nhé.')
+    const { inviteCode, guestSlug } = extractInviteFromPastedText(codeInput)
+    if (!inviteCode) {
+      setGateError(
+        'Chưa thấy link thiệp mời hợp lệ — bạn copy lại link mời riêng (hoặc cả tin nhắn mời) rồi dán vào ô trên nhé.',
+      )
       triggerShake()
       return
     }
 
     setIsCheckingCode(true)
     try {
-      const res = await lookupThankYouGuestByCode(cleanCode)
+      if (guestSlug) {
+        const verified = await verifyGuestInvite(guestSlug, inviteCode)
+        if (verified.valid && verified.guestName) {
+          playQuietPress()
+          startAudio()
+          setGuestName(verified.guestName)
+          setStage('welcome')
+          return
+        }
+      }
+
+      const res = await lookupThankYouGuestByCode(inviteCode)
       if (res.rateLimited) {
         setGateError(
-          'Bạn thử hơi nhiều lần liên tiếp — đợi vài phút rồi nhập lại nhé.',
+          'Bạn thử hơi nhiều lần liên tiếp — đợi vài phút rồi thử lại nhé.',
         )
         triggerShake()
         return
@@ -236,7 +367,7 @@ export function ThankYouExperience() {
         setStage('welcome')
       } else {
         setGateError(
-          'Mã 5 ký tự này chưa khớp với danh sách khách mời — bạn kiểm tra lại ở cuối link mời nhé.',
+          'Link thiệp mời này chưa khớp với danh sách khách mời — bạn kiểm tra lại đúng link mời riêng của mình rồi dán lại nhé.',
         )
         triggerShake()
       }
@@ -313,11 +444,6 @@ export function ThankYouExperience() {
     }
   }
 
-  const normalizedCodeChars = codeInput
-    .replace(/[^A-Za-z0-9]/g, '')
-    .slice(0, 5)
-    .split('')
-
   return (
     <div className="min-h-[100dvh] w-full bg-stage sm:py-6">
       <div className="artboard-shadow relative mx-auto flex min-h-[100dvh] w-full max-w-[430px] flex-col overflow-hidden bg-[#FAF8F4] text-ink sm:min-h-[844px] sm:rounded-[14px]">
@@ -340,7 +466,7 @@ export function ThankYouExperience() {
 
         <AnimatePresence mode="wait">
           {/* ============================================================= */}
-          {/* STAGE 0: PASSCODE GATE OVER SUNLIT WATERCOLOR MEADOW          */}
+          {/* STAGE 0: INVITE-LINK UNLOCK GATE OVER SUNLIT WATERCOLOR MEADOW */}
           {/* ============================================================= */}
           {stage === 'gate' && (
             <motion.section
@@ -393,7 +519,7 @@ export function ThankYouExperience() {
                 </p>
               </div>
 
-              {/* Center Passcode Card */}
+              {/* Center Invite-Link Unlock Card */}
               {isAutoVerifying ? (
                 <div className="relative z-10 my-auto rounded-[20px] border border-white/80 bg-canvas/88 px-6 py-7 shadow-[0_20px_48px_-24px_rgba(30,31,35,0.25)] backdrop-blur-md">
                   <p className="font-serif text-[17px] italic text-ink">
@@ -425,59 +551,93 @@ export function ThankYouExperience() {
 
                   {!useManualName ? (
                     <>
-                      <p className="mx-auto mt-1.5 max-w-[280px] text-[12px] leading-relaxed font-light text-muted">
-                        Nhập <strong className="font-medium text-ink">5 ký tự cuối</strong> trong
-                        link mời riêng của bạn (ví dụ <span className="font-mono text-ink/80">49rs1</span>) để nhận thư cá nhân hóa.
+                      <p className="mx-auto mt-1.5 max-w-[295px] text-[12px] leading-relaxed font-light text-muted">
+                        Copy{' '}
+                        <strong className="font-medium text-ink">
+                          link thiệp mời
+                        </strong>{' '}
+                        (hoặc cả tin nhắn mời) mình từng gửi bạn rồi dán vào ô
+                        bên dưới để mở lá thư riêng nhé.
                       </p>
 
-                      {/* 5 Tactile Character Slots backed by one native input */}
+                      {/* Clean Paste-Link Input with 1-Tap Paste / Clear Action */}
                       <div
-                        onClick={() => codeInputRef.current?.focus()}
-                        className="relative mx-auto mt-4 flex max-w-[264px] cursor-text items-center justify-center gap-2"
+                        className={`mt-4 flex items-center gap-2 rounded-[13px] border bg-canvas px-3 py-1.5 transition-colors ${
+                          extractedInvite.inviteCode
+                            ? 'border-champagne bg-canvas shadow-2xs'
+                            : 'border-ink/18 focus-within:border-ink'
+                        }`}
                       >
+                        <Link2
+                          className={`h-4 w-4 shrink-0 ${
+                            extractedInvite.inviteCode
+                              ? 'text-champagne'
+                              : 'text-muted/70'
+                          }`}
+                          strokeWidth={1.7}
+                        />
                         <input
                           ref={codeInputRef}
                           type="text"
-                          inputMode="text"
+                          inputMode="url"
                           autoComplete="off"
                           autoCapitalize="none"
                           autoCorrect="off"
                           spellCheck={false}
-                          maxLength={5}
-                          aria-label="Nhập 5 ký tự mã mở thư cảm ơn"
+                          maxLength={1500}
+                          aria-label="Dán link thiệp mời của bạn để mở khóa"
+                          placeholder="Dán link thiệp mời vào đây..."
                           value={codeInput}
                           onChange={(e) => {
-                            const next = e.target.value
-                              .replace(/[^A-Za-z0-9]/g, '')
-                              .slice(0, 5)
-                            setCodeInput(next)
+                            setCodeInput(e.target.value)
                             if (gateError) setGateError('')
+                            if (pasteHint) setPasteHint('')
                           }}
-                          className="absolute inset-0 z-10 h-full w-full cursor-text opacity-0"
+                          className="min-w-0 flex-1 bg-transparent py-2 text-[13px] text-ink placeholder:text-muted/55 focus:outline-none"
                         />
-                        {Array.from({ length: 5 }).map((_, i) => {
-                          const char = normalizedCodeChars[i] ?? ''
-                          const isCurrent =
-                            i === normalizedCodeChars.length ||
-                            (normalizedCodeChars.length === 5 && i === 4)
-                          return (
-                            <motion.div
-                              key={i}
-                              animate={{ scale: char ? [1, 1.08, 1] : 1 }}
-                              transition={{ duration: 0.22 }}
-                              className={`flex h-12 w-11 items-center justify-center rounded-[11px] border font-mono text-[19px] font-semibold tracking-wider transition-colors ${
-                                char
-                                  ? 'border-ink/45 bg-canvas text-ink shadow-xs'
-                                  : isCurrent
-                                    ? 'border-champagne bg-alabaster/90 text-muted'
-                                    : 'border-ink/14 bg-alabaster/60 text-muted/40'
-                              }`}
-                            >
-                              {char || '·'}
-                            </motion.div>
-                          )
-                        })}
+                        {codeInput ? (
+                          <button
+                            type="button"
+                            onClick={() => {
+                              playQuietPress()
+                              setCodeInput('')
+                              setGateError('')
+                              setPasteHint('')
+                              codeInputRef.current?.focus()
+                            }}
+                            aria-label="Xóa nội dung vừa dán"
+                            className="flex h-7 w-7 shrink-0 cursor-pointer items-center justify-center rounded-full bg-alabaster text-muted transition-colors hover:text-ink"
+                          >
+                            <X className="h-3.5 w-3.5" strokeWidth={1.8} />
+                          </button>
+                        ) : (
+                          <button
+                            type="button"
+                            onClick={() => void handlePasteLinkFromClipboard()}
+                            className="inline-flex shrink-0 cursor-pointer items-center gap-1 rounded-full border border-champagne/40 bg-alabaster px-2.5 py-1.5 text-[11px] font-medium text-ink transition-colors hover:border-champagne hover:bg-champagne-soft/30"
+                          >
+                            <ClipboardPaste
+                              className="h-3.5 w-3.5 text-champagne"
+                              strokeWidth={1.8}
+                            />
+                            <span>Dán</span>
+                          </button>
+                        )}
                       </div>
+
+                      {extractedInvite.inviteCode ? (
+                        <p className="mt-2.5 inline-flex items-center gap-1.5 rounded-full border border-champagne/35 bg-alabaster/90 px-3 py-1 text-[11px] font-medium text-ink">
+                          <Check
+                            className="h-3 w-3 text-champagne"
+                            strokeWidth={2.4}
+                          />
+                          <span>Đã nhận diện link thiệp mời của bạn</span>
+                        </p>
+                      ) : pasteHint ? (
+                        <p className="mt-2 text-[11px] font-light text-muted">
+                          {pasteHint}
+                        </p>
+                      ) : null}
                     </>
                   ) : (
                     <>
@@ -512,7 +672,7 @@ export function ThankYouExperience() {
                     type="submit"
                     disabled={
                       isCheckingCode ||
-                      (!useManualName && normalizedCodeChars.length < 5)
+                      (!useManualName && !codeInput.trim())
                     }
                     className="mt-4 inline-flex w-full cursor-pointer items-center justify-center gap-2 rounded-full bg-obsidian py-3 font-geo text-[11.5px] font-medium tracking-[0.16em] text-white uppercase shadow-[0_14px_28px_-14px_rgba(26,27,30,0.65)] transition-all hover:opacity-92 disabled:cursor-not-allowed disabled:opacity-45"
                   >
@@ -527,13 +687,14 @@ export function ThankYouExperience() {
                     onClick={() => {
                       playQuietPress()
                       setGateError('')
+                      setPasteHint('')
                       setUseManualName((prev) => !prev)
                     }}
                     className="mt-3 cursor-pointer text-[11.5px] font-light text-muted underline decoration-ink/25 underline-offset-4 transition-colors hover:text-ink"
                   >
                     {useManualName
-                      ? 'Quay lại nhập mã 5 ký tự'
-                      : 'Chưa có mã riêng? Mở bằng tên của bạn'}
+                      ? 'Quay lại dán link thiệp mời'
+                      : 'Không tìm thấy link cũ? Mở bằng tên của bạn'}
                   </button>
                 </motion.form>
               )}

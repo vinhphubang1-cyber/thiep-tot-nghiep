@@ -95,7 +95,7 @@ export async function GET(request: Request): Promise<Response> {
     const description = isThanksMode
       ? guest.isPersonalized
         ? `Cảm ơn ${guestName} đã đến chung vui và mang theo thật nhiều ấm áp trong ngày tốt nghiệp của ${meta.graduateName}. Mở thiệp để tự tay cắm một bình hoa nhỏ gửi riêng bạn nhé!`
-        : `Lời cảm ơn chân thành từ ${meta.graduateName} sau ngày Lễ Tốt Nghiệp. Nhập 5 ký tự cuối trong link mời để mở bình hoa và lá thư dành riêng cho bạn nhé!`
+        : `Lời cảm ơn chân thành từ ${meta.graduateName} sau ngày Lễ Tốt Nghiệp. Dán link thiệp mời của bạn để mở bình hoa và lá thư dành riêng cho bạn nhé!`
       : guest.isPersonalized
         ? `Trân trọng kính mời ${guestName} đến chung vui ${meta.vietnameseTitle} của ${meta.graduateName} · ${meta.dateDisplay} (${sessionTimeDisplay}) tại ${meta.venueName}.`
         : `Trân trọng kính mời bạn đến chung vui ${meta.vietnameseTitle} của ${meta.graduateName} · ${meta.dateDisplay} (${sessionTimeDisplay}) tại ${meta.venueName}.`

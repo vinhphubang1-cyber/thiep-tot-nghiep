@@ -869,9 +869,9 @@ export function HostStudioPanel({
                     Link Thiệp Cảm Ơn sau lễ (/cam-on)
                   </p>
                   <p className="mt-0.5 text-[11px] font-light text-muted">
-                    Quét QR chung vào <strong>/cam-on</strong> nhập mã 5 ký tự
-                    bên cạnh tên khách, hoặc bấm <em>Copy cảm ơn</em> từng người
-                    bên dưới.
+                    Quét QR chung vào <strong>/cam-on</strong> rồi dán link
+                    thiệp mời để mở khóa, hoặc bấm <em>Copy cảm ơn</em> từng
+                    người bên dưới.
                   </p>
                 </div>
                 <div className="flex flex-wrap items-center gap-1.5">
@@ -995,7 +995,7 @@ export function HostStudioPanel({
                                   {name}
                                 </span>
                                 <span
-                                  title="Mã 5 ký tự dùng làm mật khẩu mở Thiệp Cảm Ơn"
+                                  title="Mã định danh cuối link mời riêng của khách"
                                   className="rounded border border-ink/10 bg-canvas px-1.5 py-0.5 font-mono text-[10.5px] font-medium tracking-[0.04em] text-muted"
                                 >
                                   {persistedCode
