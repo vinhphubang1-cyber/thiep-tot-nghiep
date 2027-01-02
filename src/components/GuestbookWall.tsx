@@ -1,7 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { AnimatePresence, motion } from 'framer-motion'
 import { ChevronLeft, ChevronRight, Feather, X } from 'lucide-react'
-import { useInvitationConfig } from '../context/InvitationConfigContext'
 import type { GuestbookWish } from '../data/invitation'
 
 interface GuestbookWallProps {
@@ -36,7 +35,6 @@ function padTwo(n: number): string {
  * zoomable throwback photos, and real handwritten signatures without taking vertical space.
  */
 export function GuestbookWall({ wishes, onWriteWish }: GuestbookWallProps) {
-  const { config } = useInvitationConfig()
   const scrollerRef = useRef<HTMLDivElement | null>(null)
   const cardRefs = useRef<Array<HTMLElement | null>>([])
   const rafRef = useRef<number | null>(null)
@@ -145,13 +143,6 @@ export function GuestbookWall({ wishes, onWriteWish }: GuestbookWallProps) {
         <h2 className="mt-1.5 font-serif text-[27px] leading-snug font-light text-ink">
           Sổ lưu bút từ mọi người
         </h2>
-        <p className="mx-auto mt-1 max-w-[295px] text-[12.5px] font-light text-muted">
-          {visibleWishes.length > 1
-            ? `${visibleWishes.length} lời chúc đã gửi tới ${config.graduateName} · Vuốt ngang để xem`
-            : visibleWishes.length === 1
-              ? `1 lời chúc đã được gửi tới ${config.graduateName}`
-              : `Hãy là người đầu tiên gửi lời chúc mừng tới ${config.graduateName} nhé`}
-        </p>
       </motion.header>
 
       {visibleWishes.length === 0 ? (
